@@ -1,0 +1,146 @@
+// Konfigurasi Client & Database
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Model Tenant (Multi-Tenant SaaS - SRS Bab 1 & 7)
+model Tenant {
+  id           String        @id @default(uuid())
+  name         String
+  slug         String        @unique
+  logoUrl      String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  bankAccounts BankAccount[]
+  clients      Client[]
+  invoices     Invoice[]
+
+  @@map("tenants")
+}
+
+// 2. Model Rekening Bank Pembayaran Manual (SRS Bab 4.1 & 7)
+model BankAccount {
+  id            String    @id @default(uuid())
+  tenantId      String
+  bankName      String    // Contoh: BCA, Mandiri, BRI
+  accountNumber String
+  accountHolder String    // Atas Nama
+  qrisImageUrl  String?   // Opsional: Gambar QRIS statis
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices      Invoice[]
+
+  @@map("bank_accounts")
+}
+
+// 3. Model Master Data Pelanggan (SRS Bab 4.2 & 7)
+model Client {
+  id          String    @id @default(uuid())
+  tenantId    String
+  name        String    // Nama Kontak Klien
+  companyName String?
+  email       String
+  phone       String    // Nomor WhatsApp / Telepon
+  address     String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoices    Invoice[]
+
+  @@map("clients")
+}
+
+// 4. Model Invoice Utama (Adaptive Form & Lifecycle - SRS Bab 2, 4.3, & 7)
+model Invoice {
+  id             String        @id @default(uuid())
+  tenantId       String
+  clientId       String
+  bankAccountId  String?
+  
+  invoiceNumber  String        // Contoh: INV/2026/11/001
+  publicToken    String        @unique @default(uuid()) // Token URL publik aman (NFR-03)
+  invoiceMode    String        @default("service")      // 'service' | 'product' | 'project_milestone'
+  status         String        @default("DRAFT")        // DRAFT, SENT, VIEWED, PENDING_VERIFICATION, PARTIAL, PAID, OVERDUE, VOID
+  
+  issueDate      DateTime
+  dueDate        DateTime
+  
+  // Nilai Finansial (Presisi Numerik 15, 2 - NFR-02)
+  subtotal       Decimal       @default(0) @db.Decimal(15, 2)
+  discountAmount Decimal       @default(0) @db.Decimal(15, 2)
+  
+  // Fitur Pajak On/Off (SRS Bab 2.3)
+  taxEnabled     Boolean       @default(false)
+  taxRate        Decimal       @default(0) @db.Decimal(5, 2) // Cth: 11.00 untuk PPN 11%
+  taxAmount      Decimal       @default(0) @db.Decimal(15, 2)
+  
+  totalAmount    Decimal       @default(0) @db.Decimal(15, 2)
+  paidAmount     Decimal       @default(0) @db.Decimal(15, 2)
+  
+  // Khusus Mode Proyek/Termin (SRS Bab 2.2)
+  projectName    String?
+  contractTotal  Decimal?      @db.Decimal(15, 2)
+  
+  // Berkas & Tracking
+  pdfMinioPath   String?       // Lokasi file PDF di MinIO
+  viewedAt       DateTime?     // Waktu pertama kali klien buka link
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  tenant         Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client         Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  bankAccount    BankAccount?  @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  items          InvoiceItem[]
+  payments       Payment[]
+
+  @@unique([tenantId, invoiceNumber])
+  @@map("invoices")
+}
+
+// 5. Model Rincian Item Invoice Adaptif (SRS Bab 2.2 & 7)
+model InvoiceItem {
+  id              String   @id @default(uuid())
+  invoiceId       String
+  title           String   // Nama Barang / Jasa / Termin
+  description     String?  // Deskripsi rincian pekerjaan
+  quantity        Decimal  @default(1) @db.Decimal(10, 2)
+  unit            String   @default("paket") // 'jam', 'pcs', 'paket', 'termin', '%'
+  unitPrice       Decimal  @default(0) @db.Decimal(15, 2)
+  discountPercent Decimal  @default(0) @db.Decimal(5, 2)
+  amount          Decimal  @default(0) @db.Decimal(15, 2)
+
+  invoice         Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("invoice_items")
+}
+
+// 6. Model Pembayaran & Bukti Transfer MinIO (SRS Bab 4.6, 4.7, & 7)
+model Payment {
+  id                 String    @id @default(uuid())
+  invoiceId          String
+  amount             Decimal   @db.Decimal(15, 2)
+  paymentDate        DateTime
+  senderBankName     String?
+  senderAccountName  String?
+  proofMinioPath     String    // Lokasi berkas foto bukti bayar di MinIO
+  
+  verificationStatus String    @default("PENDING") // 'PENDING' | 'VERIFIED' | 'REJECTED'
+  rejectionReason    String?
+  verifiedAt         DateTime?
+  notes              String?
+  createdAt          DateTime  @default(now())
+
+  invoice            Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
