@@ -24,9 +24,9 @@ import {
 // DATA SIMULASI (Representasi skema PostgreSQL: Invoice & Tenant)
 // -------------------------------------------------------------
 const DUMMY_METRICS = {
-  totalRevenue: 24500000,
-  pendingReceivables: 12800000,
-  overdueCount: 2,
+  totalRevenue: 24500000, // FR-33: Total Pendapatan Riil (Lunas Terverifikasi)
+  pendingReceivables: 12800000, // FR-33: Total Piutang Aktif (Belum Bayar)
+  overdueCount: 2, // FR-33: Total Tagihan Terlambat (Overdue)
 };
 
 const DUMMY_INVOICES = [
@@ -92,7 +92,6 @@ export default function HomePage() {
     }).format(val);
   };
 
-  // Helper Ikon Mode Invoice
   const getModeIcon = (mode, status) => {
     if (status === "OVERDUE") {
       return (
@@ -161,106 +160,69 @@ export default function HomePage() {
   return (
     <div className="space-y-6">
       {/* ======================================================== */}
-      {/* 1. HERO CARDS (Top Row: Keuangan & Tren)                 */}
+      {/* 1. HERO CARD KEUANGAN (FULL WIDTH SESUAI SRS FR-33)       */}
       {/* ======================================================== */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {/* Card Kiri: Dark Navy-Cyan Glass (Lebar 2 Kolom) */}
-        <div className="md:col-span-2 hero-card-glass text-white rounded-3xl p-6 relative overflow-hidden flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-300 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                TOTAL ARUS KAS MASUK (LUNAS)
-              </span>
-              <span className="text-[11px] bg-white/10 backdrop-blur-md border border-white/20 text-slate-200 px-3 py-1 rounded-full font-medium">
-                Bulan Ini (Februari 2026)
-              </span>
-            </div>
+      <div className="w-full hero-card-glass text-white rounded-3xl p-6 md:p-8 relative overflow-hidden shadow-hero-glass">
+        {/* Ornamen visual ambient glow */}
+        <div className="absolute -right-12 -bottom-12 w-64 h-64 bg-[#00AEF0]/15 rounded-full blur-3xl pointer-events-none" />
 
-            <div className="flex items-baseline gap-3">
-              <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight">
-                {formatRupiah(DUMMY_METRICS.totalRevenue)}
-              </h1>
-              <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/30">
-                +18.4% vs bulan lalu
-              </span>
-            </div>
+        <div className="relative z-10 space-y-6">
+          {/* Baris Atas: Label & Periode */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-300 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+              TOTAL PENDAPATAN RIIL (LUNAS TERVERIFIKASI)
+            </span>
+            <span className="self-start sm:self-auto text-xs bg-white/10 backdrop-blur-md border border-white/20 text-slate-200 px-3.5 py-1 rounded-full font-medium">
+              Bulan Ini (Februari 2026)
+            </span>
           </div>
 
-          {/* Subcard Piutang & Overdue */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-6 mt-4 border-t border-white/10">
-            <div className="hero-subcard-glass rounded-2xl p-3.5 flex items-center justify-between">
+          {/* Nominal Utama Besar */}
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">
+              {formatRupiah(DUMMY_METRICS.totalRevenue)}
+            </h1>
+            <span className="text-xs md:text-sm font-bold text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+              +18.4% vs bulan lalu
+            </span>
+          </div>
+
+          {/* Subcard Piutang Berjalan & Overdue (2 Kolom Lebar) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t border-white/15">
+            {/* Kartu Piutang Berjalan */}
+            <div className="hero-subcard-glass rounded-2xl p-4 flex items-center justify-between">
               <div>
-                <p className="text-slate-300 text-[11px] font-medium">
-                  Piutang Berjalan
+                <p className="text-slate-300 text-xs font-medium">
+                  Piutang Berjalan (Active Receivables)
                 </p>
-                <p className="text-base font-bold text-white mt-0.5">
+                <p className="text-lg md:text-xl font-bold text-white mt-1">
                   {formatRupiah(DUMMY_METRICS.pendingReceivables)}
                 </p>
               </div>
+              <span className="text-[11px] font-semibold text-sky-200 bg-sky-400/20 px-2.5 py-1 rounded-full border border-sky-400/30">
+                Belum Tempo
+              </span>
             </div>
 
-            <div className="hero-subcard-glass rounded-2xl p-3.5 flex items-center justify-between">
+            {/* Kartu Tagihan Overdue dengan Tombol Tindak Cepat */}
+            <div className="hero-subcard-glass rounded-2xl p-4 flex items-center justify-between">
               <div>
-                <p className="text-slate-300 text-[11px] font-medium">
-                  Tagihan Overdue
+                <p className="text-slate-300 text-xs font-medium">
+                  Tagihan Overdue (Lewat Tempo)
                 </p>
-                <p className="text-base font-bold text-rose-300 mt-0.5">
+                <p className="text-lg md:text-xl font-bold text-rose-300 mt-1 flex items-center gap-2">
+                  <AlertCircle className="w-5 h-5 text-rose-400" />
                   {DUMMY_METRICS.overdueCount} Tagihan
                 </p>
               </div>
               <button
                 onClick={() => setActiveTab("OVERDUE")}
-                className="px-3 py-1 bg-rose-500 hover:bg-rose-600 text-white rounded-full text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-full text-xs font-bold transition-all shadow-md shadow-rose-900/30 cursor-pointer active:scale-95"
               >
                 Tindak &gt;
               </button>
             </div>
-          </div>
-        </div>
-
-        {/* Card Kanan: Tren Penerimaan Mingguan */}
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#111C2D]">
-                Tren Arus Kas
-              </h3>
-              <span className="text-[11px] text-[#00658D] font-semibold bg-[#00AEF0]/10 px-2 py-0.5 rounded-full">
-                4 Minggu Terakhir
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Penerimaan tagihan bulan ini
-            </p>
-          </div>
-
-          {/* Simulasi Bar Chart Mini */}
-          <div className="flex items-end justify-between gap-3 h-28 pt-4 px-2">
-            {[
-              { label: "M-1", height: "45%", val: "4.5 Jt" },
-              { label: "M-2", height: "70%", val: "7.0 Jt" },
-              { label: "M-3", height: "85%", val: "8.5 Jt" },
-              { label: "M-4", height: "55%", val: "4.5 Jt" },
-            ].map((bar, idx) => (
-              <div
-                key={idx}
-                className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end"
-              >
-                <div
-                  style={{ height: bar.height }}
-                  className="w-full bg-[#00AEF0] rounded-t-lg transition-all hover:bg-[#00658D]"
-                />
-                <span className="text-[10px] font-semibold text-slate-500">
-                  {bar.label}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-500 font-medium">Total Masuk:</span>
-            <span className="font-bold text-[#111C2D]">Rp 24.5 Jt</span>
           </div>
         </div>
       </div>
@@ -375,15 +337,15 @@ export default function HomePage() {
           ))}
         </div>
 
-        {/* List Kartu Tagihan (Floating White Cards) */}
+        {/* List Kartu Tagihan */}
         <div className="space-y-3 pt-1">
           {filteredInvoices.map((inv) => (
             <div
               key={inv.id}
-              className={`invoice-card-glass rounded-2xl p-4 md:p-5 border transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
+              className={`rounded-2xl p-4 md:p-5 border transition-all duration-200 flex flex-col md:flex-row md:items-center justify-between gap-4 ${
                 inv.status === "OVERDUE"
-                  ? "invoice-card-glass-overdue"
-                  : ""
+                  ? "bg-rose-50/70 border-rose-200/80 hover:border-rose-400 shadow-2xs"
+                  : "bg-white/95 border-white/90 hover:border-[#00AEF0]/40 hover:shadow-md shadow-2xs"
               }`}
             >
               {/* Kolom Kiri: Ikon, Info Klien & Proyek */}
