@@ -377,7 +377,7 @@ export default function NewInvoicePage() {
             }`}
           >
             <span>✦ Jasa (Service)</span>
-            <span className={`text-[10px] hidden md:inline font-normal ${mode === "service" ? "text-orange-100" : "text-[var(--color-ink-faint)]"}`}>
+            <span className={`text-[10px] hidden md:inline font-normal ${mode === "service" ? "text-sky-100" : "text-[var(--color-ink-faint)]"}`}>
               Freelance, Konsultan, IT
             </span>
           </button>
@@ -392,7 +392,7 @@ export default function NewInvoicePage() {
             }`}
           >
             <span>▣ Produk Fisik</span>
-            <span className={`text-[10px] hidden md:inline font-normal ${mode === "product" ? "text-orange-100" : "text-[var(--color-ink-faint)]"}`}>
+            <span className={`text-[10px] hidden md:inline font-normal ${mode === "product" ? "text-sky-100" : "text-[var(--color-ink-faint)]"}`}>
               UMKM, Supplier, Retail
             </span>
           </button>
@@ -407,7 +407,7 @@ export default function NewInvoicePage() {
             }`}
           >
             <span>◈ Proyek / Termin</span>
-            <span className={`text-[10px] hidden md:inline font-normal ${mode === "project_milestone" ? "text-orange-100" : "text-[var(--color-ink-faint)]"}`}>
+            <span className={`text-[10px] hidden md:inline font-normal ${mode === "project_milestone" ? "text-sky-100" : "text-[var(--color-ink-faint)]"}`}>
               Agensi, Kontraktor, DP
             </span>
           </button>
@@ -416,7 +416,7 @@ export default function NewInvoicePage() {
 
       {/* Mode Special Info Banner */}
       {mode === "project_milestone" && (
-        <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 rounded-2xl p-4 space-y-3">
+        <div className="bg-gradient-to-r from-sky-50 to-blue-50 border border-sky-200 rounded-2xl p-4 space-y-3">
           <div className="flex items-center gap-2 text-[var(--color-brand)] font-semibold text-sm">
             <Sparkles size={16} />
             Mode Kontrak & Termin Aktif
@@ -463,7 +463,7 @@ export default function NewInvoicePage() {
               ]}
             />
           </div>
-          <div className="text-xs text-[var(--color-ink-muted)] flex justify-between items-center bg-white/70 p-2.5 rounded-xl border border-orange-100">
+          <div className="text-xs text-[var(--color-ink-muted)] flex justify-between items-center bg-white/70 p-2.5 rounded-xl border border-sky-100">
             <span>Sisa Tagihan Setelah Termin Ini:</span>
             <span className="font-bold text-[var(--color-brand)] font-mono">
               {formatRupiah(Math.max(0, contractTotal - subtotal))}
@@ -586,7 +586,7 @@ export default function NewInvoicePage() {
                 <label className="text-xs font-semibold text-[var(--color-ink-muted)]">
                   Rekening Bank Tujuan
                 </label>
-                <div className="p-2.5 rounded-xl bg-orange-50 border border-orange-200 text-xs text-orange-800">
+                <div className="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-800">
                   Belum ada rekening. Atur di menu Setelan.
                 </div>
               </div>
@@ -757,7 +757,7 @@ export default function NewInvoicePage() {
           </div>
 
           {taxEnabled && (
-            <div className="p-3 bg-[var(--color-brand-muted)] border border-orange-200 rounded-xl space-y-3 animate-slide-up">
+            <div className="p-3 bg-[var(--color-brand-muted)] border border-sky-200 rounded-xl space-y-3 animate-slide-up">
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"

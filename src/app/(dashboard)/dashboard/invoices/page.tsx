@@ -53,7 +53,7 @@ export default function InvoicesPage() {
         <h1 className="font-display font-extrabold text-2xl text-[var(--color-ink)]">Invoice</h1>
         <Link
           href="/dashboard/invoices/new"
-          className="lg:hidden flex items-center gap-1.5 h-10 px-4 bg-[var(--color-brand)] text-white rounded-xl text-sm font-semibold shrink-0 active:scale-95 transition-transform"
+          className="lg:hidden flex items-center gap-1.5 h-10 px-4 bg-[#00aeef] hover:bg-[#0090cc] text-white rounded-full text-sm font-semibold shrink-0 active:scale-95 transition-transform"
         >
           <Plus size={15} strokeWidth={2.5} />
           Baru
@@ -62,7 +62,7 @@ export default function InvoicesPage() {
 
       {/* Search + filter bar */}
       <div className="flex gap-2">
-        <div className="flex-1 flex items-center gap-2 h-11 px-3.5 bg-white border border-[var(--color-border)] rounded-xl focus-within:ring-2 focus-within:ring-[var(--color-brand)] focus-within:border-[var(--color-brand)] transition-all">
+        <div className="flex-1 flex items-center gap-2 h-11 px-4 bg-white border border-[var(--color-border)] rounded-full focus-within:ring-2 focus-within:ring-[var(--color-brand)] focus-within:border-[var(--color-brand)] transition-all">
           <Search size={16} className="text-[var(--color-ink-faint)] shrink-0" />
           <input
             value={searchQuery}
@@ -71,7 +71,7 @@ export default function InvoicesPage() {
             className="flex-1 bg-transparent text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-faint)] outline-none"
           />
         </div>
-        <button className="w-11 h-11 flex items-center justify-center bg-white border border-[var(--color-border)] rounded-xl text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] transition-colors">
+        <button className="w-11 h-11 flex items-center justify-center bg-white border border-[var(--color-border)] rounded-full text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] transition-colors">
           <Filter size={16} />
         </button>
       </div>

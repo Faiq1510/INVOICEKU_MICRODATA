@@ -9,22 +9,22 @@
    ========================================================= */
 
 @theme inline {
-  /* Brand Colors */
-  --color-brand: #e8431a;        /* Kitabisa-esque warm orange-red */
-  --color-brand-dark: #c73614;
-  --color-brand-light: #fff0ec;
-  --color-brand-muted: #fef3ef;
+  /* Kitabisa.com Iconic Palette */
+  --color-brand: #00aeef;        /* Kitabisa vivid cyan-blue */
+  --color-brand-dark: #0090cc;
+  --color-brand-light: #e6f7fd;
+  --color-brand-muted: #f0faff;
 
-  --color-ink: #1a1a1a;
-  --color-ink-muted: #555555;
-  --color-ink-faint: #999999;
+  --color-ink: #1e293b;
+  --color-ink-muted: #475569;
+  --color-ink-faint: #94a3b8;
 
   --color-surface: #ffffff;
-  --color-surface-raised: #f8f7f5;  /* slightly warm, not pure gray */
-  --color-surface-sunken: #f1ede9;
+  --color-surface-raised: #f4f6f8;  /* Kitabisa soft backdrop */
+  --color-surface-sunken: #eaf1f6;
 
-  --color-border: #e5e1db;
-  --color-border-strong: #d0c9c0;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
 
   /* Status */
   --color-status-draft: #94a3b8;

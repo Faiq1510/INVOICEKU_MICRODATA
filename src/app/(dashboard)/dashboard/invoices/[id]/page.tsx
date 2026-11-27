@@ -246,13 +246,13 @@ function InvoiceDetailContent() {
       </div>
 
       {/* Siklus 2: Send Invoice Actions Card (Kitabisa-style action sheet) */}
-      <div className="bg-gradient-to-r from-orange-50 via-white to-amber-50 rounded-2xl border border-orange-200 p-5 shadow-xs space-y-4">
+      <div className="bg-gradient-to-r from-sky-50 via-white to-blue-50 rounded-2xl border border-sky-200 p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-[var(--color-brand)] font-bold text-sm">
             <Share2 size={18} />
             Siklus 2: Saluran Pengiriman Tagihan Resmi
           </div>
-          <span className="text-[11px] text-[var(--color-brand-dark)] bg-orange-100 font-medium px-2 py-0.5 rounded-full">
+          <span className="text-[11px] text-[var(--color-brand-dark)] bg-sky-100 font-medium px-2.5 py-0.5 rounded-full">
             Terkirim via WhatsApp & Tautan
           </span>
         </div>

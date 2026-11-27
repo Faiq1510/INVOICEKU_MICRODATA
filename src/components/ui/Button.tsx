@@ -15,7 +15,7 @@ const variantClasses: Record<Variant, string> = {
   primary:
     "bg-[var(--color-brand)] text-white hover:bg-[var(--color-brand-dark)] shadow-sm active:scale-[0.98]",
   secondary:
-    "bg-[var(--color-brand-light)] text-[var(--color-brand)] hover:bg-orange-100 active:scale-[0.98]",
+    "bg-[var(--color-brand-light)] text-[var(--color-brand)] hover:bg-[#d5f2fc] active:scale-[0.98]",
   ghost:
     "bg-transparent text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] active:scale-[0.98]",
   danger:

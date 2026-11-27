@@ -115,7 +115,7 @@ export default function ClientsPage() {
       </div>
 
       {/* Search */}
-      <div className="flex items-center gap-2 h-11 px-3.5 bg-white border border-[var(--color-border)] rounded-xl">
+      <div className="flex items-center gap-2 h-11 px-4 bg-white border border-[var(--color-border)] rounded-full focus-within:ring-2 focus-within:ring-[var(--color-brand)] focus-within:border-[var(--color-brand)] transition-all">
         <Search size={16} className="text-[var(--color-ink-faint)]" />
         <input
           value={searchQuery}
@@ -131,7 +131,7 @@ export default function ClientsPage() {
         </div>
       ) : filteredClients.length === 0 ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-[var(--color-border)] space-y-3">
-          <div className="w-12 h-12 mx-auto rounded-2xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[var(--color-brand)]">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-[#e6f7fd] border border-[#b8e8f8] flex items-center justify-center text-[#00aeef]">
             <Users size={24} />
           </div>
           <div>

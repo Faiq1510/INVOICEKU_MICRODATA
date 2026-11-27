@@ -10,10 +10,10 @@ export function StatusBadge({ status, size = "md" }: BadgeProps) {
   return (
     <span
       className={[
-        "inline-flex items-center rounded-lg font-semibold tracking-wide",
+        "inline-flex items-center rounded-full font-semibold tracking-wide",
         cfg.color,
         cfg.bg,
-        size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs",
+        size === "sm" ? "px-2.5 py-0.5 text-[10px]" : "px-3 py-1 text-xs",
       ].join(" ")}
     >
       {cfg.label}

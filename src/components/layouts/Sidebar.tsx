@@ -4,21 +4,22 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard,
+  Home,
   FileText,
   Users,
   CreditCard,
-  Settings,
+  User,
   LogOut,
   Plus,
+  Sparkles,
 } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/dashboard",           icon: LayoutDashboard, label: "Beranda" },
-  { href: "/dashboard/invoices",  icon: FileText,         label: "Invoice" },
-  { href: "/dashboard/clients",   icon: Users,            label: "Klien" },
-  { href: "/dashboard/payments",  icon: CreditCard,       label: "Pembayaran" },
-  { href: "/dashboard/settings",  icon: Settings,         label: "Setelan" },
+  { href: "/dashboard",          icon: Home,       label: "Beranda" },
+  { href: "/dashboard/invoices", icon: FileText,   label: "Daftar Tagihan" },
+  { href: "/dashboard/clients",  icon: Users,      label: "Master Klien" },
+  { href: "/dashboard/payments", icon: CreditCard, label: "Rekonsiliasi" },
+  { href: "/dashboard/settings", icon: User,       label: "Setelan & Akun" },
 ];
 
 interface UserProfile {
@@ -34,10 +35,7 @@ export function Sidebar() {
 
   useEffect(() => {
     fetch("/api/auth/me")
-      .then((res) => {
-        if (res.ok) return res.json();
-        return null;
-      })
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.user) {
           setUser({
@@ -63,50 +61,54 @@ export function Sidebar() {
   const initial = user?.name ? user.name.charAt(0).toUpperCase() : "I";
 
   return (
-    <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-white border-r border-[var(--color-border)] z-40">
-      {/* Brand */}
-      <div className="flex items-center gap-2.5 px-6 py-5 border-b border-[var(--color-border)]">
-        <div className="w-8 h-8 rounded-lg bg-[var(--color-brand)] flex items-center justify-center shrink-0">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M3 12L8 4L13 12H3Z" fill="white" />
-          </svg>
+    <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-white border-r border-[var(--color-border)] z-40 shadow-xs">
+      {/* Brand - Kitabisa Header Style */}
+      <div className="flex items-center gap-3 px-6 py-5 bg-[#00aeef] text-white">
+        <div className="w-9 h-9 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center font-extrabold text-base shadow-xs text-white">
+          IK
         </div>
-        <span className="font-display font-extrabold text-lg tracking-tight text-[var(--color-ink)]">
-          InvoiceKu
-        </span>
+        <div>
+          <span className="font-display font-extrabold text-lg tracking-tight leading-none block">
+            InvoiceKu
+          </span>
+          <span className="text-[10px] text-white/80 font-medium tracking-wide">
+            Multi-Tenant SaaS
+          </span>
+        </div>
       </div>
 
-      {/* New Invoice CTA */}
+      {/* New Invoice CTA - Kitabisa Pill Action */}
       <div className="px-4 py-4">
         <Link
           href="/dashboard/invoices/new"
-          className="flex items-center justify-center gap-2 w-full h-11 rounded-xl bg-[var(--color-brand)] text-white font-semibold text-sm hover:bg-[var(--color-brand-dark)] active:scale-[0.98] transition-transform shadow-xs"
+          className="flex items-center justify-center gap-2 w-full h-11 rounded-full bg-[#00aeef] hover:bg-[#0090cc] text-white font-bold text-sm active:scale-[0.98] transition-all shadow-md shadow-[#00aeef]/25"
         >
-          <Plus size={16} strokeWidth={2.5} />
-          Buat Invoice
+          <Plus size={18} strokeWidth={2.5} />
+          Buat Tagihan Baru
         </Link>
       </div>
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-2 overflow-y-auto">
-        <ul className="space-y-0.5">
+        <ul className="space-y-1">
           {NAV_ITEMS.map((item) => {
-            const isActive = item.href === "/dashboard"
-              ? path === item.href
-              : path.startsWith(item.href);
+            const isActive =
+              item.href === "/dashboard"
+                ? path === item.href
+                : path.startsWith(item.href);
             const Icon = item.icon;
 
             return (
               <li key={item.href}>
                 <Link
                   href={item.href}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
                     isActive
-                      ? "bg-[var(--color-brand-light)] text-[var(--color-brand)]"
-                      : "text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-sunken)] hover:text-[var(--color-ink)]"
+                      ? "bg-[#e6f7fd] text-[#00aeef]"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
-                  <Icon size={18} className="shrink-0" />
+                  <Icon size={19} className="shrink-0" />
                   {item.label}
                 </Link>
               </li>
@@ -117,22 +119,22 @@ export function Sidebar() {
 
       {/* Footer / Profile */}
       <div className="px-3 py-4 border-t border-[var(--color-border)]">
-        <div className="flex items-center gap-3 px-3 py-2 rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)]">
-          <div className="w-8 h-8 rounded-full bg-[var(--color-brand-light)] flex items-center justify-center shrink-0">
-            <span className="text-xs font-bold text-[var(--color-brand)]">{initial}</span>
+        <div className="flex items-center gap-3 px-3 py-2 rounded-2xl bg-[var(--color-surface-raised)] border border-[var(--color-border)]">
+          <div className="w-9 h-9 rounded-full bg-[#00aeef] text-white flex items-center justify-center shrink-0 font-bold text-sm shadow-xs">
+            {initial}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-[var(--color-ink)] truncate">
+            <p className="text-sm font-bold text-[var(--color-ink)] truncate">
               {user ? user.name : "Pengguna"}
             </p>
-            <p className="text-xs text-[var(--color-ink-faint)] truncate">
-              {user ? `${user.role} • ${user.email}` : "Terhubung"}
+            <p className="text-[11px] text-[var(--color-ink-faint)] truncate">
+              {user ? user.email : "Terhubung"}
             </p>
           </div>
           <button
             onClick={handleLogout}
             title="Keluar"
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
           >
             <LogOut size={16} />
           </button>
