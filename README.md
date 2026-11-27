@@ -8,13 +8,12 @@ Mengadopsi filosofi antarmuka **Fluid Responsive Mobile-First ala Kitabisa.com**
 
 ## 🛠️ Spesifikasi Teknologi (Tech Stack)
 
-Berdasarkan dokumen resmi **Software Requirements Specification (SRS) Versi 2.0**:
+Berdasarkan dokumen resmi **Software Requirements Specification (SRS) Versi 2.0 (IEEE Std 29148-2018)**:
 
-- **Frontend & App Engine:** [Next.js](https://nextjs.org/) (App Router, React 19, TypeScript, Tailwind CSS v4).
-- **Mobile Experience:** Progressive Web App (PWA) dengan integrasi Service Worker & Web Manifest.
-- **Backend Architecture:** Next.js Server Actions & Route Handlers (Modular Full-Stack dalam satu repositori).
-- **Database Engine:** PostgreSQL dengan presisi finansial `NUMERIC(15, 2)` melalui [Prisma ORM](https://www.prisma.io/) (v6 LTS).
-- **Object Storage:** [MinIO](https://min.io/) (S3-Compatible) untuk penyimpanan foto bukti transfer dan berkas PDF invoice via *Presigned URL*.
+- **Frontend & App Engine:** [Next.js](https://nextjs.org/) (App Router, React 19, TypeScript, Tailwind CSS, PWA).
+- **Backend & Server Engine:** Next.js Server Actions & Route Handlers (Node.js) — Single Repository terpadu.
+- **Database Engine:** PostgreSQL dengan presisi finansial `NUMERIC(15, 2)` (Prisma 6 LTS).
+- **Object Storage:** [MinIO](https://min.io/) (S3-Compatible) untuk bukti transfer dan berkas PDF via Presigned URL.
 - **AI Agent Guidelines:** `.agents/skills/` (Ponytail, Anti-Slop Design, Web Design Guidelines, Caveman).
 
 ---
