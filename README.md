@@ -118,19 +118,32 @@ MINIO_SECRET_KEY="minioadmin"
 MINIO_BUCKET_NAME="invoiceku"
 ```
 
+Jika PostgreSQL berjalan di Podman Machine melalui WSL dan koneksi ke `localhost` atau `127.0.0.1` menghasilkan `P1001`, coba gunakan IPv6 loopback pada URL:
+
+```env
+DATABASE_URL="postgresql://postgres:password_anda@[::1]:5432/invoiceku_db?schema=public"
+```
+
+Ganti username dan password dengan kredensial PostgreSQL Anda.
+
 ---
 
 ### 4. Setup Database & Prisma Client
 
-Setelah berkas `.env` disesuaikan, jalankan sinkronisasi skema ke database dan generate tipe TypeScript:
+Pastikan PostgreSQL sudah berjalan dan database `invoiceku_db` sudah dibuat. Setelah `.env` disesuaikan, jalankan:
 
 ```bash
-# 1. Generate Prisma Client (membaca prisma/schema.prisma)
+# Generate Prisma Client
 npx prisma generate
 
-# 2. Migrasikan skema tabel ke database PostgreSQL (Opsional saat DB sudah aktif)
-npx prisma migrate dev --name init_schema
+# Buat dan terapkan migrasi pertama pada database development
+npx prisma migrate dev --name init_db
+
+# Periksa status migrasi
+npx prisma migrate status
 ```
+
+Setiap perubahan berikutnya pada `prisma/schema.prisma` dibuat sebagai migrasi baru dengan nama yang deskriptif, misalnya `npx prisma migrate dev --name nama_perubahan`. Simpan folder migrasi yang dihasilkan di `prisma/migrations/` ke version control. Untuk menerapkan migrasi yang sudah dibuat di production, gunakan `npx prisma migrate deploy`—jangan gunakan `migrate reset` pada database yang berisi data.
 
 ---
 
