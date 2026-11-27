@@ -1,8 +1,6 @@
 # InvoiceKu — Sistem Invoice Multi-Tenant (SaaS)
 
-Platform penagihan invoice mandiri multi-tenant berbasis web yang dirancang khusus untuk memenuhi kebutuhan Freelancer, Digital Agency, UMKM, Kontraktor, Supplier, dan Konsultan di Indonesia. 
-
-Mengadopsi filosofi antarmuka **Fluid Responsive Mobile-First ala Kitabisa.com** yang nyaman digunakan dengan satu tangan di layar ponsel (PWA) dan bertransformasi leluasa pada layar laptop/desktop.
+Platform penagihan invoice mandiri multi-tenant berbasis web yang dirancang khusus untuk memenuhi kebutuhan Freelancer, Digital Agency, UMKM, Kontraktor, Supplier, dan Konsultan di Indonesia. Mengadopsi filosofi antarmuka **Fluid Responsive Mobile-First ala Kitabisa.com** yang nyaman digunakan dengan satu tangan di layar ponsel (PWA) dan bertransformasi leluasa pada layar laptop/desktop.
 
 ---
 
@@ -10,151 +8,193 @@ Mengadopsi filosofi antarmuka **Fluid Responsive Mobile-First ala Kitabisa.com**
 
 Berdasarkan dokumen resmi **Software Requirements Specification (SRS) Versi 2.0 (IEEE Std 29148-2018)**:
 
-- **Frontend & App Engine:** [Next.js](https://nextjs.org/) (App Router, React 19, TypeScript, Tailwind CSS, PWA).
-- **Backend & Server Engine:** Next.js Server Actions & Route Handlers (Node.js) — Single Repository terpadu.
-- **Database Engine:** PostgreSQL dengan presisi finansial `NUMERIC(15, 2)` (Prisma 6 LTS).
-- **Object Storage:** [MinIO](https://min.io/) (S3-Compatible) untuk bukti transfer dan berkas PDF via Presigned URL.
-- **AI Agent Guidelines:** `.agents/skills/` (Ponytail, Anti-Slop Design, Web Design Guidelines, Caveman).
+- **Frontend & App Framework:** [Next.js](https://nextjs.org/) 16 (App Router, React 19, TypeScript, Tailwind CSS v4, PWA).
+- **Backend & Server Engine:** Next.js Route Handlers & Server Actions (Node.js) — *100% Full-Stack terpadu*.
+- **Database Engine:** PostgreSQL 16 dengan isolasi ketat `tenantId` dan presisi mata uang desimal mutlak `NUMERIC(15, 2)` (Prisma 6 LTS).
+- **Object Storage:** [MinIO](https://min.io/) (S3-Compatible) untuk bukti transfer foto dan berkas PDF via **Presigned PUT & GET URLs**.
+- **Autentikasi & Keamanan:** Enkripsi password `bcryptjs`, sesi cookie HTTP-Only JWT (`jose`), dan proteksi Middleware.
+- **Email Service:** Nodemailer dengan integrasi Gmail SMTP (Google App Password) & mode fallback simulasi pengembang.
+- **Kontainerisasi:** Podman / Docker (PostgreSQL & MinIO).
+
+---
+
+## 🚀 6 Siklus Hidup Tagihan (Invoice Lifecycle)
+
+InvoiceKu mengimplementasikan 6 siklus penagihan terintegrasi penuh:
+
+1. **CREATE (Buat Tagihan Adaptif):**
+   - **Mode Jasa (Service):** Tarif per jam/hari/paket, kolom diskon disembunyikan otomatis.
+   - **Mode Produk Fisik:** Kuantitas, satuan (pcs, box, kg), harga satuan, dan diskon per item (%).
+   - **Mode Proyek / Termin:** Kalkulasi nilai kontrak, uang muka (DP), termin bertahap, dan perhitungan sisa kontrak otomatis.
+   - **Dynamic Tax Toggle:** Fitur tombol pajak (PPN 11%, PPN 12%, PPh 23 2%, atau Non-PKP / Freelancer Rp 0).
+2. **SEND (Kirim Tagihan Resmi):**
+   - **Kirim WhatsApp:** Integrasi URL Scheme `wa.me` langsung ke nomor WhatsApp klien dengan template pesan tagihan resmi.
+   - **Kirim Email Resmi:** Pengiriman email HTML responsif langsung ke inbox klien melalui Gmail SMTP.
+   - **Salin Tautan Publik:** Tautan unik mandiri (`/i/[token]`) yang dapat dibagikan langsung tanpa perlu login.
+3. **TRACK (Lacak Status Real-Time):**
+   - Status otomatis bergeser: `DRAFT` ➔ `SENT` ➔ `VIEWED` (saat klien membuka link) ➔ `PENDING_VERIFICATION` (saat klien lapor bayar) ➔ `PAID` / `PARTIAL` / `OVERDUE`.
+   - Linimasa jejak audit (*Audit Trail*) mencatat riwayat interaksi tagihan.
+4. **COLLECT (Portal Klien Mandiri & MinIO):**
+   - Klien membuka portal `/i/[token]` tanpa registrasi.
+   - Klien dapat menyalin nomor rekening transfer / scan QRIS statis.
+   - Klien mengunggah foto bukti bayar langsung ke bucket `invoiceku` di MinIO via **Presigned PUT URL**.
+5. **RECONCILE (Rekonsiliasi & Verifikasi Pembayaran):**
+   - Pemilik usaha memeriksa antrean bukti transfer di menu `/dashboard/payments`.
+   - Tombol **"Lihat Bukti Foto (MinIO)"** memuat **Presigned GET URL** untuk menampilkan bukti asli dari MinIO.
+   - Tindakan persetujuan: **Setujui Lunas (PAID)**, **Setujui Sebagian (PARTIAL)**, atau **Tolak Bukti (REJECTED)** disertai alasan penolakan.
+6. **REPORT (Laporan & Statistik Finansial):**
+   - Dasbor menyajikan ringkasan real-time: Total Invoice Aktif, Total Piutang Berjalan (AR), Pendapatan Riil Terverifikasi, dan Jumlah Pelanggan dengan isolasi multi-tenant yang aman.
 
 ---
 
 ## 📁 Struktur Direktori Proyek
 
-Proyek ini menerapkan **Modular Layered Architecture** untuk memisahkan area kerja tim secara tegas:
+Proyek ini menerapkan **Modular Layered Architecture**:
 
-```
-invoiceku/
-├── .agents/
-│   └── skills/                   # 🤖 Aturan kerja & standarisasi AI Agent
-│       ├── ponytail/             # Pragmatic dev (anti over-engineering, YAGNI)
-│       ├── anti-slop-design/     # Standar UI unik, anti-generik AI
-│       ├── web-design-guidelines/# Audit aksesibilitas & UX Vercel
-│       └── caveman/              # Mode respon padat & token-efficient
-│
+```text
+INVOICEKU_MICRODATA/
 ├── prisma/
-│   └── schema.prisma             # 🗄️ Skema Database PostgreSQL (6 Model Resmi SRS)
+│   ├── schema.prisma             # Skema Database PostgreSQL (Tenant, User, BankAccount, Client, Invoice, InvoiceItem, Payment)
+│   └── seed.js                   # Seeder data awal & admin test account
 │
-├── public/                       # 🌐 Aset statis & ikon PWA
+├── public/                       # Aset statis & manifest PWA
+│   ├── icon.svg
+│   └── manifest.json
 │
 ├── src/
-│   ├── app/                      # 🛣️ Routing Halaman & Endpoint API
-│   │   ├── (auth)/               # Login & Registrasi Tenant
-│   │   ├── (dashboard)/          # Dashboard Pemilik Usaha
+│   ├── app/                      # Next.js App Router
+│   │   ├── (auth)/               # Halaman Login & Registrasi
+│   │   │   ├── login/page.tsx
+│   │   │   └── register/page.tsx
+│   │   ├── (dashboard)/          # Area Dasbor Pemilik Usaha
+│   │   │   ├── dashboard/
+│   │   │   │   ├── clients/      # Master data pelanggan
+│   │   │   │   ├── invoices/     # Daftar & pembuatan invoice
+│   │   │   │   │   ├── [id]/     # Detail, WhatsApp, & Kirim Email
+│   │   │   │   │   └── new/      # Form invoice adaptif (Jasa/Produk/Termin)
+│   │   │   │   ├── payments/     # Antrean rekonsiliasi & preview MinIO
+│   │   │   │   └── settings/     # Profil usaha & rekening bank / QRIS
+│   │   │   └── layout.tsx
+│   │   ├── api/                  # Route Handlers (Backend API)
+│   │   │   ├── auth/             # Login, register, logout, me
+│   │   │   ├── banks/            # Kelola rekening bank tenant
+│   │   │   ├── clients/          # Kelola pelanggan tenant
+│   │   │   ├── files/view-url/   # MinIO Presigned GET URL
+│   │   │   ├── invoices/         # List, create, detail, status, send-email
+│   │   │   ├── payments/         # Pending queue & reconcile
+│   │   │   ├── public/           # Endpoint publik portal klien (tanpa auth)
+│   │   │   ├── stats/            # Statistik finansial dasbor
+│   │   │   └── upload/proof-url/ # MinIO Presigned PUT URL
 │   │   ├── i/[token]/            # Portal Publik Tagihan Klien (Tanpa Login)
-│   │   ├── layout.tsx            # Root Layout (Shell Frame)
-│   │   └── page.tsx              # Halaman Depan
+│   │   ├── globals.css           # Design tokens & styling Kitabisa-style
+│   │   └── page.tsx              # Landing page resmi
 │   │
-│   ├── components/               # 🎨 [AREA FRONTEND]: Potongan Komponen UI Reusable
-│   │   ├── forms/                # Form Adaptif (Jasa, Produk, Proyek/Termin)
-│   │   ├── layouts/              # Bottom Nav (Mobile) & Sidebar (Desktop)
-│   │   └── ui/                   # Komponen atomik (Button, Card, Modal, Input)
+│   ├── components/               # Komponen antarmuka (UI Components)
+│   │   ├── layouts/              # Sidebar (Desktop) & BottomNav (Mobile)
+│   │   └── ui/                   # Button, Input, Badge, Select
 │   │
-│   ├── server/                   # ⚙️ [AREA BACKEND]: Logika Server Terisolasi
-│   │   ├── actions/              # Next.js Server Actions (Mutasi data)
-│   │   ├── db/
-│   │   │   └── prisma.ts         # Singleton Client PostgreSQL
-│   │   └── services/
-│   │       └── minio.ts          # Integrasi Storage & Presigned URL
+│   ├── lib/                      # Utilitas aplikasi
+│   │   ├── auth.ts               # JWT Session handler (jose)
+│   │   ├── format.ts             # Format Rupiah, penomoran invoice, tanggal
+│   │   └── api.ts                # Client API fetcher
 │   │
-│   └── lib/                      # 🧰 [SHARED]: Helper bersama (formatRupiah, tanggal)
+│   ├── middleware.ts             # Proteksi rute dasbor & tenant injection
+│   │
+│   └── server/                   # Layanan backend & database
+│       ├── db/prisma.ts          # Prisma Client singleton
+│       └── services/
+│           ├── email.ts          # Layanan email Nodemailer (HTML template)
+│           └── minio.ts          # Layanan MinIO S3 (Presigned URLs)
 │
-├── .env                          # 🔑 Kredensial Database & MinIO (Private)
-├── AGENTS.md                     # 📜 Instruksi direktif wajib bagi semua AI Agent
-└── package.json                  # 📦 Dependensi Proyek
+├── docker-compose.yml            # Layanan kontainer PostgreSQL & MinIO
+├── .env.example                  # Template variabel lingkungan
+└── package.json
 ```
 
 ---
 
-## 🚀 Panduan Inisiasi & Instalasi dari Awal (Step-by-Step)
+## ⚡ Panduan Instalasi & Menjalankan Lokal
 
-Jika Anda baru melakukan *clone* atau menyiapkan proyek ini di komputer baru, ikuti tahapan berikut:
+### 1. Prasyarat
+- **Node.js:** Versi >= 20.x (disarankan v22 LTS)
+- **Podman** atau **Docker**
+- **Git**
 
-### 1. Prasyarat Sistem
-- **Node.js:** Versi 20.x atau lebih baru (disarankan Node.js 22 LTS / 24).
-- **Basis Data:** PostgreSQL (versi 15 atau lebih baru).
-- **Object Storage:** MinIO Server berjalan lokal atau di server jaringan.
-
----
-
-### 2. Tahap Inisiasi Proyek & Instalasi Dependensi
-
-Jika menginisiasi dari awal menggunakan Next.js:
-
+### 2. Kloning & Pengaturan Dependensi
 ```bash
-# 1. Masuk ke direktori kerja
-cd "d:\BELAJAR\PROJEK-2\invoiceku"
-
-# 2. Instal seluruh dependensi proyek yang ada di package.json
+git clone https://github.com/Faiq1510/INVOICEKU_MICRODATA.git
+cd INVOICEKU_MICRODATA
 npm install
 ```
 
-**Daftar paket dependensi utama yang dipasang:**
-- Dependensi Aplikasi:
-  ```bash
-  npm install @prisma/client@^6 minio zod lucide-react
-  ```
-- Dependensi Pengembangan (*Dev Dependencies*):
-  ```bash
-  npm install -D prisma@^6 typescript @types/node @types/react
-  ```
-
----
-
-### 3. Konfigurasi Environment (`.env`)
-
-Buat berkas **`.env`** di root folder `invoiceku/`, lalu isi dengan kredensial PostgreSQL dan MinIO Anda:
-
+### 3. Konfigurasi Variabel Lingkungan (`.env`)
+Salin berkas `.env.example` menjadi `.env`:
+```bash
+cp .env.example .env
+```
+Sesuaikan konfigurasi di dalam `.env`:
 ```env
-# Koneksi Database PostgreSQL
-DATABASE_URL="postgresql://postgres:password_anda@localhost:5432/invoiceku_db?schema=public"
+# Database PostgreSQL
+DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/invoiceku?schema=public"
 
-# Konfigurasi MinIO Object Storage
-MINIO_ENDPOINT="localhost"
-MINIO_PORT=9000
+# URL Aplikasi
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+
+# MinIO Object Storage
+MINIO_ENDPOINT="127.0.0.1"
+MINIO_PORT="9000"
 MINIO_USE_SSL="false"
 MINIO_ACCESS_KEY="minioadmin"
 MINIO_SECRET_KEY="minioadmin"
 MINIO_BUCKET_NAME="invoiceku"
+
+# JWT Secret
+JWT_SECRET="kunci-rahasia-jwt-produksi-invoiceku-2026"
+
+# SMTP Email (Gmail App Password)
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="email_anda@gmail.com"
+SMTP_PASS="sandi_aplikasi_16_karakter"
+SMTP_FROM="InvoiceKu <email_anda@gmail.com>"
 ```
 
----
-
-### 4. Setup Database & Prisma Client
-
-Setelah berkas `.env` disesuaikan, jalankan sinkronisasi skema ke database dan generate tipe TypeScript:
-
+### 4. Menjalankan Layanan Kontainer (PostgreSQL & MinIO)
+Gunakan podman/docker-compose:
 ```bash
-# 1. Generate Prisma Client (membaca prisma/schema.prisma)
-npx prisma generate
-
-# 2. Migrasikan skema tabel ke database PostgreSQL (Opsional saat DB sudah aktif)
-npx prisma migrate dev --name init_schema
+# Menjalankan kontainer
+podman compose up -d
+# atau
+docker compose up -d
 ```
+Pastikan port berikut aktif:
+- **PostgreSQL:** `5432`
+- **MinIO API:** `9000`
+- **MinIO Console:** `9001` (Akses via browser di `http://127.0.0.1:9001`, user/pass: `minioadmin` / `minioadmin`)
 
----
+### 5. Sinkronisasi Database & Seeding
+```bash
+npx prisma db push
+node prisma/seed.js
+```
+*Akun bawaan seeder:*
+- **Email:** `admin@microdata.id`
+- **Password:** `password123`
 
-### 5. Menjalankan Server Pengembangan (Development)
-
-Jalankan perintah berikut untuk menyalakan server lokal:
-
+### 6. Menjalankan Aplikasi
 ```bash
 npm run dev
 ```
-
-Buka peramban Anda di: **[http://localhost:3000](http://localhost:3000)**
-
----
-
-## 🤖 Panduan Agent Skills (`.agents/skills/`)
-
-Setiap AI Agent yang membantu pengembangan diwajibkan membaca direktif di **`AGENTS.md`**:
-- **Backend & Logic (`ponytail`):** Menggunakan prinsip YAGNI (*You Aren't Gonna Need It*), perubahan diff seminimal mungkin, dan memanfaatkan fitur bawaan platform tanpa memasang pustaka berlebih.
-- **Frontend & UI (`anti-slop-design`):** Mencegah desain generik AI, mengutamakan estetika berkarakter, dan tata letak *mobile-first fluid responsive*.
-- **Standar Aksesibilitas (`web-design-guidelines`):** Memastikan ukuran target sentuh nyaman di layar HP (>44px) dan kontras warna yang ramah pembaca.
+Buka browser di **[http://localhost:3000](http://localhost:3000)**.
 
 ---
 
-## 📖 Rujukan Spesifikasi Resmi
-Dokumen lengkap analisis bisnis, model 3 pengguna, siklus 6 tahap penagihan, dan aturan teknis dapat dibaca pada berkas:
-- 📄 `srs_invoiceku_v2.md`
-- 📑 `SRS_InvoiceKu_MultiTenant_v2.pdf`
+## 🔒 Keamanan & Isolasi Multi-Tenant
+
+Setiap request ke route handler dasbor diverifikasi secara ketat melalui cookie sesi JWT (`ik_session`). Database query Prisma secara mutlak menyertakan filter `{ where: { tenantId } }` sehingga tidak ada kebocoran data antar pemilik usaha. Seluruh nilai finansial menggunakan tipe data `Decimal` / `NUMERIC(15, 2)` untuk menghindari galat pembulatan floating point pada transaksi keuangan.
+
+---
+
+## 📜 Lisensi & Pengembang
+
+Dikembangkan oleh **Tim Pengembang InvoiceKu** di bawah naungan **PT Microdata Indonesia** sesuai spesifikasi resmi SRS v2.0.
