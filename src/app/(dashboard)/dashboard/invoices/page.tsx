@@ -47,13 +47,13 @@ export default function InvoicesPage() {
   );
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="max-w-4xl mx-auto space-y-5 px-4 pt-6">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display font-extrabold text-2xl text-[var(--color-ink)]">Invoice</h1>
         <Link
           href="/dashboard/invoices/new"
-          className="lg:hidden flex items-center gap-1.5 h-10 px-4 bg-[#00aeef] hover:bg-[#0090cc] text-white rounded-full text-sm font-semibold shrink-0 active:scale-95 transition-transform"
+          className="flex items-center gap-1.5 h-10 px-4 bg-[#00aeef] hover:bg-[#0090cc] text-white rounded-full text-sm font-semibold shrink-0 active:scale-95 transition-transform shadow-xs"
         >
           <Plus size={15} strokeWidth={2.5} />
           Baru

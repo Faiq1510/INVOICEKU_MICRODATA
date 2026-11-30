@@ -321,7 +321,7 @@ export default function NewInvoicePage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-20 animate-slide-up">
+    <div className="max-w-4xl mx-auto space-y-6 pb-20 px-4 pt-6 animate-slide-up">
       {/* Top Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">

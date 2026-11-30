@@ -205,7 +205,7 @@ function InvoiceDetailContent() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-24 animate-slide-up">
+    <div className="max-w-4xl mx-auto space-y-6 pb-24 px-4 pt-6 animate-slide-up">
       {/* Top Bar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">

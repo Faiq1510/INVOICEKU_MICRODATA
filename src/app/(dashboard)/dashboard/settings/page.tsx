@@ -92,7 +92,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 pb-20 animate-slide-up">
+    <div className="max-w-3xl mx-auto space-y-6 pb-20 px-4 pt-6 animate-slide-up">
       <div>
         <h1 className="font-display font-extrabold text-2xl text-[var(--color-ink)]">
           Setelan Profil Usaha & Rekening Bank
