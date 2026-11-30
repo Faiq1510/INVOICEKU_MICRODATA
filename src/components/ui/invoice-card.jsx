@@ -83,7 +83,7 @@ export function InvoiceCard({ type = "OVERDUE", inv }) {
 
   return (
     <div
-      className={`min-w-[260px] w-[76vw] max-w-[270px] shrink-0 snap-start rounded-2xl border border-l-4 bg-gradient-to-b p-3 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-2.5 transition-all ${config.accent}`}
+      className={`w-[min(230px,100%)] min-w-0 max-w-full min-[480px]:w-[calc(50%_-_5px)] shrink-0 snap-start rounded-2xl border border-l-4 bg-gradient-to-b p-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col justify-between gap-2 transition-all ${config.accent}`}
     >
       {/* Header: No Invoice */}
       <div>
