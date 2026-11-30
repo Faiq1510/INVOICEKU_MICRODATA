@@ -12,7 +12,6 @@ import {
   Receipt,
 } from "lucide-react";
 
-// Data dummy representasi skema PostgreSQL
 const DUMMY_METRICS = {
   totalRevenue: 24500000,
   pendingReceivables: 12800000,
