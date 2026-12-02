@@ -1,7 +1,8 @@
 import { PrismaClient } from "@prisma/client";
 
-// Pola koneksi database sederhana di JavaScript
-const globalForPrisma = globalThis;
+const globalForPrisma = globalThis as unknown as {
+  prisma: PrismaClient | undefined;
+};
 
 export const prisma = globalForPrisma.prisma || new PrismaClient();
 

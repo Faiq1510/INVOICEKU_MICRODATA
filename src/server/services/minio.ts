@@ -12,7 +12,7 @@ export const minioClient = new Minio.Client({
 const BUCKET_NAME = process.env.MINIO_BUCKET_NAME || "invoiceku";
 
 // Fungsi memastikan bucket ada
-export async function ensureBucketExists() {
+export async function ensureBucketExists(): Promise<void> {
   const exists = await minioClient.bucketExists(BUCKET_NAME);
   if (!exists) {
     await minioClient.makeBucket(BUCKET_NAME, "us-east-1");
@@ -20,7 +20,10 @@ export async function ensureBucketExists() {
 }
 
 // Menghasilkan Presigned URL untuk upload bukti transfer (SRS FR-23)
-export async function getPresignedUploadUrl(objectName, expiryInSeconds = 300) {
+export async function getPresignedUploadUrl(
+  objectName: string,
+  expiryInSeconds = 300,
+): Promise<string> {
   await ensureBucketExists();
   return await minioClient.presignedPutObject(
     BUCKET_NAME,
@@ -30,7 +33,10 @@ export async function getPresignedUploadUrl(objectName, expiryInSeconds = 300) {
 }
 
 // Menghasilkan URL untuk melihat foto bukti bayar (SRS FR-29)
-export async function getPresignedViewUrl(objectName, expiryInSeconds = 3600) {
+export async function getPresignedViewUrl(
+  objectName: string,
+  expiryInSeconds = 3600,
+): Promise<string> {
   return await minioClient.presignedGetObject(
     BUCKET_NAME,
     objectName,

@@ -16,7 +16,7 @@
     "@types/nodemailer": "^8.0.2",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
-    "jose": "^6.2.18",
+    "jose": "^6.2.19",
     "lucide-react": "^1.80.0",
     "minio": "^8.0.7",
     "next": "16.4.6",

@@ -41,8 +41,7 @@ invoiceku/
 │   │   ├── forms/                      # (Khusus form input: new invoice, client form)
 │   │   ├── layouts/                    # Frame persistent aplikasi (Shell, Navigasi)
 │   │   │   ├── app-shell.jsx           # Frame simulator mobile 480px & Top Header
-│   │   │   ├── bottom-nav.jsx          # Floating Crystal Dock (5 navigasi utama)
-│   │   │   └── sidebar.jsx             # Cadangan layout navigasi desktop
+│   │   │   └── bottom-nav.jsx          # Floating Crystal Dock (5 navigasi utama)
 │   │   └── ui/                         # Komponen visual yang murni & reusable
 │   │       ├── hero-balance.jsx        # Ringkasan Saldo Riil & Piutang Berjalan
 │   │       ├── invoice-card.jsx        # Kartu tagihan modular (4 varian status)
