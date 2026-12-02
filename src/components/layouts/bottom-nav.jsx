@@ -9,16 +9,16 @@ export function BottomNav() {
   const pathname = usePathname();
 
   const navItems = [
+    { label: "Beranda", href: "/", icon: Home },
     { label: "Pelanggan", href: "/clients", icon: Users },
-    { label: "Rekening", href: "/settings/bank", icon: Landmark },
-    { label: "Beranda", href: "/", icon: Home, isCenter: true },
-    { label: "Laporan", href: "/reports", icon: BarChart3 },
     {
-      label: "+ Invoice",
+      label: "Tambah Invoice",
       href: "/invoices/new",
       icon: PlusCircle,
-      isAction: true,
+      isCenter: true,
     },
+    { label: "Rekening", href: "/settings/bank", icon: Landmark },
+    { label: "Laporan", href: "/reports", icon: BarChart3 },
   ];
 
   return (
@@ -31,7 +31,7 @@ export function BottomNav() {
             const Icon = item.icon;
             const isActive = pathname === item.href;
 
-            // 1. Tombol Beranda di Tengah (Ramping & Pas)
+            // 1. Tombol Aksi Utama di Tengah (Tambah Invoice)
             if (item.isCenter) {
               return (
                 <Link
@@ -40,17 +40,15 @@ export function BottomNav() {
                   className="flex flex-col items-center justify-center -space-y-0.5 group active:scale-95 transition-transform"
                 >
                   <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
-                      isActive
-                        ? "bg-gradient-to-tr from-[#00AEF0] to-[#00658D] text-white shadow-md shadow-[#00AEF0]/40 -translate-y-1 border border-white/60"
-                        : "bg-white/50 backdrop-blur-md text-slate-700 hover:bg-white/80 hover:text-[#00658D] border border-white/60"
+                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all bg-gradient-to-tr from-[#00AEF0] to-[#00658D] text-white shadow-md shadow-[#00AEF0]/40 -translate-y-1 border border-white/60 ${
+                      isActive ? "ring-2 ring-[#00AEF0]/30" : ""
                     }`}
                   >
                     <Icon className="w-4.5 h-4.5 stroke-[2.2]" />
                   </div>
                   <span
-                    className={`text-[9.5px] font-bold ${
-                      isActive ? "text-[#00658D]" : "text-slate-600"
+                    className={`text-[9px] sm:text-[9.5px] tracking-tight whitespace-nowrap font-bold ${
+                      isActive ? "text-[#00658D]" : "text-slate-700"
                     }`}
                   >
                     {item.label}
@@ -79,8 +77,8 @@ export function BottomNav() {
                 >
                   <Icon
                     className={`w-4.5 h-4.5 ${
-                      item.isAction ? "text-[#00AEF0]" : ""
-                    } ${isActive ? "stroke-[2.5]" : "stroke-[1.8]"}`}
+                      isActive ? "stroke-[2.5]" : "stroke-[1.8]"
+                    }`}
                   />
                 </div>
                 <span className="text-[9.5px] leading-tight truncate px-0.5">

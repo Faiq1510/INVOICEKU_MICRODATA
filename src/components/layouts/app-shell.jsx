@@ -2,10 +2,28 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BottomNav } from "./bottom-nav";
 import { Bell, Settings } from "lucide-react";
 
+const MINIMAL_SHELL_PREFIXES = ["/login", "/register", "/i/"];
+
 export function AppShell({ children }) {
+  const pathname = usePathname();
+  const isMinimalShell = MINIMAL_SHELL_PREFIXES.some((prefix) =>
+    pathname?.startsWith(prefix),
+  );
+
+  if (isMinimalShell) {
+    return (
+      <div className="min-h-screen bg-slate-200/70 text-[#111C2D] flex justify-center antialiased">
+        <div className="w-full max-w-[480px] min-h-screen bg-[#F8F9FF] shadow-2xl border-x border-slate-200/80 flex flex-col relative">
+          {children}
+        </div>
+      </div>
+    );
+  }
+
   return (
     // Latar belakang luar abu-abu netral di desktop (ala simulator Kitabisa)
     <div className="min-h-screen bg-slate-200/70 text-[#111C2D] flex justify-center antialiased">
