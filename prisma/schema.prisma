@@ -17,11 +17,29 @@ model Tenant {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
+  users        User[]
   bankAccounts BankAccount[]
   clients      Client[]
   invoices     Invoice[]
 
   @@map("tenants")
+}
+
+// 0. Model User (Auth - SRS Bab 3)
+model User {
+  id           String    @id @default(uuid())
+  tenantId     String
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("OWNER") // OWNER | ADMIN | STAFF
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("users")
 }
 
 // 2. Model Rekening Bank Pembayaran Manual (SRS Bab 4.1 & 7)

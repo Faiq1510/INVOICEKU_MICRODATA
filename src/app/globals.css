@@ -1,8 +1,49 @@
 /* src/app/globals.css */
 @import "tailwindcss";
 
+@theme inline {
+  /* Kitabisa.com & Backend Palette */
+  --color-brand: #00aeef;
+  --color-brand-dark: #0090cc;
+  --color-brand-light: #e6f7fd;
+  --color-brand-muted: #f0faff;
+
+  --color-ink: #1e293b;
+  --color-ink-muted: #475569;
+  --color-ink-faint: #94a3b8;
+
+  --color-surface: #ffffff;
+  --color-surface-raised: #f4f6f8;
+  --color-surface-sunken: #eaf1f6;
+
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+
+  /* Status */
+  --color-status-draft: #94a3b8;
+  --color-status-sent: #3b82f6;
+  --color-status-viewed: #8b5cf6;
+  --color-status-pending: #f59e0b;
+  --color-status-partial: #06b6d4;
+  --color-status-paid: #10b981;
+  --color-status-overdue: #ef4444;
+  --color-status-void: #6b7280;
+
+  /* Typography */
+  --font-display: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  --font-body: var(--font-poppins), "Poppins", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+}
+
 :root {
-  /* Brand & Primary Colors */
+  /* Brand & Primary Colors (FE) */
   --color-brand-primary: #00aef0;
   --color-brand-navy: #0a2540;
   --color-brand-navy-deep: #111c2d;
@@ -20,11 +61,22 @@
   --color-whatsapp: #25d366;
 }
 
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
 body {
   background-color: var(--color-surface-canvas);
   color: var(--color-brand-navy-deep);
   min-height: 100vh;
   font-family: var(--font-poppins), "Poppins", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 @keyframes float-currency {
@@ -185,3 +237,52 @@ body {
   );
   border-color: rgba(251, 113, 133, 0.65);
 }
+
+/* Safe area padding for mobile bottom nav */
+.pb-safe {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 72px);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-border-strong); border-radius: 99px; }
+
+/* Focus ring — accessible */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+/* Utility: brand text */
+.text-brand { color: var(--color-brand); }
+.bg-brand { background-color: var(--color-brand); }
+.border-brand { border-color: var(--color-brand); }
+
+/* Noise texture overlay for cards */
+.noise::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+/* Stagger animation */
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-up { animation: slide-up 0.3s ease both; }
+.delay-1 { animation-delay: 0.05s; }
+.delay-2 { animation-delay: 0.10s; }
+.delay-3 { animation-delay: 0.15s; }
+.delay-4 { animation-delay: 0.20s; }
+.delay-5 { animation-delay: 0.25s; }
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in { animation: fade-in 0.25s ease both; }
