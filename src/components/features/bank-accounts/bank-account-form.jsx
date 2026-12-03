@@ -46,6 +46,7 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
   const [qrisFileName, setQrisFileName] = useState("");
   const [isActive, setIsActive] = useState(initialData?.isActive ?? true);
   const [error, setError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleQrisFileChange(e) {
     const file = e.target.files?.[0];
@@ -67,7 +68,7 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
     reader.readAsDataURL(file);
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
 
@@ -79,13 +80,24 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
       return;
     }
 
-    onSubmit({
-      bankName: resolvedBankName,
-      accountNumber: accountNumber.replace(/\s+/g, ""),
-      accountHolder: accountHolder.trim(),
-      qrisImageUrl: qrisImageUrl || null,
-      isActive,
-    });
+    setIsSubmitting(true);
+    try {
+      await onSubmit({
+        bankName: resolvedBankName,
+        accountNumber: accountNumber.replace(/\s+/g, ""),
+        accountHolder: accountHolder.trim(),
+        qrisImageUrl: qrisImageUrl || null,
+        isActive,
+      });
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Gagal menyimpan rekening bank.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -262,16 +274,24 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
+          disabled={isSubmitting}
           className="min-h-[46px] px-4 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition-colors cursor-pointer"
         >
           Batal
         </button>
         <button
           type="submit"
-          className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white text-sm font-bold shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+          disabled={isSubmitting}
+          className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white text-sm font-bold shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
           <Save className="w-4 h-4" aria-hidden="true" />
-          <span>{initialData ? "Simpan Perubahan" : "Simpan Rekening"}</span>
+          <span>
+            {isSubmitting
+              ? "Menyimpan..."
+              : initialData
+                ? "Simpan Perubahan"
+                : "Simpan Rekening"}
+          </span>
         </button>
       </div>
     </form>

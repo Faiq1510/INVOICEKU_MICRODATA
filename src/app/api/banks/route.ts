@@ -3,22 +3,36 @@ import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 
 // GET /api/banks - List active bank accounts for current tenant
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const session = await getSession();
     if (!session?.tenantId) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
+    const includeInactive =
+      new URL(request.url).searchParams.get("includeInactive") === "true";
     const banks = await prisma.bankAccount.findMany({
-      where: { tenantId: session.tenantId, isActive: true },
+      where: {
+        tenantId: session.tenantId,
+        ...(includeInactive ? {} : { isActive: true }),
+      },
+      include: { _count: { select: { invoices: true } } },
       orderBy: { createdAt: "asc" },
     });
 
-    return NextResponse.json(banks);
-  } catch (error: any) {
     return NextResponse.json(
-      { message: error.message || "Gagal memuat rekening bank" },
+      banks.map(({ _count, ...bank }) => ({
+        ...bank,
+        linkedInvoices: _count.invoices,
+      })),
+    );
+  } catch (error) {
+    return NextResponse.json(
+      {
+        message:
+          error instanceof Error ? error.message : "Gagal memuat rekening bank",
+      },
       { status: 500 }
     );
   }
@@ -38,6 +52,7 @@ export async function POST(request: Request) {
       accountNumber,
       accountHolder,
       qrisImageUrl,
+      isActive,
     } = body;
 
     if (!bankName || !accountNumber || !accountHolder) {
@@ -54,14 +69,17 @@ export async function POST(request: Request) {
         accountNumber,
         accountHolder,
         qrisImageUrl: qrisImageUrl || null,
-        isActive: true,
+        isActive: typeof isActive === "boolean" ? isActive : true,
       },
     });
 
     return NextResponse.json(bank, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { message: error.message || "Gagal menambah rekening bank" },
+      {
+        message:
+          error instanceof Error ? error.message : "Gagal menambah rekening bank",
+      },
       { status: 500 }
     );
   }

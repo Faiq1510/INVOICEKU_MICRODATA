@@ -5,8 +5,9 @@ import { prisma } from "@/server/db/prisma";
 import { createSession } from "@/lib/auth";
 
 const loginSchema = z.object({
-  email: z.string().email("Format email tidak valid"),
+  email: z.string().trim().toLowerCase().email("Format email tidak valid"),
   password: z.string().min(1, "Password wajib diisi"),
+  rememberMe: z.boolean().optional().default(true),
 });
 
 export async function POST(request: Request) {
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
-      maxAge: 60 * 60 * 24 * 7,
+      ...(data.rememberMe ? { maxAge: 60 * 60 * 24 * 7 } : {}),
       path: "/",
     });
     return response;

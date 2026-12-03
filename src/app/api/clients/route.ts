@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 
@@ -13,17 +14,58 @@ export async function GET() {
     const clients = await prisma.client.findMany({
       where: { tenantId: session.tenantId },
       include: {
-        _count: {
-          select: { invoices: true },
+        invoices: {
+          select: {
+            status: true,
+            totalAmount: true,
+            paidAmount: true,
+            dueDate: true,
+          },
         },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(clients);
-  } catch (error: any) {
+    const now = new Date();
     return NextResponse.json(
-      { message: error.message || "Gagal mengambil data klien" },
+      clients.map(({ invoices, ...client }) => {
+        const billableInvoices = invoices.filter(
+          (invoice) => !["DRAFT", "VOID"].includes(invoice.status),
+        );
+        const totalBilled = billableInvoices.reduce(
+          (total, invoice) => total.plus(invoice.totalAmount),
+          new Prisma.Decimal(0),
+        );
+        const unpaidAmount = billableInvoices.reduce((total, invoice) => {
+          const balance = invoice.totalAmount.minus(invoice.paidAmount);
+          return balance.greaterThan(0) ? total.plus(balance) : total;
+        }, new Prisma.Decimal(0));
+        const overdue = billableInvoices.some(
+          (invoice) =>
+            invoice.dueDate < now &&
+            !["PAID", "VOID"].includes(invoice.status) &&
+            invoice.totalAmount.greaterThan(invoice.paidAmount),
+        );
+
+        return {
+          ...client,
+          invoiceCount: billableInvoices.length,
+          totalBilled: totalBilled.toNumber(),
+          unpaidAmount: unpaidAmount.toNumber(),
+          status: overdue
+            ? "OVERDUE"
+            : unpaidAmount.greaterThan(0)
+              ? "ACTIVE"
+              : "PAID",
+        };
+      }),
+    );
+  } catch (error) {
+    return NextResponse.json(
+      {
+        message:
+          error instanceof Error ? error.message : "Gagal mengambil data klien",
+      },
       { status: 500 }
     );
   }
@@ -66,9 +108,11 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(client, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { message: error.message || "Gagal menambah klien" },
+      {
+        message: error instanceof Error ? error.message : "Gagal menambah klien",
+      },
       { status: 500 }
     );
   }

@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { AuthApi } from "@/lib/api";
 import {
   Building2,
   User,
@@ -43,8 +44,9 @@ export function RegisterForm() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setNotice(null);
 
@@ -77,8 +79,26 @@ export function RegisterForm() {
       return;
     }
 
-    // shortcut: client-only register preview until backend tenant/auth API is added
-    router.push("/");
+    setIsSubmitting(true);
+    try {
+      await AuthApi.register({
+        companyName: companyName.trim(),
+        ownerName: ownerName.trim(),
+        email: email.trim(),
+        password,
+      });
+      router.replace("/");
+    } catch (error) {
+      setNotice({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Gagal membuat akun. Silakan coba lagi.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function handlePolicyNotice(label) {
@@ -292,9 +312,10 @@ export function RegisterForm() {
 
         <button
           type="submit"
-          className="w-full mt-2 h-12 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white font-bold text-sm tracking-wide shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+          disabled={isSubmitting}
+          className="w-full mt-2 h-12 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white font-bold text-sm tracking-wide shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <span>Daftar Sekarang</span>
+          <span>{isSubmitting ? "Memproses..." : "Daftar Sekarang"}</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </form>

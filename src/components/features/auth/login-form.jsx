@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AtSign, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { AuthApi } from "@/lib/api";
 
 /**
  * Form login akun bisnis InvoiceKu dengan toggle kata sandi dan validasi dasar.
@@ -15,8 +16,9 @@ export function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setNotice(null);
 
@@ -28,8 +30,25 @@ export function LoginForm() {
       return;
     }
 
-    // shortcut: client-only login preview until backend auth session API is added
-    router.push("/");
+    setIsSubmitting(true);
+    try {
+      await AuthApi.login({
+        email: email.trim(),
+        password,
+        rememberMe,
+      });
+      router.replace("/");
+    } catch (error) {
+      setNotice({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Gagal masuk. Silakan coba lagi.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function handleInfoNotice(text) {
@@ -145,9 +164,10 @@ export function LoginForm() {
 
         <button
           type="submit"
-          className="w-full mt-2 h-12 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white font-bold text-sm tracking-wide shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+          disabled={isSubmitting}
+          className="w-full mt-2 h-12 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white font-bold text-sm tracking-wide shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <span>Masuk ke Akun</span>
+          <span>{isSubmitting ? "Memproses..." : "Masuk ke Akun"}</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </form>

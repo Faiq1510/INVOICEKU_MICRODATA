@@ -1,7 +1,7 @@
 // src/components/features/clients/clients-client.jsx
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Users,
@@ -17,73 +17,12 @@ import {
   Trash2,
   X,
   CheckCircle2,
+  AlertCircle,
   Wallet,
   Building2,
 } from "lucide-react";
 import { ClientForm } from "@/components/features/clients/client-form";
-
-const INITIAL_CLIENTS = [
-  {
-    id: "cli-01",
-    name: "Raka Mahendra",
-    companyName: "Studio Desain Sinergi",
-    email: "finance@sinergistudio.id",
-    phone: "085712345678",
-    address: "Jl. Kemang Raya No. 18, Jakarta Selatan",
-    invoiceCount: 3,
-    totalBilled: 14800000,
-    unpaidAmount: 4300000,
-    status: "OVERDUE",
-  },
-  {
-    id: "cli-02",
-    name: "Andi Wijaya",
-    companyName: "PT Maju Bersama Teknologi",
-    email: "ap@majubersama.co.id",
-    phone: "081377665544",
-    address: "Menara Sudirman Lt. 12, Jakarta Pusat",
-    invoiceCount: 4,
-    totalBilled: 32500000,
-    unpaidAmount: 8500000,
-    status: "ACTIVE",
-  },
-  {
-    id: "cli-03",
-    name: "Siti Rahmawati",
-    companyName: "CV Kreatif Nusantara",
-    email: "admin@kreatifnusantara.id",
-    phone: "081298765432",
-    address: "Jl. Dago Pakar Barat No. 7, Bandung",
-    invoiceCount: 2,
-    totalBilled: 12000000,
-    unpaidAmount: 7500000,
-    status: "ACTIVE",
-  },
-  {
-    id: "cli-04",
-    name: "Budi Santoso",
-    companyName: "PT Nusantara Digital Kreasindo",
-    email: "billing@nusakreasindo.id",
-    phone: "081399887766",
-    address: "Jl. HR Muhammad No. 45, Surabaya",
-    invoiceCount: 2,
-    totalBilled: 9500000,
-    unpaidAmount: 3000000,
-    status: "OVERDUE",
-  },
-  {
-    id: "cli-05",
-    name: "Nadia Putri",
-    companyName: "Digital Media Corp",
-    email: "finance@digitalmediacorp.id",
-    phone: "081122334455",
-    address: "SCBD Lot 9, Kebayoran Baru, Jakarta",
-    invoiceCount: 5,
-    totalBilled: 46000000,
-    unpaidAmount: 0,
-    status: "PAID",
-  },
-];
+import { ClientApi } from "@/lib/api";
 
 const STATUS_BADGE = {
   OVERDUE: {
@@ -131,12 +70,56 @@ function getInitials(client) {
 export function ClientsClient() {
   const toastTimerRef = useRef(null);
 
-  const [clients, setClients] = useState(INITIAL_CLIENTS);
+  const [clients, setClients] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [isDeletingClient, setIsDeletingClient] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [modalMode, setModalMode] = useState(null); // "create" | "edit" | "detail" | null
   const [selectedClient, setSelectedClient] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+  const [toastType, setToastType] = useState("success");
+
+  const loadClients = useCallback(async () => {
+    try {
+      setClients(await ClientApi.list());
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(
+        error instanceof Error ? error.message : "Gagal memuat data pelanggan.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+    ClientApi.list()
+      .then((data) => {
+        if (isCurrent) {
+          setClients(data);
+          setLoadError(null);
+        }
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat data pelanggan.",
+          );
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -144,8 +127,9 @@ export function ClientsClient() {
     };
   }, []);
 
-  function showToast(msg) {
+  function showToast(msg, type = "success") {
     setToastMessage(msg);
+    setToastType(type);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastMessage(null), 2600);
   }
@@ -210,11 +194,14 @@ export function ClientsClient() {
     setSelectedClient(null);
   }
 
-  function handleSaveClient(formData) {
+  async function handleSaveClient(formData) {
     if (modalMode === "edit" && selectedClient) {
+      const updatedClient = await ClientApi.update(selectedClient.id, formData);
       setClients((prev) =>
-        prev.map((c) =>
-          c.id === selectedClient.id ? { ...c, ...formData } : c,
+        prev.map((client) =>
+          client.id === selectedClient.id
+            ? { ...client, ...updatedClient }
+            : client,
         ),
       );
       closeModal();
@@ -222,15 +209,19 @@ export function ClientsClient() {
       return;
     }
 
-    const newClient = {
-      id: `cli-${Date.now()}`,
-      ...formData,
-      invoiceCount: 0,
-      totalBilled: 0,
-      unpaidAmount: 0,
-      status: "PAID",
-    };
-    setClients((prev) => [newClient, ...prev]);
+    const newClient = await ClientApi.create(formData);
+    setClients((prev) => [
+      {
+        ...newClient,
+        companyName: newClient.companyName || null,
+        address: newClient.address || null,
+        invoiceCount: 0,
+        totalBilled: 0,
+        unpaidAmount: 0,
+        status: "PAID",
+      },
+      ...prev,
+    ]);
     closeModal();
     showToast("Pelanggan baru berhasil ditambahkan.");
   }
@@ -240,12 +231,24 @@ export function ClientsClient() {
     if (client.invoiceCount > 0) {
       showToast(
         "Pelanggan yang memiliki riwayat invoice tidak dapat dihapus.",
+        "error",
       );
       return;
     }
-    setClients((prev) => prev.filter((c) => c.id !== client.id));
-    closeModal();
-    showToast("Data pelanggan berhasil dihapus.");
+    setIsDeletingClient(true);
+    ClientApi.remove(client.id)
+      .then(() => {
+        setClients((prev) => prev.filter((item) => item.id !== client.id));
+        closeModal();
+        showToast("Data pelanggan berhasil dihapus.");
+      })
+      .catch((error) => {
+        showToast(
+          error instanceof Error ? error.message : "Gagal menghapus pelanggan.",
+          "error",
+        );
+      })
+      .finally(() => setIsDeletingClient(false));
   }
 
   const filterTabs = [
@@ -320,6 +323,25 @@ export function ClientsClient() {
       </section>
 
       {/* Tab Filter Status */}
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-700 flex items-center justify-between gap-3"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setIsLoading(true);
+              setLoadError(null);
+              void loadClients();
+            }}
+            className="shrink-0 font-bold underline"
+          >
+            Coba lagi
+          </button>
+        </div>
+      )}
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-px-4 -mx-4 px-4">
         {filterTabs.map((tab) => {
           const isActive = statusFilter === tab.id;
@@ -341,7 +363,14 @@ export function ClientsClient() {
       </div>
 
       {/* Daftar Kartu Pelanggan */}
-      {filteredClients.length === 0 ? (
+      {isLoading ? (
+        <div
+          role="status"
+          className="rounded-2xl bg-white border border-slate-200/70 p-8 text-center text-sm text-slate-500"
+        >
+          Memuat data pelanggan...
+        </div>
+      ) : loadError ? null : filteredClients.length === 0 ? (
         <div className="rounded-2xl bg-white border border-slate-200/70 p-8 text-center space-y-2.5">
           <div className="w-11 h-11 rounded-full bg-sky-50 text-[#00658D] flex items-center justify-center mx-auto">
             <Users className="w-5 h-5" aria-hidden="true" />
@@ -560,6 +589,7 @@ export function ClientsClient() {
                   <button
                     type="button"
                     onClick={() => handleDeleteClient(selectedClient)}
+                    disabled={isDeletingClient}
                     className="min-h-[44px] rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -590,15 +620,26 @@ export function ClientsClient() {
       {/* Toast Feedback */}
       {toastMessage && (
         <div
-          role="status"
+          role={toastType === "error" ? "alert" : "status"}
           aria-live="polite"
           className="fixed top-16 inset-x-4 z-50 pointer-events-none flex justify-center"
         >
-          <div className="max-w-sm rounded-xl px-3.5 py-2.5 bg-[#111C2D] text-white shadow-xl flex items-center gap-2 text-xs font-medium">
-            <CheckCircle2
-              className="w-4 h-4 text-emerald-400 shrink-0"
-              aria-hidden="true"
-            />
+          <div
+            className={`max-w-sm rounded-xl px-3.5 py-2.5 text-white shadow-xl flex items-center gap-2 text-xs font-medium ${
+              toastType === "error" ? "bg-rose-800" : "bg-[#111C2D]"
+            }`}
+          >
+            {toastType === "error" ? (
+              <AlertCircle
+                className="w-4 h-4 text-rose-200 shrink-0"
+                aria-hidden="true"
+              />
+            ) : (
+              <CheckCircle2
+                className="w-4 h-4 text-emerald-400 shrink-0"
+                aria-hidden="true"
+              />
+            )}
             <span>{toastMessage}</span>
           </div>
         </div>

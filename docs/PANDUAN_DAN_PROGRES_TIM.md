@@ -1,7 +1,7 @@
 # 📘 Panduan Pengembangan & Progres Kode Tim — InvoiceKu
 
 > **Proyek:** InvoiceKu (Multi-Tenant B2B Invoicing SaaS)  
-> **Status:** UI prototype dan fondasi backend tersedia; beberapa layar masih memakai data mock dan belum terhubung ke API.
+> **Status:** Tahap 1, 3, dan 4 selesai. Integrasi dashboard, invoice, laporan, PWA, serta beberapa halaman owner masih dalam progres.
 > **Target Pengguna:** Pemilik Bisnis, Freelancer, Agensi, & Tim Pengelola Keuangan UMKM  
 
 ---
@@ -190,26 +190,45 @@ Berikut adalah bukti kesesuaian kode saat ini terhadap dokumen spesifikasi kebut
 
 ## 5. Panduan Tim & Langkah Pengembangan Berikutnya (Roadmap)
 
-Untuk developer atau anggota tim yang melanjutkan pengembangan, ikuti urutan modul berikut:
+Status implementasi per **3 Desember 2026**:
 
-```mermaid
-flowchart TD
-    A["Tahap 1: Dashboard & UI Shell (SELESAI)"] --> B["Tahap 2: Form Buat Invoice Baru (/invoices/new)"]
-    B --> C["Tahap 3: Portal Publik Klien (/i/:token) & Upload Bukti"]
-    C --> D["Tahap 4: Halaman Verifikasi Pembayaran (/invoices/:id/verify)"]
-    D --> E["Tahap 5: Laporan Keuangan & Mutasi Rekening (/reports)"]
-```
+| Tahap | Cakupan | Status |
+| :--- | :--- | :--- |
+| **1** | Isolasi tenant pada API privat dengan `session.tenantId` | **Selesai** |
+| **2** | Pengecualian `AppShell` untuk auth/portal publik dan konfigurasi PWA | **Belum dikerjakan** |
+| **3** | Keamanan upload bukti pembayaran ke MinIO | **Selesai** |
+| **4** | Integrasi Auth, Pelanggan, dan Rekening antara frontend dan backend | **Selesai** |
+| **5** | Integrasi dashboard, invoice, laporan, portal publik, dan halaman owner | **Belum dikerjakan** |
 
-### Prioritas Integrasi Selanjutnya:
-1. **Integrasi Invoice Form (`src/app/(owner)/invoices/new/page.jsx`):**
-   - Simpan invoice ke database melalui satu jalur API/server yang konsisten.
-   - Pusatkan kalkulasi item, diskon, dan pajak agar presisi finansial bisa diuji.
-2. **Integrasi Portal Publik (`src/app/(public)/i/[token]/page.tsx`):**
-   - Ganti fallback data mock dengan respons API yang tervalidasi.
-   - Pastikan unggah bukti pembayaran tersimpan dan tercatat pada invoice terkait.
-3. **Payment Verification Page:**
-   - Tampilkan antrean pembayaran dari API dan rekonsiliasi melalui aturan server bersama.
-   - Uji alur lunas, pembayaran sebagian, dan penolakan.
+### Detail pekerjaan yang sudah selesai
+
+#### Tahap 1 — Isolasi tenant API privat
+- Endpoint privat mewajibkan sesi dan memakai `session.tenantId`, bukan `tenant_id` dari query atau body.
+- Pemeriksaan kepemilikan tenant diterapkan pada endpoint detail dan aksi.
+- Route yang diperbarui: `/api/stats`, `/api/banks`, `/api/clients`, `/api/invoices`, `/api/invoices/[id]`, `/api/invoices/[id]/status`, `/api/invoices/[id]/send-email`, `/api/payments/pending`, `/api/payments/[id]/reconcile`, dan `/api/files/view-url`.
+
+#### Tahap 3 — Keamanan upload bukti pembayaran
+- Path objek MinIO menyertakan tenant dan invoice; upload hanya menerima JPG, PNG, atau PDF hingga 5 MB.
+- Endpoint bukti publik memvalidasi bukti sebelum mencatat pembayaran dan tidak memakai bukti default.
+- Portal publik invoice menggunakan data API, bukan mock invoice.
+
+#### Tahap 4 — Integrasi Auth, Pelanggan, dan Rekening
+- Form login dan registrasi terhubung ke API; registrasi memisahkan nama usaha dan nama pemilik serta membuat slug otomatis.
+- Halaman pelanggan terhubung ke API untuk daftar, tambah, edit, dan hapus. Ringkasan tagihan dihitung dari invoice.
+- Halaman rekening terhubung ke API untuk daftar, tambah, edit, hapus, dan mengubah status aktif. Pengaturan dapat melihat rekening nonaktif; daftar rekening default tetap hanya menampilkan rekening aktif.
+- Endpoint edit/hapus membatasi akses menggunakan `session.tenantId`. Helper frontend bersama diperbarui di `src/lib/api.ts`.
+- `businessType` dari form registrasi belum disimpan karena belum tersedia sebagai field pada schema Prisma.
+
+### Sisa pekerjaan
+1. **Tahap 2 — AppShell & PWA:** kecualikan shell owner dari `/login`, `/register`, dan portal publik; ubah `start_url` manifest ke `/`; tambahkan deklarasi manifest dan Service Worker.
+2. **Tahap 5 — Integrasi data nyata:** hubungkan dashboard, form/daftar/detail invoice, dan laporan ke API; hapus fallback mock pada portal publik invoice.
+3. **Tahap 5 — Halaman frontend yang belum tersedia:** `/invoices`, `/invoices/[id]`, `/invoices/[id]/verify`, `/invoices/[id]/receipt`, dan `/settings`.
+
+### Verifikasi yang sudah dilakukan
+- `npx tsc --noEmit` lulus.
+- Lint terarah untuk route API dan komponen yang diubah lulus.
+- Tes runtime database mencakup registrasi/login, CRUD pelanggan dan rekening, filter rekening aktif, isolasi tenant, serta respons `401` tanpa sesi. Fixture tes dibersihkan setelah pengujian.
+- Tes runtime isolasi tenant Tahap 1 dan validasi upload MinIO Tahap 3 sebelumnya juga lulus.
 
 ---
 

@@ -1,7 +1,7 @@
 // src/components/features/bank-accounts/bank-accounts-client.jsx
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Landmark,
   Plus,
@@ -11,40 +11,12 @@ import {
   Trash2,
   X,
   CheckCircle2,
+  AlertCircle,
   ShieldCheck,
   Power,
 } from "lucide-react";
 import { BankAccountForm } from "@/components/features/bank-accounts/bank-account-form";
-
-const INITIAL_ACCOUNTS = [
-  {
-    id: "bank-bca",
-    bankName: "BCA",
-    accountNumber: "8820192831",
-    accountHolder: "PT Solusi Digital Kreatif",
-    qrisImageUrl: "BUILTIN_SAMPLE_QRIS",
-    isActive: true,
-    linkedInvoices: 14,
-  },
-  {
-    id: "bank-mandiri",
-    bankName: "Mandiri",
-    accountNumber: "1140009812445",
-    accountHolder: "PT Solusi Digital Kreatif",
-    qrisImageUrl: null,
-    isActive: true,
-    linkedInvoices: 8,
-  },
-  {
-    id: "bank-bri",
-    bankName: "BRI",
-    accountNumber: "034101002849302",
-    accountHolder: "Bagas Pratama",
-    qrisImageUrl: null,
-    isActive: false,
-    linkedInvoices: 0,
-  },
-];
+import { BankApi } from "@/lib/api";
 
 const BANK_STYLES = {
   BCA: "bg-blue-50 text-blue-700 border-blue-200/80",
@@ -54,20 +26,60 @@ const BANK_STYLES = {
   BSI: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
 };
 
-function createTempBankId() {
-  return `bank-${Date.now()}`;
-}
-
 /**
  * Halaman pengaturan Rekening Bank Pembayaran Manual & QRIS Statis.
  */
 export function BankAccountsClient() {
   const toastTimerRef = useRef(null);
 
-  const [accounts, setAccounts] = useState(INITIAL_ACCOUNTS);
+  const [accounts, setAccounts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+  const [busyAccountId, setBusyAccountId] = useState(null);
   const [modalMode, setModalMode] = useState(null); // "create" | "edit" | "qris" | null
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+  const [toastType, setToastType] = useState("success");
+
+  const loadAccounts = useCallback(async () => {
+    try {
+      setAccounts(await BankApi.list(true));
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(
+        error instanceof Error ? error.message : "Gagal memuat rekening bank.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+    BankApi.list(true)
+      .then((data) => {
+        if (isCurrent) {
+          setAccounts(data);
+          setLoadError(null);
+        }
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : "Gagal memuat rekening bank.",
+          );
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -75,8 +87,9 @@ export function BankAccountsClient() {
     };
   }, []);
 
-  function showToast(msg) {
+  function showToast(msg, type = "success") {
     setToastMessage(msg);
+    setToastType(type);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setToastMessage(null), 2600);
   }
@@ -101,25 +114,35 @@ export function BankAccountsClient() {
     }
   }
 
-  function handleToggleActive(account) {
-    setAccounts((prev) =>
-      prev.map((item) =>
-        item.id === account.id ? { ...item, isActive: !item.isActive } : item,
-      ),
-    );
-    showToast(
-      account.isActive
-        ? `Rekening ${account.bankName} dinonaktifkan.`
-        : `Rekening ${account.bankName} diaktifkan.`,
-    );
+  async function handleToggleActive(account) {
+    setBusyAccountId(account.id);
+    try {
+      const updatedAccount = await BankApi.update(account.id, {
+        isActive: !account.isActive,
+      });
+      setAccounts((prev) =>
+        prev.map((item) => (item.id === account.id ? updatedAccount : item)),
+      );
+      showToast(
+        account.isActive
+          ? `Rekening ${account.bankName} dinonaktifkan.`
+          : `Rekening ${account.bankName} diaktifkan.`,
+      );
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Gagal mengubah status rekening.",
+        "error",
+      );
+    } finally {
+      setBusyAccountId(null);
+    }
   }
 
-  function handleSaveAccount(formData) {
+  async function handleSaveAccount(formData) {
     if (modalMode === "edit" && selectedAccount) {
+      const updatedAccount = await BankApi.update(selectedAccount.id, formData);
       setAccounts((prev) =>
-        prev.map((item) =>
-          item.id === selectedAccount.id ? { ...item, ...formData } : item,
-        ),
+        prev.map((item) => (item.id === selectedAccount.id ? updatedAccount : item)),
       );
       setModalMode(null);
       setSelectedAccount(null);
@@ -127,20 +150,27 @@ export function BankAccountsClient() {
       return;
     }
 
-    const newAccount = {
-      id: createTempBankId(),
-      ...formData,
-      linkedInvoices: 0,
-    };
+    const newAccount = await BankApi.create(formData);
     setAccounts((prev) => [newAccount, ...prev]);
     setModalMode(null);
     setSelectedAccount(null);
     showToast("Rekening bank baru berhasil ditambahkan.");
   }
 
-  function handleDeleteAccount(account) {
-    setAccounts((prev) => prev.filter((item) => item.id !== account.id));
-    showToast(`Rekening ${account.bankName} dihapus.`);
+  async function handleDeleteAccount(account) {
+    setBusyAccountId(account.id);
+    try {
+      await BankApi.remove(account.id);
+      setAccounts((prev) => prev.filter((item) => item.id !== account.id));
+      showToast(`Rekening ${account.bankName} dihapus.`);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Gagal menghapus rekening.",
+        "error",
+      );
+    } finally {
+      setBusyAccountId(null);
+    }
   }
 
   return (
@@ -198,6 +228,26 @@ export function BankAccountsClient() {
         </div>
       </section>
 
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-700 flex items-center justify-between gap-3"
+        >
+          <span>{loadError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setIsLoading(true);
+              setLoadError(null);
+              void loadAccounts();
+            }}
+            className="shrink-0 font-bold underline"
+          >
+            Coba lagi
+          </button>
+        </div>
+      )}
+
       {/* Info Portal Pembayaran */}
       <div className="rounded-2xl bg-sky-50/90 border border-sky-200/70 p-3 flex items-start gap-2.5">
         <ShieldCheck
@@ -211,7 +261,14 @@ export function BankAccountsClient() {
       </div>
 
       {/* Daftar Rekening Bank */}
-      {accounts.length === 0 ? (
+      {isLoading ? (
+        <div
+          role="status"
+          className="rounded-2xl bg-white border border-slate-200/70 p-8 text-center text-sm text-slate-500"
+        >
+          Memuat rekening bank...
+        </div>
+      ) : loadError ? null : accounts.length === 0 ? (
         <div className="rounded-2xl bg-white border border-slate-200/70 p-8 text-center space-y-2.5">
           <div className="w-11 h-11 rounded-full bg-sky-50 text-[#00658D] flex items-center justify-center mx-auto">
             <Landmark className="w-5 h-5" aria-hidden="true" />
@@ -269,6 +326,7 @@ export function BankAccountsClient() {
                   <button
                     type="button"
                     onClick={() => handleToggleActive(account)}
+                    disabled={busyAccountId === account.id}
                     className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
                       account.isActive
                         ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200/80"
@@ -342,6 +400,7 @@ export function BankAccountsClient() {
                     <button
                       type="button"
                       onClick={() => handleDeleteAccount(account)}
+                      disabled={busyAccountId === account.id}
                       aria-label={`Hapus rekening ${account.bankName}`}
                       className="min-h-[36px] min-w-[36px] rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center cursor-pointer"
                     >
@@ -430,15 +489,26 @@ export function BankAccountsClient() {
       {/* Toast Notification */}
       {toastMessage && (
         <div
-          role="status"
+          role={toastType === "error" ? "alert" : "status"}
           aria-live="polite"
           className="fixed top-16 inset-x-4 z-50 pointer-events-none flex justify-center"
         >
-          <div className="max-w-sm rounded-xl px-3.5 py-2.5 bg-[#111C2D] text-white shadow-xl flex items-center gap-2 text-xs font-medium">
-            <CheckCircle2
-              className="w-4 h-4 text-emerald-400 shrink-0"
-              aria-hidden="true"
-            />
+          <div
+            className={`max-w-sm rounded-xl px-3.5 py-2.5 text-white shadow-xl flex items-center gap-2 text-xs font-medium ${
+              toastType === "error" ? "bg-rose-800" : "bg-[#111C2D]"
+            }`}
+          >
+            {toastType === "error" ? (
+              <AlertCircle
+                className="w-4 h-4 text-rose-200 shrink-0"
+                aria-hidden="true"
+              />
+            ) : (
+              <CheckCircle2
+                className="w-4 h-4 text-emerald-400 shrink-0"
+                aria-hidden="true"
+              />
+            )}
             <span>{toastMessage}</span>
           </div>
         </div>

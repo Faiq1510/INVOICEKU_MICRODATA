@@ -9,6 +9,51 @@ interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
 }
 
+export interface AuthResponse {
+  success: boolean;
+  message?: string;
+  user?: { name: string; email: string; role: string };
+}
+
+export interface ClientRecord {
+  id: string;
+  name: string;
+  companyName: string | null;
+  email: string;
+  phone: string;
+  address: string | null;
+  invoiceCount: number;
+  totalBilled: number;
+  unpaidAmount: number;
+  status: "OVERDUE" | "ACTIVE" | "PAID";
+}
+
+export interface ClientPayload {
+  name: string;
+  companyName?: string | null;
+  email: string;
+  phone: string;
+  address?: string | null;
+}
+
+export interface BankAccountRecord {
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  qrisImageUrl: string | null;
+  isActive: boolean;
+  linkedInvoices: number;
+}
+
+export interface BankAccountPayload {
+  bankName?: string;
+  accountNumber?: string;
+  accountHolder?: string;
+  qrisImageUrl?: string | null;
+  isActive?: boolean;
+}
+
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { params, headers, ...rest } = options;
 
@@ -37,11 +82,31 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    throw new Error(data.message || `API request failed with status ${res.status}`);
+    throw new Error(
+      data.message || data.error || `API request failed with status ${res.status}`,
+    );
   }
 
   return data as T;
 }
+
+export const AuthApi = {
+  login: (payload: { email: string; password: string; rememberMe: boolean }) =>
+    apiClient<AuthResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  register: (payload: {
+    companyName: string;
+    ownerName: string;
+    email: string;
+    password: string;
+  }) =>
+    apiClient<AuthResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
 
 // Invoices API
 export const InvoiceApi = {
@@ -62,6 +127,40 @@ export const PaymentApi = {
 
 // Clients API
 export const ClientApi = {
-  list: (tenantId: string) => apiClient<any>("/clients", { params: { tenant_id: tenantId } }),
-  create: (payload: any) => apiClient<any>("/clients", { method: "POST", body: JSON.stringify(payload) }),
+  list: () => apiClient<ClientRecord[]>("/clients"),
+  create: (payload: ClientPayload) =>
+    apiClient<Omit<ClientRecord, "invoiceCount" | "totalBilled" | "unpaidAmount" | "status">>(
+      "/clients",
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
+  update: (id: string, payload: ClientPayload) =>
+    apiClient<Omit<ClientRecord, "invoiceCount" | "totalBilled" | "unpaidAmount" | "status">>(
+      `/clients/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: JSON.stringify(payload) },
+    ),
+  remove: (id: string) =>
+    apiClient<{ success: boolean }>(`/clients/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+};
+
+export const BankApi = {
+  list: (includeInactive = false) =>
+    apiClient<BankAccountRecord[]>("/banks", {
+      params: includeInactive ? { includeInactive: true } : undefined,
+    }),
+  create: (payload: BankAccountPayload) =>
+    apiClient<BankAccountRecord>("/banks", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  update: (id: string, payload: BankAccountPayload) =>
+    apiClient<BankAccountRecord>(`/banks/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  remove: (id: string) =>
+    apiClient<{ success: boolean }>(`/banks/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
 };
