@@ -3,18 +3,15 @@ import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 
 // GET /api/clients
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const session = await getSession();
-    const { searchParams } = new URL(request.url);
-    const tenantId = session?.tenantId || searchParams.get("tenant_id") || undefined;
-
-    if (!tenantId) {
-      return NextResponse.json([]);
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
     const clients = await prisma.client.findMany({
-      where: { tenantId },
+      where: { tenantId: session.tenantId },
       include: {
         _count: {
           select: { invoices: true },
@@ -36,10 +33,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const session = await getSession();
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const {
-      tenant_id,
-      tenantId = session?.tenantId || tenant_id,
       name,
       company_name,
       companyName = company_name || null,
@@ -48,16 +47,16 @@ export async function POST(request: Request) {
       address,
     } = body;
 
-    if (!tenantId || !name || !email || !phone) {
+    if (!name || !email || !phone) {
       return NextResponse.json(
-        { message: "tenantId, nama, email, dan telepon wajib diisi" },
+        { message: "Nama, email, dan telepon wajib diisi" },
         { status: 400 }
       );
     }
 
     const client = await prisma.client.create({
       data: {
-        tenantId,
+        tenantId: session.tenantId,
         name,
         companyName,
         email,

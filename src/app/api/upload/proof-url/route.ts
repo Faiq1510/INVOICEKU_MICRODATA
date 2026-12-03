@@ -1,26 +1,89 @@
 import { NextResponse } from "next/server";
-import { getPresignedUploadUrl } from "@/server/services/minio";
+import { randomUUID } from "node:crypto";
+import { prisma } from "@/server/db/prisma";
+import {
+  getPresignedUploadPolicy,
+  isProofContentType,
+  MAX_PROOF_SIZE_BYTES,
+} from "@/server/services/minio";
 
-// POST /api/upload/proof-url - Minta Presigned PUT URL MinIO untuk unggah berkas langsung (SRS FR-23)
+// POST /api/upload/proof-url - Minta Presigned POST policy MinIO untuk unggah langsung (SRS FR-23)
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { filename, invoiceId = "general" } = body;
-
-    if (!filename) {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
       return NextResponse.json(
-        { message: "filename wajib disertakan" },
+        { message: "Body request tidak valid" },
         { status: 400 }
       );
     }
 
-    const safeFilename = filename.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const objectPath = `proofs/${invoiceId}/${Date.now()}-${safeFilename}`;
+    const { invoiceId, publicToken, contentType, size } = body;
 
-    const uploadUrl = await getPresignedUploadUrl(objectPath, 600); // 10 menit
+    if (
+      typeof invoiceId !== "string" ||
+      typeof publicToken !== "string" ||
+      !publicToken
+    ) {
+      return NextResponse.json(
+        { message: "invoiceId dan publicToken wajib disertakan" },
+        { status: 400 }
+      );
+    }
+
+    if (
+      typeof contentType !== "string" ||
+      !isProofContentType(contentType)
+    ) {
+      return NextResponse.json(
+        { message: "Tipe file harus JPG, PNG, atau PDF" },
+        { status: 415 }
+      );
+    }
+
+    if (
+      typeof size !== "number" ||
+      !Number.isSafeInteger(size) ||
+      size < 1
+    ) {
+      return NextResponse.json(
+        { message: "Ukuran file tidak valid" },
+        { status: 400 }
+      );
+    }
+    if (size > MAX_PROOF_SIZE_BYTES) {
+      return NextResponse.json(
+        { message: "Ukuran file maksimal 5 MB" },
+        { status: 413 }
+      );
+    }
+
+    const invoice = await prisma.invoice.findFirst({
+      where: { id: invoiceId, publicToken },
+      select: { id: true, tenantId: true },
+    });
+    if (!invoice) {
+      return NextResponse.json(
+        { message: "Invoice tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    const extensions = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "application/pdf": "pdf",
+    };
+    const objectPath = `${invoice.tenantId}/proofs/${invoice.id}/${randomUUID()}.${extensions[contentType]}`;
+    const { postURL, formData } = await getPresignedUploadPolicy(
+      objectPath,
+      contentType,
+      size,
+    );
 
     return NextResponse.json({
-      uploadUrl,
+      uploadUrl: postURL,
+      fields: formData,
       objectPath,
     });
   } catch (error: any) {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db/prisma";
+import { getSession } from "@/lib/auth";
 
 // POST /api/payments/[id]/reconcile - Rekonsiliasi verifikasi bukti transfer (SRS FR-26, FR-27, FR-28, FR-29)
 export async function POST(
@@ -7,6 +8,11 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const session = await getSession();
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
     const { id } = await params;
     const body = await request.json();
     const {
@@ -17,8 +23,11 @@ export async function POST(
       rejectionReason = rejection_reason || null,
     } = body;
 
-    const payment = await prisma.payment.findUnique({
-      where: { id },
+    const payment = await prisma.payment.findFirst({
+      where: {
+        id,
+        invoice: { is: { tenantId: session.tenantId } },
+      },
       include: { invoice: true },
     });
 

@@ -9,9 +9,13 @@ export async function GET(
 ) {
   try {
     const session = await getSession();
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
     const { id } = await params;
-    const invoice = await prisma.invoice.findUnique({
-      where: { id },
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, tenantId: session.tenantId },
       include: {
         client: true,
         bankAccount: true,
@@ -25,11 +29,6 @@ export async function GET(
 
     if (!invoice) {
       return NextResponse.json({ message: "Invoice tidak ditemukan" }, { status: 404 });
-    }
-
-    // Strict multi-tenant isolation
-    if (session && invoice.tenantId !== session.tenantId) {
-      return NextResponse.json({ message: "Akses ditolak" }, { status: 403 });
     }
 
     return NextResponse.json(invoice);

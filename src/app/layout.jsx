@@ -1,6 +1,5 @@
 // src/app/layout.jsx
 import { Poppins } from "next/font/google";
-import { AppShell } from "@/components/layouts/app-shell";
 import "./globals.css";
 
 // Konfigurasi font Poppins dari Google Fonts
@@ -23,7 +22,7 @@ export default function RootLayout({ children }) {
       <body
         className={`${poppins.className} min-h-full flex flex-col bg-[#F8F9FF] text-[#111C2D]`}
       >
-        <AppShell>{children}</AppShell>
+        {children}
       </body>
     </html>
   );

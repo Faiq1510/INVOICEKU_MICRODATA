@@ -17,8 +17,8 @@ export async function POST(
 
     const { id } = await params;
 
-    const invoice = await prisma.invoice.findUnique({
-      where: { id },
+    const invoice = await prisma.invoice.findFirst({
+      where: { id, tenantId: session.tenantId },
       include: {
         client: true,
         tenant: true,
@@ -31,14 +31,6 @@ export async function POST(
       return NextResponse.json(
         { message: "Invoice tidak ditemukan" },
         { status: 404 }
-      );
-    }
-
-    // Strict multi-tenant check
-    if (invoice.tenantId !== session.tenantId) {
-      return NextResponse.json(
-        { message: "Akses ditolak" },
-        { status: 403 }
       );
     }
 

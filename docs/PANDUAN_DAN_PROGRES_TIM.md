@@ -1,7 +1,7 @@
 # 📘 Panduan Pengembangan & Progres Kode Tim — InvoiceKu
 
 > **Proyek:** InvoiceKu (Multi-Tenant B2B Invoicing SaaS)  
-> **Status:** Tahap 1 Selesai (Fondasi Arsitektur, Shell Mobile-First, Dashboard Eksekutif, & Pipeline Tagihan)  
+> **Status:** UI prototype dan fondasi backend tersedia; beberapa layar masih memakai data mock dan belum terhubung ke API.
 > **Target Pengguna:** Pemilik Bisnis, Freelancer, Agensi, & Tim Pengelola Keuangan UMKM  
 
 ---
@@ -29,28 +29,27 @@ Proyek mengikuti standar modular Next.js (App Router) yang memisahkan tanggung j
 ```
 invoiceku/
 ├── docs/
-│   └── PANDUAN_DAN_PROGRES_TIM.md      # Dokumen panduan ini
+│   └── PANDUAN_DAN_PROGRES_TIM.md
 ├── prisma/
-│   └── schema.prisma                   # Skema database PostgreSQL (Multi-Tenant, Invoice, Client)
+│   └── schema.prisma
 ├── src/
-│   ├── app/                            # Route Orchestration & Global Config
-│   │   ├── globals.css                 # Base Tailwind v4, utility glass & keyframe animasi
-│   │   ├── layout.jsx                  # Root Layout & injection Google Font Poppins
-│   │   └── page.jsx                    # Dashboard Beranda (Orchestrator)
+│   ├── app/                            # Rute halaman dan API Next.js
+│   │   ├── (auth)/                     # Halaman login dan registrasi
+│   │   ├── (owner)/                    # Area pemilik usaha + layout aplikasi
+│   │   ├── (public)/                   # Portal invoice publik
+│   │   ├── api/                        # Route Handlers HTTP
+│   │   ├── globals.css
+│   │   └── layout.jsx                  # Root HTML, metadata, dan font
 │   ├── components/
-│   │   ├── forms/                      # (Khusus form input: new invoice, client form)
-│   │   ├── layouts/                    # Frame persistent aplikasi (Shell, Navigasi)
-│   │   │   ├── app-shell.jsx           # Frame simulator mobile 480px & Top Header
-│   │   │   └── bottom-nav.jsx          # Floating Crystal Dock (5 navigasi utama)
-│   │   └── ui/                         # Komponen visual yang murni & reusable
-│   │       ├── hero-balance.jsx        # Ringkasan Saldo Riil & Piutang Berjalan
-│   │       ├── invoice-card.jsx        # Kartu tagihan modular (4 varian status)
-│   │       └── section-carousel.jsx    # Wadah scroll horizontal (Snap Carousel)
-│   └── server/                         # Backend Service Layer
+│   │   ├── features/                   # UI per fitur: auth, clients, invoices, dll.
+│   │   ├── layouts/                    # Shell dan navigasi bersama
+│   │   └── ui/                         # Komponen visual generik
+│   ├── lib/                            # Utilitas lintas fitur
+│   ├── middleware.ts
+│   └── server/                         # Backend: actions, database, integrations
+│       ├── actions/
 │       ├── db/
-│       │   └── prisma.js               # Prisma Client Singleton
 │       └── services/
-│           └── minio.js                # Koneksi Object Storage MinIO (Bukti Transfer)
 ```
 
 ---
@@ -74,7 +73,8 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 * **Fungsi Utama:** Root layout Next.js yang membungkus seluruh halaman aplikasi.
 * **Peran Teknis:**
   - **Injeksi Font Poppins:** Menggunakan `next/font/google` dengan bobot `300, 400, 500, 600, 700, 800` dan variabel CSS `--font-poppins`.
-  - **AppShell Wrapper:** Membungkus `{children}` secara otomatis dengan `<AppShell>` sehingga seluruh halaman anak konsisten berada dalam frame aplikasi mobile.
+  - **Root Layout:** Membungkus halaman dengan elemen `<html>` dan `<body>`, serta memuat font dan CSS global.
+  - **Owner Layout:** `src/app/(owner)/layout.jsx` menerapkan `<AppShell>` pada halaman pemilik usaha saja.
 
 ---
 
@@ -104,9 +104,9 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 
 ---
 
-### C. Visual UI Components (`src/components/ui/`)
+### C. UI Feature Components (`src/components/features/`)
 
-#### 5. `src/components/ui/hero-balance.jsx`
+#### 5. `src/components/features/dashboard/hero-balance.jsx`
 * **Fungsi Utama:** Menampilkan metrik eksekutif keuangan bisnis dalam format kartu gelap (*Dark Navy Glass*).
 * **Parameter Props:**
   - `revenue` (number): Total pendapatan riil lunas terverifikasi.
@@ -116,7 +116,7 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
   - **Format Rupiah Standar:** Memanfaatkan `Intl.NumberFormat("id-ID")` untuk format mata uang lokal tanpa desimal.
   - **Informasi Transparan:** Dilengkapi badge periode (contoh: *Februari 2026*) dan perbandingan langsung antara uang yang sudah masuk vs uang yang masih di luar.
 
-#### 6. `src/components/ui/section-carousel.jsx`
+#### 6. `src/components/features/dashboard/section-carousel.jsx`
 * **Fungsi Utama:** Komponen wadah (*container*) horizontal carousel untuk mengelompokkan invoice berdasarkan statusnya.
 * **Parameter Props:**
   - `title` (string): Judul kategori (misal: "Lewat Tempo", "Perlu Verifikasi").
@@ -128,7 +128,7 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
   - **Carousel Snap Scroll:** Menerapkan CSS `snap-x snap-mandatory` dan `overflow-x-auto` yang memungkinkan swipe kartu yang mulus dan pas (*magnetik*) di layar sentuh.
   - **Navigasi Tombol Geser (`<` dan `>`):** Menggunakan `useRef` untuk mengontrol scroll programatik via tombol panah di desktop.
 
-#### 7. `src/components/ui/invoice-card.jsx`
+#### 7. `src/components/features/dashboard/invoice-card.jsx`
 * **Fungsi Utama:** Kartu tagihan modular yang fleksibel untuk menampilkan 4 tahapan lifecycle invoice.
 * **Parameter Props:**
   - `type`: `"OVERDUE"` | `"PENDING_VERIFICATION"` | `"SENT"` | `"PAID"`
@@ -149,7 +149,7 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 
 ---
 
-### D. Halaman Utama / Dashboard (`src/app/page.jsx`)
+### D. Halaman Utama / Dashboard (`src/app/(owner)/page.jsx`)
 
 * **Fungsi Utama:** Berfungsi sebagai *Page Orchestrator* yang merakit seluruh komponen di atas menjadi satu kesatuan dashboard yang hidup.
 * **Peran Teknis:**
@@ -164,11 +164,11 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 
 ### E. Service Backend & Database (`src/server/`)
 
-#### 8. `src/server/db/prisma.js`
+#### 8. `src/server/db/prisma.ts`
 * **Fungsi Utama:** Menyediakan koneksi database PostgreSQL via Prisma ORM.
 * **Fitur:** Menerapkan **Global Singleton Pattern** (`globalThis.prisma`) agar pada proses *Hot Module Replacement (HMR)* Next.js di mode development tidak terjadi kebocoran koneksi (*database connection exhaustion*).
 
-#### 9. `src/server/services/minio.js`
+#### 9. `src/server/services/minio.ts`
 * **Fungsi Utama:** Klien integrasi Object Storage S3-compatible (MinIO).
 * **Fitur:** Menyiapkan bucket `invoiceku-receipts` secara otomatis untuk penyimpanan bukti pembayaran dan logo perusahaan tenant secara terisolasi.
 
@@ -180,11 +180,11 @@ Berikut adalah bukti kesesuaian kode saat ini terhadap dokumen spesifikasi kebut
 
 | ID Kebutuhan SRS | Deskripsi Kebutuhan | Komponen Implementasi | Status |
 | :--- | :--- | :--- | :--- |
-| **FR-02 & FR-04** | Identitas tenant, nama bisnis, dan role pemilik pada dashboard | `src/app/page.jsx` (Greeting Header) & `app-shell.jsx` | Selesai |
-| **FR-17** | Pengiriman invoice & pengingat langsung via WhatsApp Click-to-Chat | `src/components/ui/invoice-card.jsx` (`wa.me` handler) | Selesai |
-| **FR-21** | Lifecycle status invoice (Draft, Sent, Paid, Overdue, Under Review) | `src/components/ui/invoice-card.jsx` (4 mode status) | Selesai |
-| **FR-28** | Antrean notifikasi verifikasi pembayaran bagi admin/owner | Carousel Seksi *Perlu Verifikasi* & Tombol *Cek Bukti* | Selesai |
-| **FR-33** | Metrik eksekutif pendapatan riil (lunas) vs piutang berjalan | `src/components/ui/hero-balance.jsx` | Selesai |
+| **FR-02 & FR-04** | Identitas tenant dan pemilik pada dashboard | `src/app/(owner)/page.jsx` (data statis) | Mock UI; belum terhubung ke sesi/tenant |
+| **FR-17** | Pengingat invoice via WhatsApp Click-to-Chat | `src/components/features/dashboard/invoice-card.jsx` | UI tersedia; masih memakai invoice mock |
+| **FR-21** | Lifecycle status invoice | `src/components/features/dashboard/invoice-card.jsx` | UI status tersedia; alur belum terhubung |
+| **FR-28** | Antrean verifikasi pembayaran | Carousel *Perlu Verifikasi* | Mock UI; belum terhubung ke API |
+| **FR-33** | Metrik pendapatan riil dan piutang | `src/components/features/dashboard/hero-balance.jsx` | Mock UI; belum terhubung ke statistik API |
 
 ---
 
@@ -200,17 +200,16 @@ flowchart TD
     D --> E["Tahap 5: Laporan Keuangan & Mutasi Rekening (/reports)"]
 ```
 
-### Prioritas Fitur Selanjutnya:
-1. **Adaptive Invoice Creation Form (`src/app/invoices/new/page.jsx`):**
-   - Selector jenis tagihan: **Jasa**, **Produk**, atau **Proyek/Termin**.
-   - Line items dinamis (tambah baris barang/jasa, harga satuan, diskon).
-   - Switch kalkulasi pajak otomatis (PPN 11%/12% dan PPh 23).
-2. **Client Public Web Portal (`src/app/i/[token]/page.jsx`):**
-   - Halaman invoice publik tanpa perlu login bagi klien untuk melihat rincian tagihan.
-   - Dropzone unggah file bukti transfer (JPG, PNG, PDF) langsung terhubung ke MinIO.
-3. **Payment Verification Page (`src/app/invoices/[id]/verify/page.jsx`):**
-   - Antarmuka bagi pemilik bisnis untuk melihat struk bukti transfer di samping data invoice.
-   - Tombol satu klik: **"Verifikasi & Terbitkan Kuitansi"** atau **"Tolak / Minta Unggah Ulang"**.
+### Prioritas Integrasi Selanjutnya:
+1. **Integrasi Invoice Form (`src/app/(owner)/invoices/new/page.jsx`):**
+   - Simpan invoice ke database melalui satu jalur API/server yang konsisten.
+   - Pusatkan kalkulasi item, diskon, dan pajak agar presisi finansial bisa diuji.
+2. **Integrasi Portal Publik (`src/app/(public)/i/[token]/page.tsx`):**
+   - Ganti fallback data mock dengan respons API yang tervalidasi.
+   - Pastikan unggah bukti pembayaran tersimpan dan tercatat pada invoice terkait.
+3. **Payment Verification Page:**
+   - Tampilkan antrean pembayaran dari API dan rekonsiliasi melalui aturan server bersama.
+   - Uji alur lunas, pembayaran sebagian, dan penolakan.
 
 ---
 

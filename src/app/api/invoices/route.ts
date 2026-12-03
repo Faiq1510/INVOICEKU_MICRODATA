@@ -3,18 +3,15 @@ import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 
 // GET /api/invoices
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const session = await getSession();
-    const { searchParams } = new URL(request.url);
-    const tenantId = session?.tenantId || searchParams.get("tenant_id") || undefined;
-
-    if (!tenantId) {
-      return NextResponse.json([]);
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
     const invoices = await prisma.invoice.findMany({
-      where: { tenantId },
+      where: { tenantId: session.tenantId },
       include: {
         client: true,
         bankAccount: true,
@@ -37,10 +34,12 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const session = await getSession();
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const {
-      tenant_id,
-      tenantId = session?.tenantId || tenant_id,
       client_id,
       clientId = client_id,
       bank_account_id,
@@ -66,11 +65,36 @@ export async function POST(request: Request) {
       items = [],
     } = body;
 
-    if (!tenantId || !clientId || !invoiceNumber) {
+    if (!clientId || !invoiceNumber) {
       return NextResponse.json(
-        { message: "tenantId, clientId, dan invoiceNumber wajib diisi" },
+        { message: "clientId dan invoiceNumber wajib diisi" },
         { status: 400 }
       );
+    }
+
+    const tenantId = session.tenantId;
+    const client = await prisma.client.findFirst({
+      where: { id: clientId, tenantId },
+      select: { id: true },
+    });
+    if (!client) {
+      return NextResponse.json(
+        { message: "Pelanggan tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    if (bankAccountId) {
+      const bankAccount = await prisma.bankAccount.findFirst({
+        where: { id: bankAccountId, tenantId },
+        select: { id: true },
+      });
+      if (!bankAccount) {
+        return NextResponse.json(
+          { message: "Rekening bank tidak ditemukan" },
+          { status: 404 }
+        );
+      }
     }
 
     const calculatedItems = items.map((it: any) => {

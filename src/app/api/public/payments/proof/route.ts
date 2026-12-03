@@ -1,13 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db/prisma";
+import { isValidUploadedProof } from "@/server/services/minio";
 
 // POST /api/public/payments/proof - Klien konfirmasi unggah bukti bayar (SRS Bab 4.6 FR-22, FR-23, FR-24)
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { message: "Body request tidak valid" },
+        { status: 400 }
+      );
+    }
+
     const {
       invoice_id,
       invoiceId = invoice_id,
+      public_token,
+      publicToken = public_token,
       amount,
       payment_date,
       paymentDate = payment_date || new Date().toISOString(),
@@ -16,18 +26,52 @@ export async function POST(request: Request) {
       sender_account_name,
       senderAccountName = sender_account_name || null,
       proof_minio_path,
-      proofMinioPath = proof_minio_path || "proofs/default-proof.jpg",
+      proofMinioPath = proof_minio_path,
     } = body;
 
-    if (!invoiceId || !amount) {
-      return NextResponse.json({ message: "invoiceId dan amount wajib diisi" }, { status: 400 });
+    const paymentAmount = Number(amount);
+    if (
+      typeof invoiceId !== "string" ||
+      typeof publicToken !== "string" ||
+      !publicToken ||
+      !Number.isFinite(paymentAmount) ||
+      paymentAmount <= 0 ||
+      typeof proofMinioPath !== "string" ||
+      !proofMinioPath
+    ) {
+      return NextResponse.json(
+        { message: "invoiceId, publicToken, amount, dan bukti valid wajib diisi" },
+        { status: 400 }
+      );
+    }
+
+    const invoice = await prisma.invoice.findFirst({
+      where: { id: invoiceId, publicToken },
+      select: { id: true, tenantId: true },
+    });
+    if (!invoice) {
+      return NextResponse.json(
+        { message: "Invoice tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    const expectedPrefix = `${invoice.tenantId}/proofs/${invoice.id}/`;
+    if (
+      !proofMinioPath.startsWith(expectedPrefix) ||
+      !(await isValidUploadedProof(proofMinioPath))
+    ) {
+      return NextResponse.json(
+        { message: "Bukti pembayaran belum terunggah atau formatnya tidak valid" },
+        { status: 400 }
+      );
     }
 
     const [payment] = await prisma.$transaction([
       prisma.payment.create({
         data: {
           invoiceId,
-          amount: Number(amount),
+          amount: paymentAmount,
           paymentDate: new Date(paymentDate),
           senderBankName,
           senderAccountName,

@@ -3,20 +3,17 @@ import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 
 // GET /api/payments/pending
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const session = await getSession();
-    const { searchParams } = new URL(request.url);
-    const tenantId = session?.tenantId || searchParams.get("tenant_id") || undefined;
-
-    if (!tenantId) {
-      return NextResponse.json([]);
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
     const payments = await prisma.payment.findMany({
       where: {
         verificationStatus: "PENDING",
-        invoice: { tenantId },
+        invoice: { is: { tenantId: session.tenantId } },
       },
       include: {
         invoice: {

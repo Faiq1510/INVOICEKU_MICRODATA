@@ -3,22 +3,14 @@ import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 
 // GET /api/stats - Ringkasan Finansial Realtime (SRS FR-31 & FR-32)
-export async function GET(request: Request) {
+export async function GET() {
   try {
     const session = await getSession();
-    const { searchParams } = new URL(request.url);
-    const tenantId = session?.tenantId || searchParams.get("tenant_id") || undefined;
-
-    if (!tenantId) {
-      return NextResponse.json({
-        activeInvoices: 0,
-        totalAR: 0,
-        verifiedRevenue: 0,
-        totalClients: 0,
-        overdueCount: 0,
-      });
+    if (!session?.tenantId) {
+      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
+    const tenantId = session.tenantId;
     const whereTenant = { tenantId };
 
     const [invoices, clientsCount] = await Promise.all([
