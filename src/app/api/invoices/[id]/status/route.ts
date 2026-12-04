@@ -1,11 +1,23 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
+import { logAuditEvent } from "@/server/services/invoice-helpers";
+
+const ALLOWED_STATUSES = new Set([
+  "DRAFT",
+  "SENT",
+  "VIEWED",
+  "PENDING_VERIFICATION",
+  "PARTIAL",
+  "PAID",
+  "OVERDUE",
+  "VOID",
+]);
 
 // PATCH /api/invoices/[id]/status
 export async function PATCH(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await getSession();
@@ -14,38 +26,42 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    const body = await request.json();
-    const { status } = body;
+    const body = (await request.json().catch(() => null)) as { status?: string } | null;
+    const status = body?.status?.trim();
 
-    if (!status) {
-      return NextResponse.json({ message: "Status wajib disertakan" }, { status: 400 });
+    if (!status || !ALLOWED_STATUSES.has(status)) {
+      return NextResponse.json({ message: "Status tidak valid" }, { status: 400 });
     }
 
-    const { count } = await prisma.invoice.updateMany({
+    const existing = await prisma.invoice.findFirst({
       where: { id, tenantId: session.tenantId },
-      data: { status },
+      select: { id: true, invoiceNumber: true, status: true },
     });
-
-    if (!count) {
-      return NextResponse.json(
-        { message: "Invoice tidak ditemukan" },
-        { status: 404 }
-      );
+    if (!existing) {
+      return NextResponse.json({ message: "Invoice tidak ditemukan" }, { status: 404 });
     }
 
-    const updated = await prisma.invoice.findFirst({
-      where: { id, tenantId: session.tenantId },
+    const updated = await prisma.invoice.update({
+      where: { id },
+      data: { status },
       include: { client: true },
     });
-    if (!updated) {
-      return NextResponse.json(
-        { message: "Invoice tidak ditemukan" },
-        { status: 404 }
-      );
+
+    if (existing.status !== status) {
+      await logAuditEvent({
+        tenantId: session.tenantId,
+        invoiceId: id,
+        userId: session.userId,
+        action: status,
+        description: `Status invoice ${existing.invoiceNumber} berubah dari ${existing.status} menjadi ${status}.`,
+      });
     }
 
     return NextResponse.json(updated);
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message || "Gagal memperbarui status invoice" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : "Gagal memperbarui status invoice" },
+      { status: 500 },
+    );
   }
 }

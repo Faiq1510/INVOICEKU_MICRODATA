@@ -109,3 +109,16 @@ export async function getPresignedViewUrl(
     expiryInSeconds,
   );
 }
+
+// Mengunggah berkas biner (seperti PDF invoice/kuitansi) langsung ke MinIO (SRS FR-13, NFR-04)
+export async function uploadBufferToMinio(
+  objectName: string,
+  buffer: Buffer,
+  contentType: string,
+): Promise<string> {
+  await ensureBucketExists();
+  await minioClient.putObject(BUCKET_NAME, objectName, buffer, buffer.length, {
+    "Content-Type": contentType,
+  });
+  return objectName;
+}

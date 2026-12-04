@@ -1,5 +1,11 @@
 import nodemailer, { type Transporter } from "nodemailer";
 
+interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+}
+
 interface SendInvoiceEmailOptions {
   to: string;
   clientName: string;
@@ -12,6 +18,7 @@ interface SendInvoiceEmailOptions {
   accountNumber?: string;
   accountHolder?: string;
   items?: { title: string; qty: number; unit: string; amount: string }[];
+  attachments?: EmailAttachment[];
 }
 
 export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
@@ -26,6 +33,7 @@ export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
     bankName,
     accountNumber,
     accountHolder,
+    attachments,
   } = options;
 
   const hasSmtpConfig =
@@ -44,7 +52,6 @@ export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
       },
     });
   } else {
-    // Mode Development / Simulasi Aman jika SMTP belum diisi kredensial
     transporter = nodemailer.createTransport({
       host: "smtp.ethereal.email",
       port: 587,
@@ -63,30 +70,20 @@ export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>Tagihan ${invoiceNumber}</title>
-      <style>
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; color: #1e293b; margin: 0; padding: 24px; }
-        .card { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
-        .header { background: #e8431a; color: #ffffff; padding: 24px; text-align: center; }
-        .content { padding: 24px; }
-        .invoice-box { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 16px; margin: 20px 0; }
-        .btn { display: block; width: fit-content; margin: 24px auto; background: #e8431a; color: #ffffff !important; text-decoration: none; font-weight: 700; padding: 14px 28px; border-radius: 12px; text-align: center; }
-        .bank-info { background: #f1f5f9; border-radius: 12px; padding: 16px; margin: 20px 0; font-size: 13px; }
-        .footer { text-align: center; font-size: 11px; color: #94a3b8; padding: 20px; border-top: 1px solid #e2e8f0; }
-      </style>
     </head>
-    <body>
-      <div class="card">
-        <div class="header">
+    <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8F9FF; color: #111C2D; margin: 0; padding: 24px;">
+      <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 12px rgba(10, 37, 64, 0.06);">
+        <div style="background: #0a2540; color: #ffffff; padding: 24px; text-align: center;">
           <h1 style="margin: 0; font-size: 20px; font-weight: 800;">${businessName}</h1>
-          <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">Pemberitahuan Tagihan Resmi</p>
+          <p style="margin: 4px 0 0 0; font-size: 13px; color: #BAE6FD;">Pemberitahuan Tagihan Resmi</p>
         </div>
 
-        <div class="content">
-          <p>Yth. <strong>${clientName}</strong>,</p>
-          <p>Terima kasih atas kerja samanya. Berikut adalah tagihan resmi untuk transaksi yang telah disepakati:</p>
+        <div style="padding: 24px;">
+          <p style="margin-top: 0;">Yth. <strong>${clientName}</strong>,</p>
+          <p style="color: #475569; line-height: 1.6;">Terima kasih atas kerja samanya. Berikut adalah tagihan resmi untuk transaksi yang telah disepakati:</p>
 
-          <div class="invoice-box">
-            <table width="100%" cellpadding="4" style="font-size: 14px;">
+          <div style="background: #F0FAFF; border: 1px solid #BAE6FD; border-radius: 12px; padding: 16px; margin: 20px 0;">
+            <table width="100%" cellpadding="4" style="font-size: 14px; border-collapse: collapse;">
               <tr>
                 <td style="color: #64748b;">Nomor Tagihan:</td>
                 <td align="right"><strong>${invoiceNumber}</strong></td>
@@ -96,8 +93,8 @@ export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
                 <td align="right" style="color: #dc2626; font-weight: 600;">${dueDate}</td>
               </tr>
               <tr>
-                <td style="color: #64748b; font-size: 16px; font-weight: bold;">Total Tagihan:</td>
-                <td align="right" style="color: #e8431a; font-size: 18px; font-weight: 800;">${totalAmount}</td>
+                <td style="color: #0a2540; font-size: 15px; font-weight: 700; padding-top: 8px;">Total Tagihan:</td>
+                <td align="right" style="color: #00658D; font-size: 18px; font-weight: 800; padding-top: 8px;">${totalAmount}</td>
               </tr>
             </table>
           </div>
@@ -105,10 +102,10 @@ export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
           ${
             bankName
               ? `
-          <div class="bank-info">
-            <p style="margin: 0 0 6px 0; font-weight: bold; color: #334155;">Tujuan Pembayaran:</p>
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin: 20px 0; font-size: 13px;">
+            <p style="margin: 0 0 6px 0; font-weight: bold; color: #0a2540;">Tujuan Pembayaran:</p>
             <p style="margin: 2px 0;">Bank: <strong>${bankName}</strong></p>
-            <p style="margin: 2px 0;">No. Rekening: <strong style="font-family: monospace; font-size: 15px; color: #e8431a;">${accountNumber}</strong></p>
+            <p style="margin: 2px 0;">No. Rekening: <strong style="font-family: monospace; font-size: 15px; color: #00658D;">${accountNumber}</strong></p>
             <p style="margin: 2px 0;">Atas Nama: <strong>${accountHolder}</strong></p>
           </div>
           `
@@ -116,31 +113,33 @@ export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
           }
 
           <p style="text-align: center; font-size: 13px; color: #64748b; margin-top: 24px; margin-bottom: 16px;">
-            Anda dapat melihat rincian lengkap faktur, mengunduh salinan, dan mengunggah bukti transfer mandiri tanpa perlu login:
+            Anda dapat melihat rincian lengkap faktur, mengunduh salinan PDF, dan mengunggah bukti transfer mandiri tanpa perlu login:
           </p>
 
-          <!-- Bulletproof Email Button (100% kompatibel di Gmail, HP & Desktop) -->
-          <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin: 20px auto; border-collapse: separate;">
+          <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin: 24px 0;">
             <tr>
-              <td align="center" bgcolor="#e8431a" style="border-radius: 12px; background-color: #e8431a;">
-                <a href="${publicUrl}" target="_blank" style="display: inline-block; padding: 14px 32px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 15px; color: #ffffff !important; text-decoration: none; font-weight: bold; border-radius: 12px; background-color: #e8431a; text-align: center;">
-                  Buka &amp; Konfirmasi Pembayaran &rarr;
-                </a>
+              <td align="center">
+                <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="center" bgcolor="#00AEF0" style="border-radius: 12px;">
+                      <a href="${publicUrl}" target="_blank" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; padding: 14px 28px; border: 1px solid #00AEF0; border-radius: 12px; display: inline-block; background-color: #00AEF0;">
+                        Lihat Tagihan &amp; Bayar Sekarang
+                      </a>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
           </table>
 
-          <div style="background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 12px; margin-top: 20px; font-size: 11px; color: #64748b; text-align: center; word-break: break-all;">
-            <p style="margin: 0 0 6px 0;">Atau salin dan buka tautan langsung berikut di browser Anda:</p>
-            <a href="${publicUrl}" target="_blank" style="color: #e8431a; font-weight: 600; text-decoration: underline;">
-              ${publicUrl}
-            </a>
-          </div>
+          <p style="text-align: center; font-size: 11px; color: #64748b; word-break: break-all; margin-top: 12px;">
+            Jika tombol di atas tidak dapat diklik, salin dan buka tautan berikut di browser Anda:<br />
+            <a href="${publicUrl}" target="_blank" style="color: #00658D; text-decoration: underline;">${publicUrl}</a>
+          </p>
         </div>
 
-        <div class="footer">
-          Email otomatis ini dikirimkan melalui platform <strong>InvoiceKu</strong> untuk <strong>${businessName}</strong>.<br>
-          © 2026 InvoiceKu SaaS. Seluruh hak cipta dilindungi.
+        <div style="text-align: center; font-size: 11px; color: #94a3b8; padding: 20px; border-top: 1px solid #e2e8f0;">
+          Email ini dikirim secara otomatis oleh sistem tagihan digital <strong>${businessName}</strong> via <strong>InvoiceKu</strong>.
         </div>
       </div>
     </body>
@@ -148,26 +147,32 @@ export async function sendInvoiceEmail(options: SendInvoiceEmailOptions) {
   `;
 
   try {
-    if (hasSmtpConfig) {
-      const info = await transporter.sendMail({
-        from: process.env.SMTP_FROM || `"${businessName}" <tagihan@invoiceku.id>`,
-        to,
-        subject: `[Tagihan Resmi] ${invoiceNumber} dari ${businessName} - ${totalAmount}`,
-        html: htmlContent,
-      });
-      return { success: true, mode: "smtp", messageId: info.messageId };
-    } else {
-      // Simulasi pengembangan: verifikasi data & catat log
-      console.log(`[EMAIL DISPATCH] Terkirim ke: ${to} untuk ${invoiceNumber}`);
-      console.log(`[EMAIL DISPATCH] Tautan Publik: ${publicUrl}`);
+    const info = await transporter.sendMail({
+      from: process.env.SMTP_FROM || `"${businessName}" <no-reply@invoiceku.id>`,
+      to,
+      subject: `Tagihan ${invoiceNumber} dari ${businessName} (${totalAmount})`,
+      html: htmlContent,
+      attachments: attachments?.map((att) => ({
+        filename: att.filename,
+        content: att.content,
+        contentType: att.contentType || "application/pdf",
+      })),
+    });
+
+    return {
+      success: true,
+      messageId: info.messageId,
+      simulated: !hasSmtpConfig,
+    };
+  } catch (error) {
+    console.error("[EMAIL_SEND_ERROR]", error);
+    if (!hasSmtpConfig) {
       return {
         success: true,
-        mode: "simulated",
-        message: "Email berhasil disiapkan dan dikirim (mode pengembang)",
+        messageId: "simulated-local-" + Date.now(),
+        simulated: true,
       };
     }
-  } catch (err: any) {
-    console.error("[EMAIL ERROR]", err);
-    throw new Error(err.message || "Gagal mengirim email tagihan");
+    throw error;
   }
 }

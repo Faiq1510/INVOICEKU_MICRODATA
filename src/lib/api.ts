@@ -9,6 +9,22 @@ interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
 }
 
+export interface UserSessionProfile {
+  userId: string;
+  tenantId: string;
+  email: string;
+  name: string;
+  role: string;
+  tenantName?: string;
+  tenantSlug?: string;
+  logoUrl?: string | null;
+  businessType?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  invoicePrefix?: string;
+  isActive?: boolean;
+}
+
 export interface AuthResponse {
   success: boolean;
   message?: string;
@@ -54,6 +70,211 @@ export interface BankAccountPayload {
   isActive?: boolean;
 }
 
+export interface CatalogItemRecord {
+  id: string;
+  title: string;
+  description: string | null;
+  invoiceMode: string;
+  unit: string;
+  unitPrice: number;
+}
+
+export interface InvoiceItemRecord {
+  id: string;
+  title: string;
+  description: string | null;
+  quantity: number | string;
+  unit: string;
+  unitPrice: number | string;
+  discountPercent: number | string;
+  amount: number | string;
+}
+
+export interface PaymentRecord {
+  id: string;
+  invoiceId: string;
+  amount: number | string;
+  paymentDate: string;
+  senderBankName: string | null;
+  senderAccountName: string | null;
+  proofMinioPath: string;
+  verificationStatus: string;
+  rejectionReason: string | null;
+  verifiedAt: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  action: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface InvoiceRecord {
+  id: string;
+  tenantId: string;
+  clientId: string;
+  bankAccountId: string | null;
+  invoiceNumber: string;
+  publicToken: string;
+  invoiceMode: string;
+  status: string;
+  issueDate: string;
+  dueDate: string;
+  subtotal: number | string;
+  discountAmount: number | string;
+  taxEnabled: boolean;
+  taxRate: number | string;
+  taxAmount: number | string;
+  totalAmount: number | string;
+  paidAmount: number | string;
+  projectName: string | null;
+  contractTotal: number | string | null;
+  pdfMinioPath: string | null;
+  viewedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tenant?: {
+    id: string;
+    name: string;
+    slug: string;
+    logoUrl: string | null;
+    address?: string | null;
+    phone?: string | null;
+  };
+  client: {
+    id: string;
+    name: string;
+    companyName: string | null;
+    email: string;
+    phone: string;
+    address: string | null;
+  };
+  bankAccount: {
+    id: string;
+    bankName: string;
+    accountNumber: string;
+    accountHolder: string;
+    qrisImageUrl: string | null;
+  } | null;
+  items: InvoiceItemRecord[];
+  payments?: PaymentRecord[];
+  auditLogs?: AuditLogRecord[];
+}
+
+export interface CreateInvoicePayload {
+  clientId: string;
+  bankAccountId?: string | null;
+  invoiceNumber?: string;
+  invoiceMode: string;
+  status?: "DRAFT" | "SENT";
+  issueDate: string;
+  dueDate: string;
+  taxEnabled: boolean;
+  taxRate: number;
+  discountAmount: number;
+  projectName?: string;
+  contractTotal?: number;
+  items: Array<{
+    title: string;
+    description?: string;
+    quantity: number;
+    unit: string;
+    unitPrice: number;
+    discountPercent?: number;
+  }>;
+}
+
+export interface StatsResponse {
+  activeInvoices: number;
+  totalAR: number;
+  verifiedRevenue: number;
+  totalClients: number;
+  overdueCount: number;
+  pendingVerificationCount: number;
+}
+
+export interface ReportsResponse {
+  range: { start: string; end: string };
+  summary: {
+    verifiedRevenue: number;
+    paidInvoicesCount: number;
+    activeReceivables: number;
+    activeInvoicesCount: number;
+    pendingVerificationCount: number;
+    overdueAmount: number;
+    overdueCount: number;
+    avgMonthlyRevenue: number;
+  };
+  monthlyRevenue: Array<{
+    id: string;
+    month: string;
+    year: number;
+    amount: number;
+    shortLabel: string;
+    heightPct: number;
+  }>;
+  bankBreakdown: Array<{
+    id: string;
+    bank: string;
+    account: string;
+    amount: number;
+    share: number;
+  }>;
+  agingBuckets: Array<{
+    id: "current" | "1_30" | "31_60" | "gt_60";
+    label: string;
+    note: string;
+    amount: number;
+    count: number;
+    percent: number;
+  }>;
+  pendingInvoices: Array<{
+    id: string;
+    invoiceNumber: string;
+    clientName: string;
+    mode: string;
+    modeLabel: string;
+    bankId: string;
+    bankLabel: string;
+    status: string;
+    statusText: string;
+    amount: number;
+    dueDate: string;
+    bucket: "current" | "1_30" | "31_60" | "gt_60";
+    phone: string;
+  }>;
+}
+
+export interface SettingsPayload {
+  name: string;
+  ownerName?: string;
+  businessType?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  invoicePrefix: string;
+  logoUrl?: string | null;
+}
+
+export interface TenantSettingsRecord extends SettingsPayload {
+  id: string;
+  slug: string;
+  email: string;
+  role: string;
+}
+
+export interface ProofSubmitPayload {
+  invoiceId: string;
+  publicToken: string;
+  amount: number;
+  paymentDate: string;
+  senderBankName?: string;
+  senderAccountName?: string;
+  proofMinioPath: string;
+}
+
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { params, headers, ...rest } = options;
 
@@ -79,7 +300,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     ...rest,
   });
 
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
 
   if (!res.ok) {
     throw new Error(
@@ -91,6 +312,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
 }
 
 export const AuthApi = {
+  me: () => apiClient<{ user: UserSessionProfile }>("/auth/me"),
   login: (payload: { email: string; password: string; rememberMe: boolean }) =>
     apiClient<AuthResponse>("/auth/login", {
       method: "POST",
@@ -99,6 +321,7 @@ export const AuthApi = {
   register: (payload: {
     companyName: string;
     ownerName: string;
+    businessType?: string;
     email: string;
     password: string;
   }) =>
@@ -106,26 +329,73 @@ export const AuthApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  logout: () => apiClient<{ success: boolean }>("/auth/logout", { method: "POST" }),
 };
 
-// Invoices API
 export const InvoiceApi = {
-  list: (tenantId: string) => apiClient<any>("/invoices", { params: { tenant_id: tenantId } }),
-  get: (id: string) => apiClient<any>(`/invoices/${id}`),
-  getByToken: (token: string) => apiClient<any>(`/public/invoices/${token}`),
-  create: (payload: any) => apiClient<any>("/invoices", { method: "POST", body: JSON.stringify(payload) }),
-  updateStatus: (id: string, status: string) => apiClient<any>(`/invoices/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  list: (status?: string) =>
+    apiClient<InvoiceRecord[]>("/invoices", {
+      params: status && status !== "ALL" ? { status } : undefined,
+    }),
+  nextNumber: () => apiClient<{ invoiceNumber: string }>("/invoices/next-number"),
+  get: (id: string) => apiClient<InvoiceRecord>(`/invoices/${encodeURIComponent(id)}`),
+  getByToken: (token: string) =>
+    apiClient<InvoiceRecord>(`/public/invoices/${encodeURIComponent(token)}`),
+  create: (payload: CreateInvoicePayload) =>
+    apiClient<InvoiceRecord>("/invoices", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateStatus: (id: string, status: string) =>
+    apiClient<InvoiceRecord>(`/invoices/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  sendEmail: (id: string) =>
+    apiClient<{ success: boolean; message: string; sentTo: string; publicUrl: string }>(
+      `/invoices/${encodeURIComponent(id)}/send-email`,
+      { method: "POST" },
+    ),
+  recordManualPayment: (
+    id: string,
+    payload: {
+      amount: number;
+      paymentDate?: string;
+      senderBankName?: string;
+      senderAccountName?: string;
+      notes?: string;
+      settlementType?: "PAID" | "PARTIAL";
+    },
+  ) =>
+    apiClient<{ success: boolean; payment: PaymentRecord; invoice: InvoiceRecord }>(
+      `/invoices/${encodeURIComponent(id)}/payments`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
 };
 
-// Payments & Proof API
 export const PaymentApi = {
-  submitProof: (payload: any) => apiClient<any>("/public/payments/proof", { method: "POST", body: JSON.stringify(payload) }),
-  pendingList: (tenantId: string) => apiClient<any>("/payments/pending", { params: { tenant_id: tenantId } }),
-  reconcile: (id: string, payload: { status: "VERIFIED" | "REJECTED"; settlement_type?: "PAID" | "PARTIAL"; rejection_reason?: string }) =>
-    apiClient<any>(`/payments/${id}/reconcile`, { method: "POST", body: JSON.stringify(payload) }),
+  submitProof: (payload: ProofSubmitPayload) =>
+    apiClient<{ success: boolean; payment: PaymentRecord }>("/public/payments/proof", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  pendingList: () => apiClient<Array<PaymentRecord & { invoice: InvoiceRecord }>>("/payments/pending"),
+  viewUrl: (path: string) =>
+    apiClient<{ viewUrl: string }>("/files/view-url", { params: { path } }),
+  reconcile: (
+    id: string,
+    payload: {
+      status: "VERIFIED" | "REJECTED";
+      settlementType?: "PAID" | "PARTIAL";
+      rejectionReason?: string;
+    },
+  ) =>
+    apiClient<{ success: boolean; status: string; paidAmount?: number }>(
+      `/payments/${encodeURIComponent(id)}/reconcile`,
+      { method: "POST", body: JSON.stringify(payload) },
+    ),
 };
 
-// Clients API
 export const ClientApi = {
   list: () => apiClient<ClientRecord[]>("/clients"),
   create: (payload: ClientPayload) =>
@@ -162,5 +432,53 @@ export const BankApi = {
   remove: (id: string) =>
     apiClient<{ success: boolean }>(`/banks/${encodeURIComponent(id)}`, {
       method: "DELETE",
+    }),
+};
+
+export const CatalogApi = {
+  list: () => apiClient<CatalogItemRecord[]>("/catalog"),
+  create: (payload: Omit<CatalogItemRecord, "id">) =>
+    apiClient<CatalogItemRecord>("/catalog", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  remove: (id: string) =>
+    apiClient<{ success: boolean }>(`/catalog/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+};
+
+export const SettingsApi = {
+  get: () => apiClient<TenantSettingsRecord>("/settings"),
+  update: (payload: SettingsPayload) =>
+    apiClient<TenantSettingsRecord>("/settings", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const ReportsApi = {
+  stats: () => apiClient<StatsResponse>("/stats"),
+  overview: (params?: { period?: string; from?: string; to?: string }) =>
+    apiClient<ReportsResponse>("/reports", { params }),
+};
+
+export const AdminApi = {
+  listTenants: () =>
+    apiClient<
+      Array<{
+        id: string;
+        name: string;
+        slug: string;
+        businessType: string | null;
+        isActive: boolean;
+        createdAt: string;
+        _count: { users: number; clients: number; invoices: number };
+      }>
+    >("/admin/tenants"),
+  toggleTenant: (tenantId: string, isActive: boolean) =>
+    apiClient<{ id: string; name: string; slug: string; isActive: boolean }>("/admin/tenants", {
+      method: "PATCH",
+      body: JSON.stringify({ tenantId, isActive }),
     }),
 };

@@ -1,31 +1,47 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
+import {
+  calculateInvoiceFinancials,
+  generateNextInvoiceNumber,
+  logAuditEvent,
+  markOverdueInvoices,
+  type RawInvoiceItemInput,
+} from "@/server/services/invoice-helpers";
 
 // GET /api/invoices
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const session = await getSession();
     if (!session?.tenantId) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
+    await markOverdueInvoices(session.tenantId);
+
+    const statusParam = new URL(request.url).searchParams.get("status");
     const invoices = await prisma.invoice.findMany({
-      where: { tenantId: session.tenantId },
+      where: {
+        tenantId: session.tenantId,
+        ...(statusParam && statusParam !== "ALL" ? { status: statusParam } : {}),
+      },
       include: {
         client: true,
         bankAccount: true,
         items: true,
-        payments: true,
+        payments: {
+          orderBy: { createdAt: "desc" },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
 
     return NextResponse.json(invoices);
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { message: error.message || "Gagal mengambil data invoice" },
-      { status: 500 }
+      { message: error instanceof Error ? error.message : "Gagal mengambil data invoice" },
+      { status: 500 },
     );
   }
 }
@@ -38,50 +54,39 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const {
-      client_id,
-      clientId = client_id,
-      bank_account_id,
-      bankAccountId = bank_account_id,
-      invoice_number,
-      invoiceNumber = invoice_number,
-      invoice_mode,
-      invoiceMode = invoice_mode || "service",
-      issue_date,
-      issueDate = issue_date,
-      due_date,
-      dueDate = due_date,
-      tax_enabled,
-      taxEnabled = tax_enabled || false,
-      tax_rate,
-      taxRate = tax_rate || 0,
-      discount_amount,
-      discountAmount = discount_amount || 0,
-      project_name,
-      projectName = project_name,
-      contract_total,
-      contractTotal = contract_total,
-      items = [],
-    } = body;
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ message: "Body request tidak valid" }, { status: 400 });
+    }
 
-    if (!clientId || !invoiceNumber) {
-      return NextResponse.json(
-        { message: "clientId dan invoiceNumber wajib diisi" },
-        { status: 400 }
-      );
+    const clientId = String(body.clientId ?? body.client_id ?? "").trim();
+    const rawBankId = body.bankAccountId ?? body.bank_account_id;
+    const bankAccountId = rawBankId ? String(rawBankId).trim() : null;
+    const rawInvoiceNumber = String(body.invoiceNumber ?? body.invoice_number ?? "").trim();
+    const invoiceMode = String(body.invoiceMode ?? body.invoice_mode ?? "service");
+    const issueDate = body.issueDate ?? body.issue_date;
+    const dueDate = body.dueDate ?? body.due_date;
+    const taxEnabled = Boolean(body.taxEnabled ?? body.tax_enabled ?? false);
+    const taxRate = body.taxRate ?? body.tax_rate ?? 0;
+    const discountAmount = body.discountAmount ?? body.discount_amount ?? 0;
+    const projectName = body.projectName ?? body.project_name;
+    const contractTotal = body.contractTotal ?? body.contract_total;
+    const rawItems = Array.isArray(body.items) ? (body.items as RawInvoiceItemInput[]) : [];
+
+    if (!clientId) {
+      return NextResponse.json({ message: "Pelanggan wajib dipilih" }, { status: 400 });
+    }
+    if (rawItems.length === 0) {
+      return NextResponse.json({ message: "Minimal 1 item tagihan wajib diisi" }, { status: 400 });
     }
 
     const tenantId = session.tenantId;
     const client = await prisma.client.findFirst({
       where: { id: clientId, tenantId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!client) {
-      return NextResponse.json(
-        { message: "Pelanggan tidak ditemukan" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Pelanggan tidak ditemukan" }, { status: 404 });
     }
 
     if (bankAccountId) {
@@ -90,60 +95,62 @@ export async function POST(request: Request) {
         select: { id: true },
       });
       if (!bankAccount) {
-        return NextResponse.json(
-          { message: "Rekening bank tidak ditemukan" },
-          { status: 404 }
-        );
+        return NextResponse.json({ message: "Rekening bank tidak ditemukan" }, { status: 404 });
       }
     }
 
-    const calculatedItems = items.map((it: any) => {
-      const q = Number(it.quantity) || 1;
-      const p = Number(it.unit_price ?? it.unitPrice) || 0;
-      const d = Number(it.discount_percent ?? it.discountPercent) || 0;
-      const base = q * p;
-      const amount = Math.max(0, base - (base * d) / 100);
-      return {
-        title: it.title,
-        description: it.description || null,
-        quantity: q,
-        unit: it.unit || "paket",
-        unitPrice: p,
-        discountPercent: d,
-        amount,
-      };
+    const invoiceNumber =
+      !rawInvoiceNumber || rawInvoiceNumber === "AUTO"
+        ? await generateNextInvoiceNumber(tenantId)
+        : rawInvoiceNumber;
+
+    const existingNumber = await prisma.invoice.findFirst({
+      where: { tenantId, invoiceNumber },
+      select: { id: true },
+    });
+    if (existingNumber) {
+      return NextResponse.json(
+        { message: `Nomor invoice "${invoiceNumber}" sudah digunakan.` },
+        { status: 409 },
+      );
+    }
+
+    const financials = calculateInvoiceFinancials({
+      items: rawItems,
+      discountAmount: Number(discountAmount) || 0,
+      taxEnabled,
+      taxRate: Number(taxRate) || 0,
     });
 
-    const subtotal = calculatedItems.reduce(
-      (acc: number, it: any) => acc + it.amount,
-      0
-    );
-    const afterDiscount = Math.max(0, subtotal - Number(discountAmount));
-    const effectiveTaxRate = taxEnabled ? Number(taxRate) : 0;
-    const taxAmount = (afterDiscount * effectiveTaxRate) / 100;
-    const totalAmount = afterDiscount + taxAmount;
+    const requestedStatus =
+      body.status === "SENT" ? "SENT" : "DRAFT";
 
     const invoice = await prisma.invoice.create({
       data: {
         tenantId,
         clientId,
-        bankAccountId: bankAccountId || null,
+        bankAccountId,
         invoiceNumber,
         invoiceMode,
-        status: "DRAFT",
-        issueDate: new Date(issueDate || Date.now()),
-        dueDate: new Date(dueDate || Date.now() + 7 * 86400000),
-        subtotal,
-        discountAmount: Number(discountAmount),
-        taxEnabled: Boolean(taxEnabled),
-        taxRate: effectiveTaxRate,
-        taxAmount,
-        totalAmount,
-        paidAmount: 0,
-        projectName: projectName || null,
-        contractTotal: contractTotal ? Number(contractTotal) : null,
+        status: requestedStatus,
+        issueDate: new Date(typeof issueDate === "string" && issueDate ? issueDate : Date.now()),
+        dueDate: new Date(
+          typeof dueDate === "string" && dueDate ? dueDate : Date.now() + 7 * 86400000,
+        ),
+        subtotal: financials.subtotal,
+        discountAmount: financials.discountAmount,
+        taxEnabled: financials.taxEnabled,
+        taxRate: financials.taxRate,
+        taxAmount: financials.taxAmount,
+        totalAmount: financials.totalAmount,
+        paidAmount: new Prisma.Decimal(0),
+        projectName: projectName ? String(projectName).trim() : null,
+        contractTotal:
+          contractTotal !== undefined && contractTotal !== null && contractTotal !== ""
+            ? new Prisma.Decimal(Number(contractTotal) || 0).toDecimalPlaces(2)
+            : null,
         items: {
-          create: calculatedItems,
+          create: financials.calculatedItems,
         },
       },
       include: {
@@ -153,11 +160,22 @@ export async function POST(request: Request) {
       },
     });
 
+    await logAuditEvent({
+      tenantId,
+      invoiceId: invoice.id,
+      userId: session.userId,
+      action: requestedStatus === "SENT" ? "SENT" : "CREATED",
+      description:
+        requestedStatus === "SENT"
+          ? `Invoice ${invoice.invoiceNumber} dibuat dan diterbitkan untuk ${client.name}.`
+          : `Invoice ${invoice.invoiceNumber} disimpan sebagai draf untuk ${client.name}.`,
+    });
+
     return NextResponse.json(invoice, { status: 201 });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { message: error.message || "Gagal membuat invoice" },
-      { status: 500 }
+      { message: error instanceof Error ? error.message : "Gagal membuat invoice" },
+      { status: 500 },
     );
   }
 }

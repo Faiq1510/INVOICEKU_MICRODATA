@@ -27,10 +27,10 @@ export async function GET() {
     });
 
     return NextResponse.json(payments);
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { message: error.message || "Gagal memuat antrean pembayaran" },
-      { status: 500 }
+      { message: error instanceof Error ? error.message : "Gagal memuat antrean pembayaran" },
+      { status: 500 },
     );
   }
 }

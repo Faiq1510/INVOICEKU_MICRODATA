@@ -10,17 +10,24 @@ datasource db {
 
 // 1. Model Tenant (Multi-Tenant SaaS - SRS Bab 1 & 7)
 model Tenant {
-  id           String        @id @default(uuid())
-  name         String
-  slug         String        @unique
-  logoUrl      String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id            String        @id @default(uuid())
+  name          String
+  slug          String        @unique
+  logoUrl       String?
+  businessType  String?       // Freelancer, Digital Agency, UMKM, Kontraktor, Supplier, Konsultan
+  address       String?
+  phone         String?
+  invoicePrefix String        @default("INV")
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
-  users        User[]
-  bankAccounts BankAccount[]
-  clients      Client[]
-  invoices     Invoice[]
+  users         User[]
+  bankAccounts  BankAccount[]
+  clients       Client[]
+  catalogItems  CatalogItem[]
+  invoices      Invoice[]
+  auditLogs     AuditLog[]
 
   @@map("tenants")
 }
@@ -120,6 +127,7 @@ model Invoice {
   bankAccount    BankAccount?  @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
   items          InvoiceItem[]
   payments       Payment[]
+  auditLogs      AuditLog[]
 
   @@unique([tenantId, invoiceNumber])
   @@map("invoices")
@@ -161,4 +169,39 @@ model Payment {
   invoice            Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
 
   @@map("payments")
+}
+
+// 7. Model Katalog Item Tersimpan (SRS FR-06)
+model CatalogItem {
+  id          String   @id @default(uuid())
+  tenantId    String
+  title       String
+  description String?
+  invoiceMode String   @default("service") // 'service' | 'product' | 'project_milestone'
+  unit        String   @default("paket")
+  unitPrice   Decimal  @default(0) @db.Decimal(15, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("catalog_items")
+}
+
+// 8. Model Jejak Audit & Linimasa Aktivitas (SRS FR-20 & NFR-07)
+model AuditLog {
+  id          String   @id @default(uuid())
+  tenantId    String
+  invoiceId   String?
+  userId      String?
+  action      String   // CREATED | SENT | EMAIL_SENT | VIEWED | PROOF_UPLOADED | PAYMENT_VERIFIED | PAYMENT_REJECTED | MANUAL_PAYMENT | OVERDUE | VOID | SETTINGS_UPDATED
+  description String
+  createdAt   DateTime @default(now())
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  invoice     Invoice? @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([invoiceId, createdAt])
+  @@map("audit_logs")
 }

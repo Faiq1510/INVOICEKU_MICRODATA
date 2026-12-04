@@ -8,9 +8,10 @@ const PUBLIC_API_PATHS = new Set([
   "/api/auth/register",
   "/api/auth/logout",
   "/api/upload/proof-url",
+  "/api/cron/overdue",
 ]);
 const PUBLIC_API_PREFIXES = ["/api/public/"];
-const PUBLIC_ASSETS = new Set(["/icon.svg", "/manifest.json"]);
+const PUBLIC_ASSETS = new Set(["/icon.svg", "/manifest.json", "/sw.js", "/favicon.ico"]);
 
 function isPublicPath(pathname: string) {
   return (

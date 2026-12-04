@@ -27,9 +27,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!user.isActive) {
+    if (!user.isActive || !user.tenant.isActive) {
       return NextResponse.json(
-        { error: "Akun Anda dinonaktifkan. Hubungi admin." },
+        { error: "Akun atau organisasi dinonaktifkan. Hubungi admin." },
         { status: 403 }
       );
     }

@@ -9,6 +9,7 @@ const registerSchema = z.object({
   name: z.string().min(2, "Nama minimal 2 karakter").optional(),
   companyName: z.string().min(2, "Nama usaha minimal 2 karakter").optional(),
   ownerName: z.string().min(2, "Nama pemilik minimal 2 karakter").optional(),
+  businessType: z.string().max(60).optional(),
   slug: z
     .string()
     .min(3, "Slug minimal 3 karakter")
@@ -72,7 +73,11 @@ export async function POST(request: Request) {
     // Buat Tenant + User dalam satu transaksi
     const { tenant, user } = await prisma.$transaction(async (tx) => {
       const tenant = await tx.tenant.create({
-        data: { name: tenantName, slug },
+        data: {
+          name: tenantName,
+          slug,
+          businessType: data.businessType?.trim() || null,
+        },
       });
       const user = await tx.user.create({
         data: {

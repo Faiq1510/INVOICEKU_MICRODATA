@@ -2,15 +2,17 @@
   "name": "InvoiceKu — Multi-Tenant SaaS",
   "short_name": "InvoiceKu",
   "description": "Sistem pengelolaan invoice dan rekonsiliasi pembayaran mandiri untuk bisnis Indonesia",
-  "start_url": "/dashboard",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#e8431a",
+  "background_color": "#F8F9FF",
+  "theme_color": "#0a2540",
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }

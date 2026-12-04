@@ -84,6 +84,7 @@ export function RegisterForm() {
       await AuthApi.register({
         companyName: companyName.trim(),
         ownerName: ownerName.trim(),
+        businessType: businessType.trim(),
         email: email.trim(),
         password,
       });

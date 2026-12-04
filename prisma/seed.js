@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
 const prisma = new PrismaClient();
@@ -6,6 +7,8 @@ async function main() {
   console.log("Memulai seeding basis data InvoiceKu...");
 
   // 1. Bersihkan data lama jika ada (opsional)
+  await prisma.auditLog.deleteMany({});
+  await prisma.catalogItem.deleteMany({});
   await prisma.payment.deleteMany({});
   await prisma.invoiceItem.deleteMany({});
   await prisma.invoice.deleteMany({});
@@ -103,7 +106,7 @@ async function main() {
 
   // 5. Buat Sampel Invoice
   // Invoice 1: Mode Jasa (Service) - Status VIEWED
-  const inv1 = await prisma.invoice.create({
+  await prisma.invoice.create({
     data: {
       id: "inv-001",
       tenantId: tenant.id,
@@ -140,7 +143,7 @@ async function main() {
   });
 
   // Invoice 2: Mode Proyek/Termin - Status PENDING_VERIFICATION (Ada Bukti Bayar)
-  const inv2 = await prisma.invoice.create({
+  await prisma.invoice.create({
     data: {
       id: "inv-002",
       tenantId: tenant.id,
@@ -190,7 +193,7 @@ async function main() {
   });
 
   // Invoice 3: Mode Produk - Status PAID
-  const inv3 = await prisma.invoice.create({
+  await prisma.invoice.create({
     data: {
       id: "inv-003",
       tenantId: tenant.id,
@@ -239,7 +242,7 @@ async function main() {
   });
 
   // Invoice 4: Mode Jasa - Status OVERDUE
-  const inv4 = await prisma.invoice.create({
+  await prisma.invoice.create({
     data: {
       id: "inv-004",
       tenantId: tenant.id,

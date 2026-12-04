@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { isValidUploadedProof } from "@/server/services/minio";
+import { logAuditEvent } from "@/server/services/invoice-helpers";
+import { formatRupiah } from "@/lib/format";
 
 // POST /api/public/payments/proof - Klien konfirmasi unggah bukti bayar (SRS Bab 4.6 FR-22, FR-23, FR-24)
 export async function POST(request: Request) {
@@ -71,7 +74,7 @@ export async function POST(request: Request) {
       prisma.payment.create({
         data: {
           invoiceId,
-          amount: paymentAmount,
+          amount: new Prisma.Decimal(paymentAmount).toDecimalPlaces(2),
           paymentDate: new Date(paymentDate),
           senderBankName,
           senderAccountName,
@@ -86,8 +89,18 @@ export async function POST(request: Request) {
       }),
     ]);
 
+    await logAuditEvent({
+      tenantId: invoice.tenantId,
+      invoiceId,
+      action: "PROOF_UPLOADED",
+      description: `Klien mengunggah bukti transfer ${formatRupiah(paymentAmount)}${senderBankName ? ` (${senderBankName})` : ""}.`,
+    });
+
     return NextResponse.json({ success: true, payment }, { status: 201 });
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message || "Gagal mengirim bukti pembayaran" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : "Gagal mengirim bukti pembayaran" },
+      { status: 500 },
+    );
   }
 }

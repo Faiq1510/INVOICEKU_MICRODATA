@@ -1,7 +1,7 @@
 // src/components/features/invoices/invoice-form.jsx
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -20,7 +20,19 @@ import {
   CheckCircle2,
   X,
   Percent,
+  Copy,
+  Check,
+  Mail,
+  BookmarkPlus,
+  BookOpen,
 } from "lucide-react";
+import {
+  AuthApi,
+  BankApi,
+  CatalogApi,
+  ClientApi,
+  InvoiceApi,
+} from "@/lib/api";
 
 const INVOICE_MODES = [
   {
@@ -46,20 +58,7 @@ const INVOICE_MODES = [
   },
 ];
 
-const UNIT_OPTIONS = ["paket", "jam", "pcs", "termin", "%"];
-
-const CLIENTS = [
-  { id: "cli-01", name: "Studio Desain Sinergi", pic: "Raka Mahendra", phone: "6285712345678" },
-  { id: "cli-02", name: "PT Maju Bersama Teknologi", pic: "Andi Wijaya", phone: "6281377665544" },
-  { id: "cli-03", name: "CV Kreatif Nusantara", pic: "Siti Rahmawati", phone: "6281298765432" },
-  { id: "cli-04", name: "PT Nusantara Digital Kreasindo", pic: "Budi Santoso", phone: "6281399887766" },
-  { id: "cli-05", name: "Digital Media Corp", pic: "Nadia Putri", phone: "6281122334455" },
-];
-
-const ACTIVE_BANKS = [
-  { id: "bank-bca", label: "BCA · 8820192831 (QRIS)" },
-  { id: "bank-mandiri", label: "Mandiri · 1140009812445" },
-];
+const UNIT_OPTIONS = ["paket", "jam", "pcs", "box", "termin", "%"];
 
 const TAX_PRESETS = [
   { label: "PPN 11%", rate: 11 },
@@ -86,6 +85,14 @@ function addDaysToIso(baseIso, days) {
   return date.toISOString().slice(0, 10);
 }
 
+function normalizeWaPhone(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("0")) return `62${digits.slice(1)}`;
+  if (digits.startsWith("8")) return `62${digits}`;
+  return digits;
+}
+
 function calcItemAmount(item) {
   const qty = Math.max(0, Number(item.quantity) || 0);
   const price = Math.max(0, Number(item.unitPrice) || 0);
@@ -107,31 +114,35 @@ function createEmptyItem(unit, id) {
 
 let itemSeq = 2;
 
-/**
- * Form Pembuatan Invoice Adaptif (Jasa, Produk, Proyek/Termin) sesuai model Invoice & InvoiceItem Prisma.
- */
 export function InvoiceForm() {
   const searchParams = useSearchParams();
   const initialClientId = searchParams.get("clientId");
-  const validInitialClient = CLIENTS.some((c) => c.id === initialClientId)
-    ? initialClientId
-    : CLIENTS[0].id;
+
+  const [tenantName, setTenantName] = useState("Bisnis Anda");
+  const [clients, setClients] = useState([]);
+  const [banks, setBanks] = useState([]);
+  const [catalogItems, setCatalogItems] = useState([]);
+  const [isLoadingMeta, setIsLoadingMeta] = useState(true);
+
+  const [clientMode, setClientMode] = useState("registered"); // "registered" | "adhoc"
+  const [clientId, setClientId] = useState("");
+  const [adhocName, setAdhocName] = useState("");
+  const [adhocCompany, setAdhocCompany] = useState("");
+  const [adhocEmail, setAdhocEmail] = useState("");
+  const [adhocPhone, setAdhocPhone] = useState("");
 
   const [invoiceMode, setInvoiceMode] = useState("service");
-  const [invoiceNumber, setInvoiceNumber] = useState("INV/2026/12/007");
-  const [clientId, setClientId] = useState(validInitialClient);
-  const [bankAccountId, setBankAccountId] = useState(ACTIVE_BANKS[0].id);
-  const [issueDate, setIssueDate] = useState("2026-12-02");
-  const [dueDate, setDueDate] = useState("2026-12-16");
+  const [invoiceNumber, setInvoiceNumber] = useState("INV/2026/12/001");
+  const [bankAccountId, setBankAccountId] = useState("");
+  const [issueDate, setIssueDate] = useState("2026-12-04");
+  const [dueDate, setDueDate] = useState("2026-12-18");
 
   // Khusus mode Proyek / Termin
   const [projectName, setProjectName] = useState("");
   const [contractTotal, setContractTotal] = useState("");
 
   // Line items dinamis
-  const [items, setItems] = useState([
-    createEmptyItem("paket", "item-1"),
-  ]);
+  const [items, setItems] = useState([createEmptyItem("paket", "item-1")]);
 
   // Diskon & Pajak On/Off
   const [discountAmount, setDiscountAmount] = useState("");
@@ -140,17 +151,90 @@ export function InvoiceForm() {
 
   // Status UI
   const [notice, setNotice] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [submittedResult, setSubmittedResult] = useState(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState(null);
+
+  useEffect(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    let active = true;
+    Promise.all([
+      AuthApi.me().catch(() => null),
+      ClientApi.list().catch(() => []),
+      BankApi.list(false).catch(() => []),
+      CatalogApi.list().catch(() => []),
+      InvoiceApi.nextNumber().catch(() => null),
+    ])
+      .then(([meRes, clientList, bankList, catalogList, nextNumRes]) => {
+        if (!active) return;
+        setIssueDate(todayIso);
+        setDueDate(addDaysToIso(todayIso, 14));
+        if (meRes?.user?.tenantName) {
+          setTenantName(meRes.user.tenantName);
+        }
+        if (nextNumRes?.invoiceNumber) {
+          setInvoiceNumber(nextNumRes.invoiceNumber);
+        }
+        if (Array.isArray(clientList) && clientList.length > 0) {
+          setClients(clientList);
+          const matched = clientList.some((c) => c.id === initialClientId)
+            ? initialClientId
+            : clientList[0].id;
+          setClientId(matched);
+          setClientMode("registered");
+        } else {
+          setClients([]);
+          setClientMode("adhoc");
+        }
+        if (Array.isArray(bankList) && bankList.length > 0) {
+          setBanks(bankList);
+          setBankAccountId(bankList[0].id);
+        }
+        if (Array.isArray(catalogList)) {
+          setCatalogItems(catalogList);
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingMeta(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [initialClientId]);
 
   const activeModeMeta =
     INVOICE_MODES.find((m) => m.id === invoiceMode) || INVOICE_MODES[0];
 
-  const selectedClient =
-    CLIENTS.find((c) => c.id === clientId) || CLIENTS[0];
+  const selectedClient = useMemo(() => {
+    if (clientMode === "adhoc") {
+      return {
+        name: adhocCompany.trim() || adhocName.trim() || "Pelanggan Baru",
+        pic: adhocName.trim() || "Pelanggan",
+        phone: adhocPhone.trim(),
+        email: adhocEmail.trim(),
+      };
+    }
+    const found = clients.find((c) => c.id === clientId);
+    if (!found) {
+      return { name: "Pilih Pelanggan", pic: "-", phone: "", email: "" };
+    }
+    return {
+      name: found.companyName || found.name,
+      pic: found.name,
+      phone: found.phone,
+      email: found.email,
+    };
+  }, [clientMode, clients, clientId, adhocName, adhocCompany, adhocPhone, adhocEmail]);
 
-  const selectedBank =
-    ACTIVE_BANKS.find((b) => b.id === bankAccountId) || ACTIVE_BANKS[0];
+  const selectedBank = useMemo(() => {
+    const found = banks.find((b) => b.id === bankAccountId);
+    if (!found) return null;
+    return `${found.bankName} · ${found.accountNumber} (${found.accountHolder})`;
+  }, [banks, bankAccountId]);
 
   const totals = useMemo(() => {
     const subtotal = items.reduce((sum, item) => sum + calcItemAmount(item), 0);
@@ -201,18 +285,82 @@ export function InvoiceForm() {
     ]);
   }
 
+  function handlePickCatalogItem(catalogId) {
+    const picked = catalogItems.find((c) => c.id === catalogId);
+    if (!picked) return;
+    itemSeq += 1;
+    const nextRow = {
+      id: `item-${itemSeq}`,
+      title: picked.title,
+      description: picked.description || "",
+      quantity: "1",
+      unit: picked.unit || activeModeMeta.defaultUnit,
+      unitPrice: String(picked.unitPrice || 0),
+      discountPercent: "0",
+    };
+    setItems((prev) => {
+      if (prev.length === 1 && !prev[0].title.trim() && !prev[0].unitPrice) {
+        return [{ ...nextRow, id: prev[0].id }];
+      }
+      return [...prev, nextRow];
+    });
+  }
+
+  async function handleSaveToCatalog(item) {
+    if (!item.title.trim() || (Number(item.unitPrice) || 0) <= 0) {
+      setNotice({
+        type: "error",
+        text: "Isi nama item dan harga satuan sebelum menyimpan ke katalog.",
+      });
+      return;
+    }
+    try {
+      const created = await CatalogApi.create({
+        title: item.title.trim(),
+        description: item.description.trim() || null,
+        invoiceMode,
+        unit: item.unit,
+        unitPrice: Number(item.unitPrice) || 0,
+      });
+      setCatalogItems((prev) => [created, ...prev]);
+      setNotice({
+        type: "info",
+        text: `"${created.title}" disimpan ke katalog item.`,
+      });
+    } catch (error) {
+      setNotice({
+        type: "error",
+        text: error instanceof Error ? error.message : "Gagal menyimpan katalog.",
+      });
+    }
+  }
+
   function handleRemoveItem(id) {
     if (items.length <= 1) return;
     setItems((prev) => prev.filter((item) => item.id !== id));
   }
 
-  function handleSubmit(targetStatus) {
+  async function handleSubmit(targetStatus) {
     setNotice(null);
+    setEmailFeedback(null);
 
-    if (!invoiceNumber.trim() || !clientId) {
+    if (!invoiceNumber.trim()) {
+      setNotice({ type: "error", text: "Nomor invoice wajib diisi." });
+      return;
+    }
+
+    if (clientMode === "registered" && !clientId) {
+      setNotice({ type: "error", text: "Pilih pelanggan terdaftar terlebih dahulu." });
+      return;
+    }
+
+    if (
+      clientMode === "adhoc" &&
+      (!adhocName.trim() || !adhocEmail.trim() || !adhocPhone.trim())
+    ) {
       setNotice({
         type: "error",
-        text: "Nomor invoice dan pelanggan wajib diisi.",
+        text: "Nama kontak, email, dan nomor WhatsApp klien baru wajib diisi.",
       });
       return;
     }
@@ -240,15 +388,102 @@ export function InvoiceForm() {
       return;
     }
 
-    // shortcut: client-only invoice submission preview until backend Server Action / Prisma API is connected
-    setSubmittedResult({
-      status: targetStatus,
-      invoiceNumber: invoiceNumber.trim(),
-      client: selectedClient,
-      totalAmount: totals.totalAmount,
-      dueDate,
-      modeLabel: activeModeMeta.label,
-    });
+    setIsSubmitting(true);
+    try {
+      let resolvedClientId = clientId;
+      let resolvedClientInfo = selectedClient;
+
+      if (clientMode === "adhoc") {
+        const createdClient = await ClientApi.create({
+          name: adhocName.trim(),
+          companyName: adhocCompany.trim() || null,
+          email: adhocEmail.trim(),
+          phone: adhocPhone.trim(),
+        });
+        resolvedClientId = createdClient.id;
+        resolvedClientInfo = {
+          name: createdClient.companyName || createdClient.name,
+          pic: createdClient.name,
+          phone: createdClient.phone,
+          email: createdClient.email,
+        };
+      }
+
+      const createdInvoice = await InvoiceApi.create({
+        clientId: resolvedClientId,
+        bankAccountId: bankAccountId || null,
+        invoiceNumber: invoiceNumber.trim(),
+        invoiceMode,
+        status: targetStatus,
+        issueDate,
+        dueDate,
+        taxEnabled,
+        taxRate: taxEnabled ? Number(taxRate) || 0 : 0,
+        discountAmount: Number(discountAmount) || 0,
+        projectName: invoiceMode === "project_milestone" ? projectName.trim() : undefined,
+        contractTotal:
+          invoiceMode === "project_milestone" && contractTotal
+            ? Number(contractTotal)
+            : undefined,
+        items: items.map((item) => ({
+          title: item.title.trim(),
+          description: item.description.trim() || undefined,
+          quantity: Number(item.quantity) || 1,
+          unit: item.unit,
+          unitPrice: Number(item.unitPrice) || 0,
+          discountPercent: Number(item.discountPercent) || 0,
+        })),
+      });
+
+      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const publicUrl = `${origin}/i/${createdInvoice.publicToken}`;
+
+      setSubmittedResult({
+        id: createdInvoice.id,
+        status: createdInvoice.status,
+        invoiceNumber: createdInvoice.invoiceNumber,
+        publicUrl,
+        client: resolvedClientInfo,
+        totalAmount: Number(createdInvoice.totalAmount) || totals.totalAmount,
+        dueDate,
+        modeLabel: activeModeMeta.label,
+      });
+    } catch (error) {
+      setNotice({
+        type: "error",
+        text: error instanceof Error ? error.message : "Gagal menyimpan invoice.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleCopyPublicLink() {
+    if (!submittedResult?.publicUrl) return;
+    try {
+      await navigator.clipboard.writeText(submittedResult.publicUrl);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // ignore clipboard fallback
+    }
+  }
+
+  async function handleSendEmailAfterCreate() {
+    if (!submittedResult?.id) return;
+    setIsSendingEmail(true);
+    setEmailFeedback(null);
+    try {
+      const res = await InvoiceApi.sendEmail(submittedResult.id);
+      setEmailFeedback({ type: "success", text: res.message });
+    } catch (error) {
+      setEmailFeedback({
+        type: "error",
+        text: error instanceof Error ? error.message : "Gagal mengirim email.",
+      });
+    } finally {
+      setIsSendingEmail(false);
+    }
   }
 
   const contractTotalNum = Number(contractTotal) || 0;
@@ -328,13 +563,17 @@ export function InvoiceForm() {
       {notice && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+          className={`rounded-2xl border px-3.5 py-2.5 text-xs font-medium ${
+            notice.type === "error"
+              ? "border-rose-200 bg-rose-50 text-rose-700"
+              : "border-sky-200 bg-sky-50 text-[#00658D]"
+          }`}
         >
           {notice.text}
         </div>
       )}
 
-      {/* 1. Data Utama Invoice: Nomor, Pelanggan, Tanggal, Rekening */}
+      {/* 1. Data Utama Invoice: Nomor, Pelanggan (Terdaftar / Ad-hoc FR-07), Tanggal, Rekening */}
       <section className="rounded-2xl bg-white border border-slate-200/70 p-4 shadow-[0_4px_20px_rgba(0,101,141,0.05)] space-y-3.5">
         <h2 className="text-sm font-bold text-[#111C2D]">
           Informasi Penagihan
@@ -354,36 +593,94 @@ export function InvoiceForm() {
           />
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
+        {/* Pelanggan Terdaftar vs Klien Baru Ad-hoc (FR-07) */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
             <label className={LABEL_CLASS} htmlFor="invoice-client">
               Pelanggan / Klien
             </label>
-            <Link
-              href="/clients"
-              className="text-[11px] font-bold text-[#00AEF0] hover:text-[#00658D]"
-            >
-              + Kelola Klien
-            </Link>
+            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-full text-[11px] font-bold">
+              {clients.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setClientMode("registered")}
+                  className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                    clientMode === "registered"
+                      ? "bg-white text-[#0a2540] shadow-xs"
+                      : "text-slate-500"
+                  }`}
+                >
+                  Terdaftar
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setClientMode("adhoc")}
+                className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                  clientMode === "adhoc"
+                    ? "bg-white text-[#0a2540] shadow-xs"
+                    : "text-slate-500"
+                }`}
+              >
+                + Klien Baru
+              </button>
+            </div>
           </div>
-          <div className="relative">
-            <Users
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <select
-              id="invoice-client"
-              value={clientId}
-              onChange={(e) => setClientId(e.target.value)}
-              className={`${INPUT_CLASS} pl-9 cursor-pointer`}
-            >
-              {CLIENTS.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.pic})
-                </option>
-              ))}
-            </select>
-          </div>
+
+          {clientMode === "registered" && clients.length > 0 ? (
+            <div className="relative">
+              <Users
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <select
+                id="invoice-client"
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                disabled={isLoadingMeta}
+                className={`${INPUT_CLASS} pl-9 cursor-pointer`}
+              >
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.companyName ? `${c.companyName} (${c.name})` : c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="rounded-xl bg-slate-50/90 border border-slate-200/80 p-3 space-y-2.5">
+              <input
+                type="text"
+                value={adhocName}
+                onChange={(e) => setAdhocName(e.target.value)}
+                placeholder="Nama Kontak / PIC *"
+                className={INPUT_CLASS}
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  value={adhocEmail}
+                  onChange={(e) => setAdhocEmail(e.target.value)}
+                  placeholder="Email Klien *"
+                  className={`${INPUT_CLASS} text-xs`}
+                />
+                <input
+                  type="tel"
+                  value={adhocPhone}
+                  onChange={(e) => setAdhocPhone(e.target.value)}
+                  placeholder="WhatsApp (0812...) *"
+                  className={`${INPUT_CLASS} text-xs`}
+                />
+              </div>
+              <input
+                type="text"
+                value={adhocCompany}
+                onChange={(e) => setAdhocCompany(e.target.value)}
+                placeholder="Nama Perusahaan / Bisnis (Opsional)"
+                className={`${INPUT_CLASS} text-xs`}
+              />
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
@@ -455,24 +752,33 @@ export function InvoiceForm() {
               Atur Rekening
             </Link>
           </div>
-          <div className="relative">
-            <Landmark
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <select
-              id="bank-account"
-              value={bankAccountId}
-              onChange={(e) => setBankAccountId(e.target.value)}
-              className={`${INPUT_CLASS} pl-9 cursor-pointer`}
-            >
-              {ACTIVE_BANKS.map((bank) => (
-                <option key={bank.id} value={bank.id}>
-                  {bank.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {banks.length > 0 ? (
+            <div className="relative">
+              <Landmark
+                className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <select
+                id="bank-account"
+                value={bankAccountId}
+                onChange={(e) => setBankAccountId(e.target.value)}
+                className={`${INPUT_CLASS} pl-9 cursor-pointer`}
+              >
+                {banks.map((bank) => (
+                  <option key={bank.id} value={bank.id}>
+                    {bank.bankName} · {bank.accountNumber} ({bank.accountHolder})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-xs text-amber-800 flex items-center justify-between gap-2">
+              <span>Belum ada rekening bank aktif.</span>
+              <Link href="/settings/bank" className="font-bold underline shrink-0">
+                Tambah Rekening
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
@@ -521,9 +827,9 @@ export function InvoiceForm() {
         </section>
       )}
 
-      {/* 3. Rincian Item Tagihan Dinamis */}
+      {/* 3. Rincian Item Tagihan Dinamis + Katalog FR-06 */}
       <section className="rounded-2xl bg-white border border-slate-200/70 p-4 shadow-[0_4px_20px_rgba(0,101,141,0.05)] space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#111C2D]">
             Rincian Item ({items.length})
           </h2>
@@ -537,6 +843,30 @@ export function InvoiceForm() {
           </button>
         </div>
 
+        {catalogItems.length > 0 && (
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200/70 px-3 py-2">
+            <BookOpen className="w-3.5 h-3.5 text-[#00658D] shrink-0" />
+            <select
+              defaultValue=""
+              onChange={(e) => {
+                if (e.target.value) {
+                  handlePickCatalogItem(e.target.value);
+                  e.target.value = "";
+                }
+              }}
+              aria-label="Pilih dari katalog tersimpan"
+              className="flex-1 bg-transparent text-xs font-semibold text-slate-700 outline-none cursor-pointer"
+            >
+              <option value="">+ Sisipkan dari Katalog Tersimpan ({catalogItems.length})</option>
+              {catalogItems.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} — {formatRupiah(c.unitPrice)}/{c.unit}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="space-y-3">
           {items.map((item, idx) => {
             const lineTotal = calcItemAmount(item);
@@ -549,10 +879,18 @@ export function InvoiceForm() {
                   <span className="text-[11px] font-bold text-slate-500">
                     Item #{idx + 1}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-[#00658D] tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#00658D] tabular-nums mr-1">
                       {formatRupiah(lineTotal)}
                     </span>
+                    <button
+                      type="button"
+                      title="Simpan item ke katalog"
+                      onClick={() => handleSaveToCatalog(item)}
+                      className="w-7 h-7 rounded-lg bg-sky-50 text-[#00658D] hover:bg-sky-100 flex items-center justify-center cursor-pointer"
+                    >
+                      <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
                     {items.length > 1 && (
                       <button
                         type="button"
@@ -624,25 +962,36 @@ export function InvoiceForm() {
                     </select>
                   </div>
 
-                  <div>
-                    <span className="text-[10px] font-semibold text-slate-500 block mb-1">
-                      Diskon (%)
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={item.discountPercent}
-                      onChange={(e) =>
-                        handleItemChange(
-                          item.id,
-                          "discountPercent",
-                          e.target.value,
-                        )
-                      }
-                      className={`${INPUT_CLASS} text-xs tabular-nums`}
-                    />
-                  </div>
+                  {invoiceMode === "product" ? (
+                    <div>
+                      <span className="text-[10px] font-semibold text-slate-500 block mb-1">
+                        Diskon (%)
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={item.discountPercent}
+                        onChange={(e) =>
+                          handleItemChange(
+                            item.id,
+                            "discountPercent",
+                            e.target.value,
+                          )
+                        }
+                        className={`${INPUT_CLASS} text-xs tabular-nums`}
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <span className="text-[10px] font-semibold text-slate-500 block mb-1">
+                        Subtotal
+                      </span>
+                      <div className="min-h-[44px] px-2.5 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-end text-xs font-bold text-[#111C2D] tabular-nums truncate">
+                        {formatRupiah(lineTotal)}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -779,8 +1128,9 @@ export function InvoiceForm() {
         <div className="flex items-center gap-2 pt-1">
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={() => handleSubmit("DRAFT")}
-            className="min-h-[46px] px-4 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            className="min-h-[46px] px-4 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Save className="w-4 h-4" aria-hidden="true" />
             <span>Simpan Draf</span>
@@ -788,11 +1138,12 @@ export function InvoiceForm() {
 
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={() => handleSubmit("SENT")}
-            className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white text-xs sm:text-sm font-bold shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white text-xs sm:text-sm font-bold shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Send className="w-4 h-4" aria-hidden="true" />
-            <span>Terbitkan Invoice</span>
+            <span>{isSubmitting ? "Menyimpan..." : "Terbitkan Invoice"}</span>
           </button>
         </div>
       </section>
@@ -819,7 +1170,7 @@ export function InvoiceForm() {
                 {submittedResult
                   ? submittedResult.status === "DRAFT"
                     ? "Draf Invoice Disimpan"
-                    : "Invoice Siap Dikirim"
+                    : "Invoice Berhasil Diterbitkan"
                   : "Pratinjau Ringkas Invoice"}
               </h3>
               <button
@@ -836,7 +1187,7 @@ export function InvoiceForm() {
             </div>
 
             {submittedResult ? (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3">
                   <CheckCircle2
                     className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
@@ -855,22 +1206,59 @@ export function InvoiceForm() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <a
-                    href={`https://wa.me/${submittedResult.client.phone}?text=${encodeURIComponent(
-                      `Halo ${submittedResult.client.pic}, berikut tagihan ${submittedResult.invoiceNumber} dari PT Solusi Digital Kreatif senilai ${formatRupiah(submittedResult.totalAmount)} (Jatuh tempo: ${submittedResult.dueDate}). Terima kasih.`,
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="min-h-[44px] flex-1 rounded-xl bg-[#25d366] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-2"
+                  <button
+                    type="button"
+                    onClick={handleCopyPublicLink}
+                    className="min-h-[42px] flex-1 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                    <span>Kirim via WhatsApp</span>
-                  </a>
+                    {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                    <span>{copiedLink ? "Tautan Disalin" : "Salin Tautan Klien"}</span>
+                  </button>
+
+                  {submittedResult.client.email && (
+                    <button
+                      type="button"
+                      disabled={isSendingEmail}
+                      onClick={handleSendEmailAfterCreate}
+                      className="min-h-[42px] flex-1 rounded-xl bg-[#00658D] hover:bg-[#0a2540] text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                    >
+                      <Mail className="w-4 h-4" />
+                      <span>{isSendingEmail ? "Mengirim..." : "Kirim Email + PDF"}</span>
+                    </button>
+                  )}
+                </div>
+
+                {emailFeedback && (
+                  <p
+                    className={`text-xs rounded-xl px-3 py-2 border ${
+                      emailFeedback.type === "success"
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                        : "bg-rose-50 border-rose-200 text-rose-700"
+                    }`}
+                  >
+                    {emailFeedback.text}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2">
+                  {normalizeWaPhone(submittedResult.client.phone) && (
+                    <a
+                      href={`https://wa.me/${normalizeWaPhone(submittedResult.client.phone)}?text=${encodeURIComponent(
+                        `Halo ${submittedResult.client.pic}, berikut tagihan ${submittedResult.invoiceNumber} dari ${tenantName} senilai ${formatRupiah(submittedResult.totalAmount)} (Jatuh tempo: ${submittedResult.dueDate}). Lihat detail & unggah bukti bayar di: ${submittedResult.publicUrl}`,
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] flex-1 rounded-xl bg-[#25d366] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                      <span>Kirim WhatsApp</span>
+                    </a>
+                  )}
                   <Link
-                    href="/"
+                    href={`/invoices/${submittedResult.id}`}
                     className="min-h-[44px] px-4 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold flex items-center justify-center"
                   >
-                    Ke Beranda
+                    Detail Invoice
                   </Link>
                 </div>
               </div>
@@ -921,9 +1309,11 @@ export function InvoiceForm() {
                   </span>
                 </div>
 
-                <p className="text-[11px] text-slate-500">
-                  Transfer ke: <strong>{selectedBank.label}</strong>
-                </p>
+                {selectedBank && (
+                  <p className="text-[11px] text-slate-500">
+                    Transfer ke: <strong>{selectedBank}</strong>
+                  </p>
+                )}
               </div>
             )}
           </div>

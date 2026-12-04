@@ -2,16 +2,18 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 import { sendInvoiceEmail } from "@/server/services/email";
+import { generateAndStoreInvoicePdf } from "@/server/services/pdf";
+import { logAuditEvent } from "@/server/services/invoice-helpers";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
-// POST /api/invoices/[id]/send-email - Kirim Tagihan via Email Resmi (SRS Siklus 2 FR-16)
+// POST /api/invoices/[id]/send-email - Kirim Tagihan + PDF via Email Resmi (SRS FR-14 & FR-17)
 export async function POST(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await getSession();
-    if (!session) {
+    if (!session?.tenantId) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
@@ -28,50 +30,60 @@ export async function POST(
     });
 
     if (!invoice) {
-      return NextResponse.json(
-        { message: "Invoice tidak ditemukan" },
-        { status: 404 }
-      );
+      return NextResponse.json({ message: "Invoice tidak ditemukan" }, { status: 404 });
     }
 
     if (!invoice.client.email) {
       return NextResponse.json(
         { message: "Email pelanggan tidak ditemukan pada data invoice" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    // Gunakan network IP (192.168.1.9) atau host agar dapat dibuka baik dari laptop maupun dari HP (smartphone)
+    const requestOrigin = new URL(request.url).origin;
     const envUrl = process.env.NEXT_PUBLIC_APP_URL;
-    let baseOrigin = envUrl || "http://192.168.1.9:3000";
-    if (baseOrigin.includes("localhost")) {
-      baseOrigin = "http://192.168.1.9:3000";
-    }
-    const publicUrl = `${baseOrigin.replace(/\/+$/, "")}/i/${invoice.publicToken}`;
+    const baseOrigin = (envUrl && !envUrl.includes("localhost") ? envUrl : requestOrigin).replace(/\/+$/, "");
+    const publicUrl = `${baseOrigin}/i/${invoice.publicToken}`;
 
-    // Kirim email resmi
-    await sendInvoiceEmail({
+    let pdfAttachment: { filename: string; content: Buffer; contentType: string }[] | undefined;
+    try {
+      const pdfResult = await generateAndStoreInvoicePdf(invoice.id, "invoice");
+      if (pdfResult) {
+        const safeFile = invoice.invoiceNumber.replace(/[^a-zA-Z0-9_-]/g, "_");
+        pdfAttachment = [
+          {
+            filename: `${safeFile}.pdf`,
+            content: pdfResult.buffer,
+            contentType: "application/pdf",
+          },
+        ];
+      }
+    } catch (pdfError) {
+      console.warn("[EMAIL_PDF_ATTACHMENT]", pdfError);
+    }
+
+    const emailResult = await sendInvoiceEmail({
       to: invoice.client.email,
       clientName: invoice.client.companyName
         ? `${invoice.client.companyName} (${invoice.client.name})`
         : invoice.client.name,
       businessName: invoice.tenant.name,
       invoiceNumber: invoice.invoiceNumber,
-      totalAmount: formatRupiah(Number(invoice.totalAmount)),
-      dueDate: formatTanggal(invoice.dueDate.toISOString()),
+      totalAmount: formatRupiah(invoice.totalAmount),
+      dueDate: formatTanggal(invoice.dueDate),
       publicUrl,
       bankName: invoice.bankAccount?.bankName,
       accountNumber: invoice.bankAccount?.accountNumber,
       accountHolder: invoice.bankAccount?.accountHolder,
       items: invoice.items.map((it) => ({
         title: it.title,
-        qty: Number(it.quantity),
+        qty: it.quantity.toNumber(),
         unit: it.unit,
-        amount: formatRupiah(Number(it.amount)),
+        amount: formatRupiah(it.amount),
       })),
+      attachments: pdfAttachment,
     });
 
-    // Update status menjadi SENT jika sebelumnya masih DRAFT
     if (invoice.status === "DRAFT") {
       await prisma.invoice.update({
         where: { id: invoice.id },
@@ -79,17 +91,28 @@ export async function POST(
       });
     }
 
+    await logAuditEvent({
+      tenantId: session.tenantId,
+      invoiceId: invoice.id,
+      userId: session.userId,
+      action: "EMAIL_SENT",
+      description: `Email tagihan ${invoice.invoiceNumber}${pdfAttachment ? " + lampiran PDF" : ""} dikirim ke ${invoice.client.email}.`,
+    });
+
     return NextResponse.json({
       success: true,
-      message: `Tagihan resmi ${invoice.invoiceNumber} berhasil dikirim ke ${invoice.client.email}`,
+      simulated: emailResult.simulated,
+      message: emailResult.simulated
+        ? `Tagihan ${invoice.invoiceNumber} disimulasikan terkirim ke ${invoice.client.email} (mode dev tanpa kredensial SMTP).`
+        : `Tagihan resmi ${invoice.invoiceNumber} berhasil dikirim ke ${invoice.client.email}`,
       sentTo: invoice.client.email,
       publicUrl,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("[SEND_EMAIL_ROUTE]", error);
     return NextResponse.json(
-      { message: error.message || "Gagal mengirim email tagihan" },
-      { status: 500 }
+      { message: error instanceof Error ? error.message : "Gagal mengirim email tagihan" },
+      { status: 500 },
     );
   }
 }

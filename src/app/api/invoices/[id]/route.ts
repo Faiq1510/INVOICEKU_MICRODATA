@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
+import { markOverdueInvoices } from "@/server/services/invoice-helpers";
 
 // GET /api/invoices/[id]
 export async function GET(
   _request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await getSession();
     if (!session?.tenantId) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
+
+    await markOverdueInvoices(session.tenantId);
 
     const { id } = await params;
     const invoice = await prisma.invoice.findFirst({
@@ -23,6 +26,9 @@ export async function GET(
         payments: {
           orderBy: { createdAt: "desc" },
         },
+        auditLogs: {
+          orderBy: { createdAt: "asc" },
+        },
         tenant: true,
       },
     });
@@ -32,7 +38,10 @@ export async function GET(
     }
 
     return NextResponse.json(invoice);
-  } catch (error: any) {
-    return NextResponse.json({ message: error.message || "Gagal mengambil invoice" }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json(
+      { message: error instanceof Error ? error.message : "Gagal mengambil invoice" },
+      { status: 500 },
+    );
   }
 }

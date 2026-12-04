@@ -86,10 +86,10 @@ export async function POST(request: Request) {
       fields: formData,
       objectPath,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("[MINIO_UPLOAD_URL]", error);
     return NextResponse.json(
-      { message: error.message || "Gagal membuat URL unggah MinIO" },
+      { message: error instanceof Error ? error.message : "Gagal membuat URL unggah MinIO" },
       { status: 500 }
     );
   }
