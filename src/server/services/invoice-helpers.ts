@@ -12,6 +12,12 @@ export interface RawInvoiceItemInput {
   discount_percent?: number | string;
 }
 
+export function getStartOfToday(date = new Date()): Date {
+  const startOfToday = new Date(date);
+  startOfToday.setHours(0, 0, 0, 0);
+  return startOfToday;
+}
+
 /**
  * Hitung kalkulasi baris & total invoice dengan presisi Prisma.Decimal (NFR-02).
  */
@@ -154,14 +160,11 @@ export async function generateNextInvoiceNumber(tenantId: string): Promise<strin
  * Sinkronkan status OVERDUE untuk tagihan yang sudah lewat jatuh tempo (SRS FR-19).
  */
 export async function markOverdueInvoices(tenantId?: string): Promise<number> {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
   const candidates = await prisma.invoice.findMany({
     where: {
       ...(tenantId ? { tenantId } : {}),
       status: { in: ["SENT", "VIEWED", "PARTIAL"] },
-      dueDate: { lt: startOfToday },
+      dueDate: { lt: getStartOfToday() },
     },
     select: {
       id: true,

@@ -1,15 +1,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 
-function getJwtSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET;
+import { getJwtSecret } from "@/lib/jwt-secret";
 
-  if (!secret) {
-    throw new Error("JWT_SECRET belum dikonfigurasi");
-  }
-
-  return new TextEncoder().encode(secret);
-}
 export interface SessionPayload {
   userId: string;
   tenantId: string;
@@ -23,13 +16,13 @@ export async function createSession(payload: SessionPayload): Promise<string> {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(getJwtSecret());
+    .sign(getJwtSecret(process.env.JWT_SECRET));
 }
 
 export async function verifySession(
   token: string,
 ): Promise<SessionPayload | null> {
-  const secret = getJwtSecret();
+  const secret = getJwtSecret(process.env.JWT_SECRET);
 
   try {
     const { payload } = await jwtVerify(token, secret);

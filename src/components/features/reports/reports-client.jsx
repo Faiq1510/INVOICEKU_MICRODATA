@@ -127,6 +127,7 @@ export function ReportsClient() {
   const [activeMonthId, setActiveMonthId] = useState("");
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -285,6 +286,35 @@ export function ReportsClient() {
     link.click();
     URL.revokeObjectURL(url);
     showToast("Laporan keuangan (.csv) berhasil diunduh.");
+  }
+
+  async function handleExportPdf() {
+    if (!report || isExportingPdf) return;
+
+    setIsExportingPdf(true);
+    try {
+      const [{ pdf }, { ReportsPdfDocument }] = await Promise.all([
+        import("@react-pdf/renderer"),
+        import("./reports-pdf-document"),
+      ]);
+      const blob = await pdf(
+        <ReportsPdfDocument report={report} invoices={filteredInvoices} />,
+      ).toBlob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `laporan-keuangan-${report.range.start.slice(0, 10)}-${report.range.end.slice(0, 10)}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Laporan keuangan (.pdf) berhasil diunduh.");
+    } catch (error) {
+      console.error("[REPORT_PDF_EXPORT]", error);
+      showToast("Gagal membuat PDF laporan. Silakan coba lagi.");
+    } finally {
+      setIsExportingPdf(false);
+    }
   }
 
   return (
@@ -910,14 +940,13 @@ export function ReportsClient() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              showToast("Menyiapkan ringkasan dokumen PDF...");
-              if (typeof window !== "undefined") window.print();
-            }}
-            className="min-h-[44px] flex-1 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] hover:opacity-95 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 px-3 py-2 transition-all cursor-pointer"
+            onClick={handleExportPdf}
+            disabled={!report || isExportingPdf}
+            aria-busy={isExportingPdf}
+            className="min-h-[44px] flex-1 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] hover:opacity-95 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 px-3 py-2 transition-all cursor-pointer disabled:cursor-wait disabled:opacity-60"
           >
             <FileText className="w-4 h-4" aria-hidden="true" />
-            <span>Unduh PDF</span>
+            <span>{isExportingPdf ? "Membuat PDF..." : "Unduh PDF"}</span>
           </button>
         </div>
       </section>

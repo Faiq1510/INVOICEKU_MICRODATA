@@ -112,7 +112,7 @@ Menggunakan PostgreSQL dengan presisi finansial mutlak `@db.Decimal(15, 2)` (`NU
 
 ### B. Belum Dikerjakan / Perlu Dilengkapi (Gap SRS v2.0)
 1. **Generator PDF Invoice & Kuitansi (`FR-13`, `FR-14`, `FR-27`)**: Paket `@react-pdf/renderer` belum terpasang di `package.json` dan layanan pembuatan file PDF ke MinIO belum diimplementasikan (baru tersedia kolom `pdfMinioPath`).
-2. **Scheduler Harian `OVERDUE` (`FR-19`)**: Belum ada cron job / scheduler otomatis untuk mengubah status tagihan lewat jatuh tempo menjadi `OVERDUE`.
+2. **Pembaruan Status `OVERDUE` (`FR-19`)**: Invoice berstatus `SENT`, `VIEWED`, atau `PARTIAL` yang masih memiliki sisa tagihan menjadi `OVERDUE` mulai hari setelah tanggal jatuh tempo (bukan pada tanggal jatuh tempo). Sinkronisasi berjalan saat endpoint invoice, statistik, atau laporan dipanggil; endpoint `POST /api/cron/overdue` juga tersedia. Pemanggilan cron eksternal harian di deployment masih perlu dikonfigurasi/diverifikasi.
 3. **Laporan Aging Piutang & Ekspor (`FR-32`, `FR-33`)**: Belum ada endpoint laporan aging (0–30, 31–60, >60 hari), filter rentang tanggal, maupun ekspor Excel/CSV/PDF.
 4. **Katalog Item (`FR-06`) & Tabel Audit Log (`FR-20`, `NFR-07`)**: Belum tersedia tabel katalog produk/jasa dan tabel `AuditLog` di `prisma/schema.prisma`.
 5. **Pengaturan Profil Usaha (`FR-02`), Bayar Manual (`FR-30`), & Peran Super Admin (`Bab 2.4`)**: Belum ada endpoint update profil usaha/logo/format nomor invoice, pencatatan bayar manual langsung dari dasbor, dan manajemen tenant untuk Super Admin.

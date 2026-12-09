@@ -1,0 +1,22 @@
+name: Daily overdue invoices
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # 02:00 UTC = 09:00 WIB
+  workflow_dispatch:
+
+jobs:
+  mark-overdue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger overdue scheduler
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$APP_URL"
+          test -n "$1bf559fc2d2777198ee6583cd1e555e316d89fff3dfde3eb0754c8ab4b52d450"
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "x-cron-secret: $1bf559fc2d2777198ee6583cd1e555e316d89fff3dfde3eb0754c8ab4b52d450" \
+            "${APP_URL%/}/api/cron/overdue"

@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
-import { markOverdueInvoices } from "@/server/services/invoice-helpers";
+import {
+  getStartOfToday,
+  markOverdueInvoices,
+} from "@/server/services/invoice-helpers";
 
 // GET /api/stats - Ringkasan Finansial Realtime (SRS FR-31 & FR-32)
 export async function GET() {
@@ -46,11 +49,11 @@ export async function GET() {
       zero,
     );
 
-    const now = new Date();
+    const startOfToday = getStartOfToday();
     const overdueCount = invoices.filter(
       (i) =>
         i.status === "OVERDUE" ||
-        (i.dueDate < now &&
+        (i.dueDate < startOfToday &&
           !["PAID", "VOID", "DRAFT"].includes(i.status) &&
           i.totalAmount.greaterThan(i.paidAmount)),
     ).length;

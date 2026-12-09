@@ -187,31 +187,31 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 
 Berikut ringkasan status implementasi terhadap kebutuhan utama:
 
-| ID Kebutuhan SRS | Cakupan | Status |
-| :--- | :--- | :--- |
-| **FR-01–FR-04** | Auth, profil tenant, rekening, dan isolasi tenant | **Tersedia** |
-| **FR-05–FR-07** | Pelanggan, katalog, dan pelanggan ad-hoc | **Tersedia** |
-| **FR-08–FR-17** | Pembuatan, pengiriman, dan lifecycle invoice | **Tersedia** |
-| **FR-18–FR-20** | Status `VIEWED`/`OVERDUE` dan audit trail | **Tersedia; jadwal cron harian belum dikonfigurasi** |
-| **FR-21–FR-29** | Portal publik, unggah bukti, rekonsiliasi, dan kuitansi | **Tersedia** |
-| **FR-30** | Pencatatan pembayaran manual | **Tersedia** |
-| **FR-31–FR-33** | Statistik, aging, filter, dan ekspor laporan | **API, filter, dan CSV tersedia; tombol PDF membuka dialog cetak browser** |
-| **Bab 2.4** | Monitoring dan aktivasi/penangguhan tenant | **Tersedia; pengaturan kuota/paket belum tersedia** |
+| ID Kebutuhan SRS | Cakupan                                                 | Status                                                                     |
+| :--------------- | :------------------------------------------------------ | :------------------------------------------------------------------------- |
+| **FR-01–FR-04**  | Auth, profil tenant, rekening, dan isolasi tenant       | **Tersedia**                                                               |
+| **FR-05–FR-07**  | Pelanggan, katalog, dan pelanggan ad-hoc                | **Tersedia**                                                               |
+| **FR-08–FR-17**  | Pembuatan, pengiriman, dan lifecycle invoice            | **Tersedia**                                                               |
+| **FR-18–FR-20**  | Status `VIEWED`/`OVERDUE` dan audit trail               | **Endpoint diuji manual di lokal; jadwal cron staging belum dikonfigurasi** |
+| **FR-21–FR-29**  | Portal publik, unggah bukti, rekonsiliasi, dan kuitansi | **Tersedia**                                                               |
+| **FR-30**        | Pencatatan pembayaran manual                            | **Tersedia**                                                               |
+| **FR-31–FR-33**  | Statistik, aging, filter, dan ekspor laporan            | **API, filter, dan CSV tersedia; tombol PDF membuka dialog cetak browser** |
+| **Bab 2.4**      | Sesi Super Admin, monitoring, dan aktivasi tenant        | **Sebagian; akses sesi belum sesuai SRS dan kuota/paket belum tersedia**   |
 
 ---
 
 ## 5. Panduan Tim & Progres Pengembangan
 
-Status implementasi berdasarkan pemeriksaan kode per **8 Desember 2026**:
+Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **9 Desember 2026**:
 
-| Tahap | Cakupan | Status |
-| :--- | :--- | :--- |
-| **1** | Isolasi tenant pada API privat | **Selesai** |
-| **2** | AppShell, halaman auth/portal, dan konfigurasi PWA | **Selesai; skor Lighthouse dan instalasi di perangkat belum diverifikasi** |
-| **3** | Validasi dan penyimpanan bukti pembayaran di MinIO | **Selesai; bukan pemindaian malware** |
-| **4** | Integrasi Auth, pelanggan, dan rekening | **Selesai** |
-| **5** | Integrasi dashboard, invoice, laporan, portal publik, dan halaman owner | **Selesai; aksi PDF laporan masih melalui dialog cetak browser** |
-| **6** | Fitur SRS lanjutan | **Sebagian besar selesai; lihat pekerjaan tersisa** |
+| Tahap | Cakupan                                                                 | Status                                                                     |
+| :---- | :---------------------------------------------------------------------- | :------------------------------------------------------------------------- |
+| **1** | Isolasi tenant pada API privat                                          | **Selesai**                                                                |
+| **2** | AppShell, halaman auth/portal, dan konfigurasi PWA                      | **Selesai; skor Lighthouse dan instalasi di perangkat belum diverifikasi** |
+| **3** | Validasi dan penyimpanan bukti pembayaran di MinIO                      | **Selesai; bukan pemindaian malware**                                      |
+| **4** | Integrasi Auth, pelanggan, dan rekening                                 | **Selesai**                                                                |
+| **5** | Integrasi dashboard, invoice, laporan, portal publik, dan halaman owner | **Selesai; aksi PDF laporan masih melalui dialog cetak browser**           |
+| **6** | Fitur SRS lanjutan                                                      | **Sebagian besar selesai; lihat pekerjaan tersisa**                        |
 
 > Status "Selesai" pada tabel berarti implementasi ditemukan di source; bukan sign-off seluruh alur runtime atau konfigurasi produksi.
 
@@ -223,15 +223,32 @@ Status implementasi berdasarkan pemeriksaan kode per **8 Desember 2026**:
 - **Fitur SRS Tahap 6:** `Prisma.Decimal`, penomoran invoice di server, PDF invoice/kuitansi, endpoint overdue, `AuditLog`, katalog, pembayaran manual, dan monitoring tenant tersedia.
 - **PWA:** AppShell hanya diterapkan pada grup route owner. Manifest memakai `start_url: "/"`; root layout memuat metadata manifest dan mendaftarkan Service Worker.
 - **Laporan:** Data dan filter terhubung ke API. Ekspor CSV mengunduh berkas; aksi PDF saat ini memanggil `window.print()`.
-- **Super Admin:** Dapat melihat tenant serta mengaktifkan atau menangguhkan akun tanpa membuka data keuangan tenant.
+- **Super Admin:** Monitoring dan aktivasi/penangguhan tenant tersedia, tetapi sesi masih dapat membuka halaman owner `/clients` dan melihat piutang; akses ini belum sesuai SRS Bab 2.4.
 
-### Pekerjaan yang belum selesai atau belum diverifikasi
+### Progres Development (lokal)
 
-1. **Jadwalkan cron harian `OVERDUE` (FR-19):** endpoint `POST /api/cron/overdue` tersedia, tetapi konfigurasi scheduler eksternal/deployment yang memanggilnya belum ditemukan. Atur pemanggilan harian dan `CRON_SECRET` pada lingkungan deployment.
-2. **Lengkapi fitur Super Admin (Bab 2.4):** pengaturan kuota atau paket langganan tenant belum tersedia; implementasi sekarang baru monitoring dan aktivasi/penangguhan.
-3. **Verifikasi konfigurasi produksi:** pastikan `JWT_SECRET` berisi nilai acak yang kuat, serta SMTP, endpoint MinIO, dan CORS dapat digunakan dari browser. Kode menolak `JWT_SECRET` kosong, tetapi tidak memeriksa kekuatan nilainya.
-4. **Verifikasi PWA:** uji instalasi Service Worker di perangkat dan ukur target Lighthouse PWA (>90) serta responsivitas sesuai NFR-05.
-5. **Ekspor laporan PDF:** tombol saat ini membuka dialog cetak browser, bukan menghasilkan berkas PDF laporan secara langsung. Ekspor CSV sudah tersedia dan memenuhi opsi ekspor FR-33.
+**Sudah dilakukan**
+
+- [x] Uji manual `POST /api/cron/overdue` berhasil merespons HTTP 200 di lingkungan lokal. Ini menguji endpoint, bukan jadwal otomatis.
+- [x] Audit source konfigurasi JWT, SMTP, dan MinIO/CORS. `JWT_SECRET` kini divalidasi minimal 32 byte; kode tidak dapat memastikan tingkat keacakannya. Temuan lain: SMTP dapat memakai mode simulasi; MinIO memiliki default development; konfigurasi CORS MinIO belum tersedia di repo. Nilai rahasia `.env` tidak diperiksa atau dicatat.
+- [x] Temukan gap sesi Super Admin: pada uji lokal, sesi tersebut masih dapat membuka `/clients` dan melihat piutang, tidak sesuai SRS Bab 2.4.
+
+**Masih perlu dikerjakan sebelum staging**
+
+- [ ] Pisahkan sesi/rute Super Admin dan batasi aksesnya dari halaman serta API tenant, termasuk data keuangan.
+- [x] Validasi `JWT_SECRET` yang kosong/kurang dari 32 byte ditolak; isi dengan nilai acak hasil generator sebelum staging.
+- [ ] Tegaskan konfigurasi production: SMTP wajib tersedia (bukan simulasi) dan kredensial MinIO tidak memakai default development.
+- [ ] Lengkapi fitur Super Admin untuk pengaturan kuota atau paket langganan tenant.
+- [ ] Implementasikan ekspor laporan PDF; saat ini tombol PDF hanya membuka dialog cetak browser.
+
+### Checklist Staging (setelah aplikasi di-deploy)
+
+- [ ] Pasang environment variables di secret/config store host, bukan di repository: `JWT_SECRET` acak kuat, `NEXT_PUBLIC_APP_URL`, SMTP, MinIO, dan `CRON_SECRET` baru. Jangan gunakan kredensial development.
+- [ ] Verifikasi email sungguhan terkirim ke penerima dan tautan invoice mengarah ke domain staging.
+- [ ] Pastikan endpoint MinIO dapat dijangkau browser melalui HTTPS; atur CORS bucket hanya untuk origin staging yang benar, lalu uji upload bukti dan akses presigned URL.
+- [ ] Konfigurasikan scheduler harian untuk `POST /api/cron/overdue` dengan header `x-cron-secret`; jalankan uji manual dan periksa log serta `updatedCount`.
+- [ ] Verifikasi sesi Super Admin tidak dapat membuka data pelanggan, invoice, atau keuangan tenant.
+- [ ] Uji instalasi PWA, responsivitas, dan target Lighthouse PWA (>90) sesuai NFR-05.
 
 > **Catatan keamanan upload:** validasi tipe/signature dan batas ukuran bukan pemindaian malware. Deployment juga bergantung pada endpoint MinIO dan aturan CORS yang dapat diakses browser.
 

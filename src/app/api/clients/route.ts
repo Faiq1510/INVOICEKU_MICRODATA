@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
+import { getStartOfToday } from "@/server/services/invoice-helpers";
 
 // GET /api/clients
 export async function GET() {
@@ -26,7 +27,7 @@ export async function GET() {
       orderBy: { createdAt: "desc" },
     });
 
-    const now = new Date();
+    const startOfToday = getStartOfToday();
     return NextResponse.json(
       clients.map(({ invoices, ...client }) => {
         const billableInvoices = invoices.filter(
@@ -42,7 +43,7 @@ export async function GET() {
         }, new Prisma.Decimal(0));
         const overdue = billableInvoices.some(
           (invoice) =>
-            invoice.dueDate < now &&
+            invoice.dueDate < startOfToday &&
             !["PAID", "VOID"].includes(invoice.status) &&
             invoice.totalAmount.greaterThan(invoice.paidAmount),
         );

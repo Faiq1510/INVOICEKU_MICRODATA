@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
-import { markOverdueInvoices } from "@/server/services/invoice-helpers";
+import {
+  getStartOfToday,
+  markOverdueInvoices,
+} from "@/server/services/invoice-helpers";
 
 type PeriodKey = "month" | "2months" | "q1" | "all";
 
@@ -92,6 +95,7 @@ export async function GET(request: Request) {
     ]);
 
     const now = new Date();
+    const startOfToday = getStartOfToday(now);
     const zero = new Prisma.Decimal(0);
 
     // Filter paid invoices & payments inside selected range for revenue metrics
@@ -122,7 +126,7 @@ export async function GET(request: Request) {
     );
 
     const overdueInvoices = openInvoices.filter(
-      (inv) => inv.status === "OVERDUE" || inv.dueDate < now,
+      (inv) => inv.status === "OVERDUE" || inv.dueDate < startOfToday,
     );
     const overdueAmountDec = overdueInvoices.reduce(
       (acc, inv) => acc.plus(inv.totalAmount.minus(inv.paidAmount)),
