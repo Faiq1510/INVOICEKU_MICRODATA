@@ -417,7 +417,7 @@ export function BankAccountsClient() {
       {/* Bottom Sheet Modal: Tambah / Edit / Pratinjau QRIS */}
       {modalMode && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end justify-center"
+          className="fixed inset-0 z-[60] bg-black/40 backdrop-blur-xs flex items-end justify-center pb-[calc(68px+env(safe-area-inset-bottom))]"
           role="dialog"
           aria-modal="true"
           onClick={() => setModalMode(null)}

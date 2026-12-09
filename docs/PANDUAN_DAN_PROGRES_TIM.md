@@ -1,7 +1,7 @@
 # 📘 Panduan Pengembangan & Progres Kode Tim — InvoiceKu
 
 > **Proyek:** InvoiceKu (Multi-Tenant B2B Invoicing SaaS)  
-> **Status:** Tahap 1–6 selesai. Seluruh frontend dan backend telah terintegrasi dengan PostgreSQL, MinIO S3, PDF Generator (`@react-pdf/renderer`), Email SMTP, dan konfigurasi PWA.  
+> **Status per 8 Desember 2026:** Implementasi Tahap 1–5 tersedia dan build/lint lulus; verifikasi end-to-end penuh belum diulang. Mayoritas Tahap 6 sudah tersedia. Sisa utama: penjadwalan cron produksi, kuota Super Admin, dan verifikasi konfigurasi deployment.
 > **Target Pengguna:** Pemilik Bisnis, Freelancer, Agensi, & Tim Pengelola Keuangan UMKM
 
 ---
@@ -19,7 +19,7 @@ Proyek **InvoiceKu** dirancang sebagai platform pembuatan dan pengelolaan invoic
 3. **Typography Bersih (Google Poppins)**  
    Hierarki tipografi menggunakan font modern **Poppins** dengan bobot konsisten dari Light (300) hingga ExtraBold (800).
 4. **Direct WhatsApp Action (`wa.me`)**  
-   Tombol aksi tagih instan yang langsung membuka WhatsApp dengan draft template pesan resmi mencakup nomor invoice, nama klien, tautan portal publik, dan jumlah tagihan.
+   Tombol aksi tagih instan yang langsung membuka WhatsApp dengan draft template pesan resmi mencakup nomor invoice, nama klien, dan jumlah tagihan.
 
 ---
 
@@ -30,39 +30,27 @@ Proyek mengikuti standar modular Next.js (App Router) yang memisahkan tanggung j
 ```
 invoiceku/
 ├── docs/
-│   ├── PANDUAN_DAN_PROGRES_TIM.md
-│   ├── PRD_SRS_INVOICEKU.md
-│   └── dinoprogres.md
+│   └── PANDUAN_DAN_PROGRES_TIM.md
 ├── prisma/
-│   ├── schema.prisma
-│   └── seed.js
-├── public/
-│   ├── icon.svg
-│   ├── manifest.json
-│   └── sw.js                           # Service Worker PWA
+│   └── schema.prisma
 ├── src/
 │   ├── app/                            # Rute halaman dan API Next.js
 │   │   ├── (auth)/                     # Halaman login dan registrasi
-│   │   ├── (owner)/                    # Area pemilik usaha + AppShell
-│   │   │   ├── admin/                  # Panel monitoring tenant (Super Admin)
-│   │   │   ├── clients/                # Master data pelanggan
-│   │   │   ├── invoices/               # Daftar, buat, detail, verifikasi, & kuitansi
-│   │   │   ├── reports/                # Laporan keuangan & aging piutang
-│   │   │   └── settings/               # Profil usaha, katalog, & rekening bank
-│   │   ├── (public)/i/[token]/         # Portal invoice publik klien (tanpa login)
+│   │   ├── (owner)/                    # Area pemilik usaha + layout aplikasi
+│   │   ├── (public)/                   # Portal invoice publik
 │   │   ├── api/                        # Route Handlers HTTP
 │   │   ├── globals.css
-│   │   └── layout.jsx                  # Root HTML, metadata PWA, & font Poppins
+│   │   └── layout.jsx                  # Root HTML, metadata, dan font
 │   ├── components/
-│   │   ├── features/                   # UI per fitur: auth, clients, invoices, reports, dll.
-│   │   ├── layouts/                    # AppShell, BottomNav, & PwaRegister
+│   │   ├── features/                   # UI per fitur: auth, clients, invoices, dll.
+│   │   ├── layouts/                    # Shell dan navigasi bersama
 │   │   └── ui/                         # Komponen visual generik
-│   ├── lib/                            # Utilitas lintas fitur (api.ts, auth.ts, format.ts)
-│   ├── proxy.ts                        # Middleware proteksi sesi JWT & rute publik
-│   └── server/                         # Backend: actions, database, services
+│   ├── lib/                            # Utilitas lintas fitur
+│   ├── middleware.ts
+│   └── server/                         # Backend: actions, database, integrations
 │       ├── actions/
-│       ├── db/prisma.ts
-│       └── services/                   # email.ts, invoice-helpers.ts, minio.ts, pdf.tsx
+│       ├── db/
+│       └── services/
 ```
 
 ---
@@ -88,8 +76,8 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 - **Fungsi Utama:** Root layout Next.js yang membungkus seluruh halaman aplikasi.
 - **Peran Teknis:**
   - **Injeksi Font Poppins:** Menggunakan `next/font/google` dengan bobot `300, 400, 500, 600, 700, 800` dan variabel CSS `--font-poppins`.
-  - **Root Layout:** Membungkus halaman dengan elemen `<html>` dan `<body>`, memuat font Poppins, CSS global, deklarasi PWA (`manifest: "/manifest.json"` + `viewport.themeColor`), serta `<PwaRegister />` untuk mendaftarkan Service Worker (`/sw.js`).
-  - **Owner Layout:** `src/app/(owner)/layout.jsx` menerapkan `<AppShell>` pada halaman pemilik usaha saja, terisolasi dari `/login`, `/register`, dan portal publik `/i/[token]`.
+  - **Root Layout:** Membungkus halaman dengan elemen `<html>` dan `<body>`, serta memuat font dan CSS global.
+  - **Owner Layout:** `src/app/(owner)/layout.jsx` menerapkan `<AppShell>` pada halaman pemilik usaha saja.
 
 ---
 
@@ -102,9 +90,9 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
   - `max-w-[480px] min-h-screen bg-[#F8F9FF]`: Mengunci lebar aplikasi di 480px di tengah layar desktop dengan latar belakang lembut slate.
   - **Sticky Top Header:**
     - Logo / Brand tenant `InvoiceKu`.
-    - Ikon Notifikasi (`Bell`) yang mengambil data real-time `/api/stats` (`pendingVerificationCount + overdueCount`) dan mengarah ke antrean verifikasi/tagihan.
-    - Ikon Pengaturan (`Settings`) yang mengarah ke `/settings`.
-  - Mengintegrasikan `<BottomNav />` (dibungkus `<Suspense>`) di layer paling bawah.
+    - Ikon Notifikasi (Bell) dengan indikator titik merah untuk peringatan bukti bayar baru.
+    - Ikon Pengaturan (Settings) yang langsung mengarah ke `/settings`.
+  - Mengintegrasikan `<BottomNav />` di layer paling bawah.
 
 #### 4. `src/components/layouts/bottom-nav.jsx`
 
@@ -127,33 +115,57 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 
 - **Fungsi Utama:** Menampilkan metrik eksekutif keuangan bisnis dalam format kartu gelap (_Dark Navy Glass_).
 - **Parameter Props:**
-  - `revenue` (number): Total pendapatan riil lunas terverifikasi dari `/api/stats`.
+  - `revenue` (number): Total pendapatan riil lunas terverifikasi.
   - `receivables` (number): Total piutang berjalan yang belum lunas.
-  - `growth` (string): Label ringkasan tagihan aktif.
+  - `growth` (string): Persentase pertumbuhan dibanding bulan sebelumnya (contoh: `+18.4%`).
+- **Fitur & Logika Kode:**
+  - **Format Rupiah Standar:** Memanfaatkan `Intl.NumberFormat("id-ID")` untuk format mata uang lokal tanpa desimal.
+  - **Informasi Transparan:** Dilengkapi badge periode (contoh: _Februari 2026_) dan perbandingan langsung antara uang yang sudah masuk vs uang yang masih di luar.
 
 #### 6. `src/components/features/dashboard/section-carousel.jsx`
 
 - **Fungsi Utama:** Komponen wadah (_container_) horizontal carousel untuk mengelompokkan invoice berdasarkan statusnya.
+- **Parameter Props:**
+  - `title` (string): Judul kategori (misal: "Lewat Tempo", "Perlu Verifikasi").
+  - `count` (number): Jumlah tagihan di kategori tersebut.
+  - `dotColor` (string): Warna titik status (rose, amber, sky, emerald).
+  - `viewAllHref` (string): Link untuk membuka daftar lengkap.
+  - `children` (ReactNode): Daftar kartu `<InvoiceCard />`.
 - **Fitur & Logika Kode:**
-  - **Carousel Snap Scroll:** Menerapkan CSS `snap-x snap-mandatory` dan `overflow-x-auto` untuk swipe kartu di layar sentuh serta tombol navigasi `<` dan `>` via `useRef`.
+  - **Carousel Snap Scroll:** Menerapkan CSS `snap-x snap-mandatory` dan `overflow-x-auto` yang memungkinkan swipe kartu yang mulus dan pas (_magnetik_) di layar sentuh.
+  - **Navigasi Tombol Geser (`<` dan `>`):** Menggunakan `useRef` untuk mengontrol scroll programatik via tombol panah di desktop.
 
 #### 7. `src/components/features/dashboard/invoice-card.jsx`
 
-- **Fungsi Utama:** Kartu tagihan modular yang fleksibel untuk menampilkan 4 tahapan lifecycle invoice (`OVERDUE`, `PENDING_VERIFICATION`, `SENT`, `PAID`).
-- **Konfigurasi Aksi:**
-  - **OVERDUE / SENT:** Tombol **"Tagih WA" / "Ingatkan WA"** (menormalisasi nomor `wa.me` secara otomatis) & tombol **"Rincian"** (`/invoices/[id]`).
-  - **PENDING_VERIFICATION:** Tombol **"Cek Bukti"** mengarah ke `/invoices/[id]/verify`.
-  - **PAID:** Tombol **"Lihat Kuitansi"** mengarah ke `/invoices/[id]/receipt`.
+- **Fungsi Utama:** Kartu tagihan modular yang fleksibel untuk menampilkan 4 tahapan lifecycle invoice.
+- **Parameter Props:**
+  - `type`: `"OVERDUE"` | `"PENDING_VERIFICATION"` | `"SENT"` | `"PAID"`
+  - `inv`: Objek data invoice (nomor, kategori, nama klien, proyek, tanggal, nominal, nomor telepon).
+- **Konfigurasi Otomatis Berdasarkan `type`:**
+  - **OVERDUE (Lewat Tempo):**
+    - Aksen: Border merah rose (`border-l-rose-500`), teks terlambat merah tegas.
+    - Tombol Aksi: Tombol hijau **"Tagih WA"** (link otomatis ke `wa.me` dengan nomor telepon klien) & tombol **"Rincian"**.
+  - **PENDING_VERIFICATION (Perlu Verifikasi):**
+    - Aksen: Border kuning amber (`border-l-amber-500`), label bukti masuk.
+    - Tombol Aksi: Tombol kuning **"Cek Bukti"** (mengarahkan admin ke halaman validasi struk transfer).
+  - **SENT (Belum Bayar / Menunggu Jatuh Tempo):**
+    - Aksen: Border biru sky muda (`border-l-sky-500`).
+    - Tombol Aksi: Tombol pastel **"Ingatkan WA"** & tombol rincian.
+  - **PAID (Lunas Terverifikasi):**
+    - Aksen: Border hijau emerald (`border-l-emerald-500`), nominal berwarna hijau segar.
+    - Tombol Aksi: Tombol penuh selebar kartu **"Lihat Kuitansi"** untuk mencetak/melihat tanda terima resmi.
 
 ---
 
 ### D. Halaman Utama / Dashboard (`src/app/(owner)/page.jsx`)
 
-- **Fungsi Utama:** Berfungsi sebagai _Page Orchestrator_ yang mengambil data langsung dari API (`/api/auth/me`, `/api/stats`, dan `/api/invoices`) sesuai `tenantId` sesi login.
+- **Fungsi Utama:** Berfungsi sebagai _Page Orchestrator_ yang merakit seluruh komponen di atas menjadi satu kesatuan dashboard yang hidup.
 - **Peran Teknis:**
-  - Menampilkan identitas pemilik usaha & nama tenant aktif pada Greeting Bar (serta pintasan `/admin` jika peran `SUPER_ADMIN`).
-  - Mengirim metrik riil ke `<HeroBalance />`.
-  - Mengelompokkan invoice ke dalam 4 carousel lifecycle (_Lewat Tempo_, _Perlu Verifikasi_, _Belum Bayar_, dan _Lunas Terverifikasi_) dengan empty-state saat belum ada tagihan.
+  - Mengambil profil sesi, statistik, dan daftar invoice melalui API; data dashboard bukan lagi mock.
+  - Mengatur susunan tampilan:
+    1. **Greeting Bar:** Menampilkan identitas pengguna dan tenant dari sesi.
+    2. **Hero Financial Card:** Menampilkan pendapatan terverifikasi dan piutang dari statistik API.
+    3. **4 Carousel Lifecycle:** Mengelompokkan invoice riil menurut statusnya.
 
 ---
 
@@ -162,104 +174,78 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 #### 8. `src/server/db/prisma.ts`
 
 - **Fungsi Utama:** Menyediakan koneksi database PostgreSQL via Prisma ORM.
-- **Fitur:** Menerapkan **Global Singleton Pattern** (`globalThis.prisma`) agar pada proses _Hot Module Replacement (HMR)_ Next.js di mode development tidak terjadi kebocoran koneksi.
+- **Fitur:** Menerapkan **Global Singleton Pattern** (`globalThis.prisma`) agar pada proses _Hot Module Replacement (HMR)_ Next.js di mode development tidak terjadi kebocoran koneksi (_database connection exhaustion_).
 
 #### 9. `src/server/services/minio.ts`
 
 - **Fungsi Utama:** Klien integrasi Object Storage S3-compatible (MinIO).
-- **Fitur:** Menyiapkan bucket `invoiceku` secara otomatis (`ensureBucketExists`), menghasilkan presigned POST policy dengan batas 5 MB & validasi magic-byte (`JPG`, `PNG`, `PDF`), presigned GET URL untuk pratinjau admin, serta `uploadBufferToMinio` untuk menyimpan PDF invoice & kuitansi.
-
-#### 10. `src/server/services/invoice-helpers.ts`, `pdf.tsx`, & `email.ts`
-
-- **`invoice-helpers.ts`:** Kalkulasi finansial berbasis `Prisma.Decimal` (NFR-02), penomoran invoice otomatis per tenant per bulan (`generateNextInvoiceNumber`), sinkronisasi otomatis status `OVERDUE` (`markOverdueInvoices`), dan pencatatan `AuditLog`.
-- **`pdf.tsx`:** Generasi dokumen PDF resmi Invoice & Kuitansi menggunakan `@react-pdf/renderer` dan unggah otomatis ke MinIO (`pdfMinioPath`).
-- **`email.ts`:** Pengiriman email HTML via Nodemailer lengkap dengan lampiran berkas PDF resmi.
+- **Fitur:** Menyiapkan bucket `invoiceku-receipts` secara otomatis untuk penyimpanan bukti pembayaran dan logo perusahaan tenant secara terisolasi.
 
 ---
 
 ## 4. Pemetaan Kesesuaian SRS (Software Requirements Specification)
 
-| ID Kebutuhan SRS     | Deskripsi Kebutuhan                          | Komponen Implementasi                                                      | Status                                          |
-| :------------------- | :------------------------------------------- | :------------------------------------------------------------------------- | :---------------------------------------------- |
-| **FR-01 – FR-04**    | Auth multi-tenant, profil usaha, & rekening  | `/login`, `/register`, `/settings`, `/settings/bank`, `/api/auth/*`, `/api/settings` | Selesai & terhubung ke PostgreSQL      |
-| **FR-05 – FR-06**    | Master pelanggan & katalog item tersimpan    | `/clients`, `/api/clients/*`, `/api/catalog/*`, `InvoiceForm`              | Selesai & terhubung ke API/DB                   |
-| **FR-07 – FR-13**    | Buat invoice adaptif, pajak, nomor, & PDF    | `/invoices/new`, `/api/invoices/*`, `pdf.tsx`, MinIO                       | Selesai (termasuk klien ad-hoc & PDF MinIO)     |
-| **FR-14 – FR-17**    | Kirim email PDF, WhatsApp, salin tautan      | `/invoices/[id]`, `InvoiceForm`, `/api/invoices/[id]/send-email`           | Selesai & terhubung                             |
-| **FR-18 – FR-20**    | Tracking `VIEWED`, `OVERDUE`, & AuditLog     | `/api/public/invoices/[token]`, `/api/cron/overdue`, `/invoices/[id]`      | Selesai (auto-overdue + linimasa audit)         |
-| **FR-21 – FR-29**    | Portal publik, upload MinIO, & rekonsiliasi  | `/i/[token]`, `/invoices/[id]/verify`, `/invoices/[id]/receipt`, MinIO     | Selesai (JPG/PNG/PDF <= 5 MB + kuitansi PDF)    |
-| **FR-30**            | Pencatatan pembayaran manual dari dasbor     | `/invoices/[id]`, `/api/invoices/[id]/payments`                            | Selesai                                         |
-| **FR-31 – FR-33**    | Statistik dasbor, aging 4 kategori, & ekspor | `/`, `/reports`, `/api/stats`, `/api/reports`                              | Selesai (filter periode + ekspor CSV & PDF)     |
-| **Bab 2.4**          | Monitoring tenant oleh Super Admin           | `/admin`, `/api/admin/tenants`                                             | Selesai (tanpa membuka data keuangan tenant)    |
+Berikut ringkasan status implementasi terhadap kebutuhan utama:
+
+| ID Kebutuhan SRS | Cakupan | Status |
+| :--- | :--- | :--- |
+| **FR-01–FR-04** | Auth, profil tenant, rekening, dan isolasi tenant | **Tersedia** |
+| **FR-05–FR-07** | Pelanggan, katalog, dan pelanggan ad-hoc | **Tersedia** |
+| **FR-08–FR-17** | Pembuatan, pengiriman, dan lifecycle invoice | **Tersedia** |
+| **FR-18–FR-20** | Status `VIEWED`/`OVERDUE` dan audit trail | **Tersedia; jadwal cron harian belum dikonfigurasi** |
+| **FR-21–FR-29** | Portal publik, unggah bukti, rekonsiliasi, dan kuitansi | **Tersedia** |
+| **FR-30** | Pencatatan pembayaran manual | **Tersedia** |
+| **FR-31–FR-33** | Statistik, aging, filter, dan ekspor laporan | **API, filter, dan CSV tersedia; tombol PDF membuka dialog cetak browser** |
+| **Bab 2.4** | Monitoring dan aktivasi/penangguhan tenant | **Tersedia; pengaturan kuota/paket belum tersedia** |
 
 ---
 
-## 5. Panduan Tim & Status Pengembangan (Selesai)
+## 5. Panduan Tim & Progres Pengembangan
 
-Status implementasi per **4 Desember 2026**:
+Status implementasi berdasarkan pemeriksaan kode per **8 Desember 2026**:
 
-| Tahap | Cakupan                                                                       | Status      |
-| :---- | :---------------------------------------------------------------------------- | :---------- |
-| **1** | Isolasi tenant pada API privat dengan `session.tenantId`                      | **Selesai** |
-| **2** | Pengecualian `AppShell` untuk auth/portal publik dan konfigurasi PWA          | **Selesai** |
-| **3** | Keamanan upload bukti pembayaran ke MinIO                                     | **Selesai** |
-| **4** | Integrasi Auth, Pelanggan, dan Rekening antara frontend dan backend           | **Selesai** |
-| **5** | Integrasi dashboard, invoice, laporan, portal publik, dan semua halaman owner | **Selesai** |
-| **6** | Fitur SRS lanjutan (`Decimal`, PDF, `OVERDUE`, `AuditLog`, Katalog, Admin)    | **Selesai** |
+| Tahap | Cakupan | Status |
+| :--- | :--- | :--- |
+| **1** | Isolasi tenant pada API privat | **Selesai** |
+| **2** | AppShell, halaman auth/portal, dan konfigurasi PWA | **Selesai; skor Lighthouse dan instalasi di perangkat belum diverifikasi** |
+| **3** | Validasi dan penyimpanan bukti pembayaran di MinIO | **Selesai; bukan pemindaian malware** |
+| **4** | Integrasi Auth, pelanggan, dan rekening | **Selesai** |
+| **5** | Integrasi dashboard, invoice, laporan, portal publik, dan halaman owner | **Selesai; aksi PDF laporan masih melalui dialog cetak browser** |
+| **6** | Fitur SRS lanjutan | **Sebagian besar selesai; lihat pekerjaan tersisa** |
 
-### Detail pekerjaan yang sudah selesai
+> Status "Selesai" pada tabel berarti implementasi ditemukan di source; bukan sign-off seluruh alur runtime atau konfigurasi produksi.
 
-#### Tahap 1 — Isolasi tenant API privat
+### Implementasi yang sudah tersedia
 
-- Endpoint privat mewajibkan sesi dan memakai `session.tenantId`, bukan `tenant_id` dari query atau body.
-- Pemeriksaan kepemilikan tenant diterapkan pada seluruh endpoint detail, aksi, katalog, pengaturan, laporan, dan PDF.
+- **Auth dan sesi:** Login/register terhubung ke API; nama usaha, nama pemilik, jenis usaha, dan slug otomatis ditangani. `JWT_SECRET` wajib tersedia; aplikasi gagal tertutup jika variabelnya tidak ada.
+- **Isolasi dan data owner:** API privat menggunakan tenant dari sesi; dashboard, pelanggan, rekening, invoice, verifikasi, kuitansi, pengaturan profil, dan laporan menggunakan API.
+- **Portal publik:** Menggunakan invoice/token dan API pembayaran nyata; fallback `mockPublicInvoice` sudah tidak ada.
+- **Fitur SRS Tahap 6:** `Prisma.Decimal`, penomoran invoice di server, PDF invoice/kuitansi, endpoint overdue, `AuditLog`, katalog, pembayaran manual, dan monitoring tenant tersedia.
+- **PWA:** AppShell hanya diterapkan pada grup route owner. Manifest memakai `start_url: "/"`; root layout memuat metadata manifest dan mendaftarkan Service Worker.
+- **Laporan:** Data dan filter terhubung ke API. Ekspor CSV mengunduh berkas; aksi PDF saat ini memanggil `window.print()`.
+- **Super Admin:** Dapat melihat tenant serta mengaktifkan atau menangguhkan akun tanpa membuka data keuangan tenant.
 
-#### Tahap 2 — AppShell & PWA
+### Pekerjaan yang belum selesai atau belum diverifikasi
 
-- `AppShell` hanya membungkus grup rute `(owner)`; `/login`, `/register`, dan `/i/[token]` terpisah penuh (`AuthShell` mobile-first sudah diterapkan).
-- `public/manifest.json` diperbarui (`start_url: "/"`, `theme_color: "#0a2540"`), `public/sw.js` ditambahkan beserta registrasinya di `src/app/layout.jsx`, dan `/sw.js` dibuka pada `src/proxy.ts`.
+1. **Jadwalkan cron harian `OVERDUE` (FR-19):** endpoint `POST /api/cron/overdue` tersedia, tetapi konfigurasi scheduler eksternal/deployment yang memanggilnya belum ditemukan. Atur pemanggilan harian dan `CRON_SECRET` pada lingkungan deployment.
+2. **Lengkapi fitur Super Admin (Bab 2.4):** pengaturan kuota atau paket langganan tenant belum tersedia; implementasi sekarang baru monitoring dan aktivasi/penangguhan.
+3. **Verifikasi konfigurasi produksi:** pastikan `JWT_SECRET` berisi nilai acak yang kuat, serta SMTP, endpoint MinIO, dan CORS dapat digunakan dari browser. Kode menolak `JWT_SECRET` kosong, tetapi tidak memeriksa kekuatan nilainya.
+4. **Verifikasi PWA:** uji instalasi Service Worker di perangkat dan ukur target Lighthouse PWA (>90) serta responsivitas sesuai NFR-05.
+5. **Ekspor laporan PDF:** tombol saat ini membuka dialog cetak browser, bukan menghasilkan berkas PDF laporan secara langsung. Ekspor CSV sudah tersedia dan memenuhi opsi ekspor FR-33.
 
-#### Tahap 3 — Keamanan upload bukti pembayaran
+> **Catatan keamanan upload:** validasi tipe/signature dan batas ukuran bukan pemindaian malware. Deployment juga bergantung pada endpoint MinIO dan aturan CORS yang dapat diakses browser.
 
-- Path objek MinIO menyertakan `tenantId` dan `invoiceId` (`${tenantId}/proofs/${invoiceId}/...`); upload hanya menerima JPG, PNG, atau PDF hingga 5 MB dengan validasi magic-byte.
-- Endpoint bukti publik memvalidasi bukti di MinIO sebelum mencatat pembayaran dan mencatat `AuditLog` (`PROOF_UPLOADED`).
+### Pembersihan Server Actions lama
 
-#### Tahap 4 — Integrasi Auth, Pelanggan, dan Rekening
+- Per **8 Desember 2026**, `src/server/actions/invoice.ts` dan `src/server/actions/payment.ts` sudah dihapus dari working tree dan tidak ditemukan lagi di `src/server/actions/`.
+- Sebelum dihapus, kedua modul tersebut tidak memiliki pemanggil di `src/` dan memiliki kekurangan otorisasi tenant, presisi uang, serta pencatatan audit. Kekurangan itu tidak berlaku pada alur aktif yang memakai Route Handlers.
+- Jika Server Actions dibuat kembali, gunakan pemeriksaan sesi/tenant, validasi input dan bukti, kalkulasi presisi, serta audit trail sebelum menghubungkannya ke UI.
 
-- Form login dan registrasi terhubung ke API; `businessType` dari form registrasi kini disimpan langsung ke kolom `Tenant.businessType` dan akun `tenant.isActive = false` diblokir saat login.
-- Halaman pelanggan dan rekening terhubung penuh ke API untuk CRUD dan toggle status aktif.
+### Verifikasi
 
-#### Tahap 5 — Integrasi Dashboard, Invoice, Laporan, Portal Publik, & Rute Owner
-
-- **Beranda (`/`):** Terhubung ke `/api/auth/me`, `/api/stats`, dan `/api/invoices` (tanpa data dummy).
-- **Form Invoice (`/invoices/new`):** Terhubung ke `ClientApi` (termasuk input klien baru *ad-hoc* FR-07), `BankApi`, `CatalogApi` (FR-06), `InvoiceApi.nextNumber()`, pembuatan invoice, WhatsApp, salin tautan, dan kirim email PDF.
-- **Rute Owner Lengkap:**
-  - `/invoices` — Daftar invoice dengan pencarian & filter status.
-  - `/invoices/[id]` — Rincian tagihan, kirim email/WA, salin tautan, bayar manual (FR-30), ubah status `SENT`/`VOID`, unduh PDF, dan linimasa `AuditLog` (FR-20).
-  - `/invoices/[id]/verify` — Pratinjau file bukti dari MinIO dan aksi rekonsiliasi (`PAID`, `PARTIAL`, atau `REJECTED` beserta alasan).
-  - `/invoices/[id]/receipt` — Kuitansi pembayaran resmi + unduh PDF/cetak.
-  - `/settings` — Pengaturan profil usaha (nama, pemilik, jenis usaha, alamat, telepon, prefix nomor invoice), katalog item, dan logout.
-  - `/admin` — Panel monitoring tenant untuk peran `SUPER_ADMIN` (aktivasi/penangguhan akun tanpa menampilkan angka keuangan).
-- **Laporan (`/reports`):** Terhubung ke `/api/reports` untuk ringkasan metrik, tren 6 bulan, breakdown per rekening, 4 bucket *aging piutang*, filter periode/tanggal kustom, serta ekspor CSV & PDF.
-- **Portal Publik (`/i/[token]`):** Fallback `mockPublicInvoice` dihapus, menampilkan rincian pajak/diskon/penolakan riil, mendukung unduh PDF invoice/kuitansi publik, dan bebas error lint.
-
-#### Tahap 6 — Fitur SRS Lanjutan & Kualitas Kode
-
-- **Presisi Desimal (`NFR-02`):** `invoice-helpers.ts`, `/api/invoices`, `/api/payments/[id]/reconcile`, `/api/stats`, dan `/api/reports` menggunakan `Prisma.Decimal`.
-- **PDF & Email (`FR-13`, `FR-14`, `FR-27`):** `@react-pdf/renderer` terpasang dan menghasilkan PDF Invoice & Kuitansi ke MinIO, sekaligus dilampirkan saat kirim email via `/api/invoices/[id]/send-email`.
-- **Scheduler `OVERDUE` (`FR-19`):** Tersedia via `markOverdueInvoices` otomatis serta endpoint `POST /api/cron/overdue`.
-- **Tabel Baru (`prisma/schema.prisma`):** `CatalogItem` (`catalog_items`) dan `AuditLog` (`audit_logs`) telah ditambahkan dan disinkronkan ke PostgreSQL.
-
-### Verifikasi Terakhir (4 Desember 2026)
-
-- `npx tsc --noEmit`: **Lulus (0 error)**.
-- `npm run lint`: **Lulus (0 error, 0 warning)** pada seluruh file `src/` dan `prisma/seed.js`.
-- `npm run build`: **Lulus (34/34 rute berhasil dikompilasi)**.
-- `npx prisma db push`: **Skema tersinkronisasi dengan PostgreSQL**.
-- **Tes runtime end-to-end (Next.js server + PostgreSQL + MinIO):** Lulus verifikasi batas `401`, register/login, pengaturan profil, CRUD rekening/pelanggan/katalog, pembuatan invoice & pajak desimal, portal publik `VIEWED`, generasi PDF Invoice & Kuitansi, unggah & verifikasi bukti MinIO (`PAID`), bayar manual, scheduler `OVERDUE`, laporan keuangan, dan isolasi antar tenant.
-
-> ⚠️ **Catatan Operasional:**
-> - Untuk menjalankan scheduler `OVERDUE` dari cron eksternal tanpa sesi login, atur `CRON_SECRET` di `.env` dan kirim pada header `x-cron-secret`.
-> - Pengiriman email riil menggunakan kredensial `SMTP_HOST`, `SMTP_USER`, dan `SMTP_PASS` di `.env` (jika kosong otomatis masuk mode simulasi dev).
+- `npm run lint` **lulus** pada pemeriksaan 8 Desember 2026.
+- `npm run build` **lulus** pada pemeriksaan 8 Desember 2026; seluruh 34 rute berhasil dikompilasi.
+- `npx tsc --noEmit` dan pengujian runtime pernah dicatat lulus pada verifikasi sebelumnya; keduanya tidak dijalankan ulang saat pembaruan dokumen ini.
 
 > 💡 **Standar Koding Tim:**
 >
