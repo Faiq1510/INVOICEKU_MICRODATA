@@ -49,6 +49,17 @@ function formatRupiah(value) {
   }).format(Number(value) || 0);
 }
 
+function formatCompactRupiah(value) {
+  const num = Number(value) || 0;
+  if (num === 0) return "0";
+  if (num >= 1_000_000_000)
+    return `${(num / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (num >= 1_000_000)
+    return `${(num / 1_000_000).toFixed(1).replace(/\.0$/, "")}jt`;
+  if (num >= 1_000) return `${Math.round(num / 1_000)}rb`;
+  return String(num);
+}
+
 function getReminderHref(invoice) {
   const digits = String(invoice.phone || "").replace(/\D/g, "");
   const phone = digits.startsWith("0")
@@ -157,57 +168,123 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col gap-4 pb-4">
-      <section className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-[#172820]">
-            Ringkasan Kas
-          </h1>
-          <p className="truncate text-xs text-slate-500">
-            {profile?.tenantName || "Bisnis Anda"}
-            {monthLabel && ` · ${monthLabel}`}
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          {profile?.role === "SUPER_ADMIN" && (
-            <Link
-              href="/admin"
-              className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
-            >
-              Admin
-            </Link>
-          )}
-          <Link
-            href="/invoices/new"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#00563f] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#004632]"
-          >
-            <Plus className="h-4 w-4" />
-            Buat
-          </Link>
-        </div>
-      </section>
-
-      <nav
-        aria-label="Ringkasan status invoice"
-        className="grid grid-cols-4 gap-2"
+      <section
+        className="flex flex-col gap-3 rounded-[22px] border border-white/90 p-3 backdrop-blur-md"
+        style={{
+          background:
+            "linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
+          boxShadow:
+            "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
+        }}
       >
-        {statusCounts.map((item) => (
-          <Link
-            key={item.status}
-            href={`/invoices?status=${item.status}`}
-            className={`flex min-h-[58px] flex-col items-center justify-center rounded-2xl ${item.bg} ${item.color}`}
-          >
-            <span className="text-sm font-bold">{item.count}</span>
-            <span className="text-[10px] font-medium">{item.label}</span>
-          </Link>
-        ))}
-      </nav>
+        <div className="flex items-center justify-between gap-3 px-1">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-[#172820]">
+              Ringkasan Kas
+            </h1>
+            <div className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#d9e2dc] bg-white px-2.5 py-0.5">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#00563f]"
+              />
+              <p className="truncate text-[11px] font-medium text-slate-600">
+                {profile?.tenantName || "Bisnis Anda"}
+                {monthLabel && ` · ${monthLabel}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {profile?.role === "SUPER_ADMIN" && (
+              <Link
+                href="/admin"
+                className="rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+              >
+                Admin
+              </Link>
+            )}
+            <Link
+              href="/invoices/new"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-emerald-200/30 px-4 text-sm font-semibold text-white transition-transform active:translate-y-[1px]"
+              style={{
+                background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+                boxShadow:
+                  "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Buat
+            </Link>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Ringkasan status invoice"
+          className="grid grid-cols-4 gap-1.5"
+        >
+          {statusCounts.map((item) => {
+            const glassStyles = {
+              SENT: {
+                background:
+                  "linear-gradient(160deg, rgba(240, 249, 255, 0.95) 0%, rgba(224, 242, 254, 0.72) 100%)",
+                boxShadow:
+                  "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 3px 0 #CFE6F7, 0 8px 16px -8px rgba(7, 89, 133, 0.14)",
+              },
+              VIEWED: {
+                background:
+                  "linear-gradient(160deg, rgba(239, 246, 255, 0.95) 0%, rgba(219, 234, 254, 0.72) 100%)",
+                boxShadow:
+                  "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 3px 0 #CADCFB, 0 8px 16px -8px rgba(30, 64, 175, 0.14)",
+              },
+              OVERDUE: {
+                background:
+                  "linear-gradient(160deg, rgba(255, 251, 235, 0.96) 0%, rgba(254, 243, 199, 0.82) 100%)",
+                boxShadow:
+                  "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 3px 0 #F5DC9B, 0 8px 16px -8px rgba(146, 64, 14, 0.18)",
+              },
+              PAID: {
+                background:
+                  "linear-gradient(160deg, rgba(236, 253, 245, 0.95) 0%, rgba(209, 250, 229, 0.72) 100%)",
+                boxShadow:
+                  "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 3px 0 #BCE8D1, 0 8px 16px -8px rgba(0, 84, 58, 0.14)",
+              },
+            }[item.status];
+
+            return (
+              <Link
+                key={item.status}
+                href={`/invoices?status=${item.status}`}
+                className={`flex min-h-[58px] flex-col items-center justify-center rounded-2xl border border-white/85 px-1 backdrop-blur-sm transition-transform active:translate-y-[1px] ${item.color}`}
+                style={glassStyles}
+              >
+                <span className="text-sm font-bold">{item.count}</span>
+                <span className="text-[10px] font-medium">{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </section>
 
       <section
         aria-labelledby="revenue-heading"
-        className="rounded-[22px] bg-[#00563f] p-5 text-white"
+        className="relative overflow-hidden rounded-[22px] border border-emerald-200/20 p-5 text-white"
+        style={{
+          background:
+            "linear-gradient(155deg, #09684A 0%, #00543A 55%, #00422D 100%)",
+          boxShadow:
+            "inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 24, 16, 0.25), 0 5px 0 #003322, 0 16px 32px -10px rgba(0, 56, 38, 0.36)",
+        }}
       >
-        <div className="flex items-center justify-between gap-2">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-7 -left-5 -right-5 h-28 blur-xl"
+          style={{
+            background:
+              "radial-gradient(65% 85% at 22% 70%, rgba(198, 232, 212, 0.28) 0%, transparent 70%), radial-gradient(60% 85% at 82% 65%, rgba(37, 160, 119, 0.36) 0%, transparent 72%)",
+          }}
+        />
+
+        <div className="relative z-10 flex items-center justify-between gap-2">
           <h2 id="revenue-heading" className="text-sm font-semibold">
             Pendapatan Terverifikasi
           </h2>
@@ -216,14 +293,22 @@ export default function HomePage() {
           </span>
         </div>
 
-        <p className="mt-3 text-2xl font-bold tracking-tight">
+        <p className="relative z-10 mt-3 text-2xl font-bold tracking-tight">
           {formatRupiah(stats.verifiedRevenue)}
         </p>
-        <p className="mt-1 text-[11px] text-emerald-100">
+        <p className="relative z-10 mt-1 text-[11px] text-emerald-100">
           Total pembayaran yang sudah diverifikasi
         </p>
 
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3">
+        <div
+          className="relative z-10 mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-white/25 p-3.5 backdrop-blur-md"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(198, 232, 212, 0.08) 55%, rgba(13, 110, 78, 0.22) 100%)",
+            boxShadow:
+              "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 33, 20, 0.18), 0 10px 22px -8px rgba(0, 22, 14, 0.48)",
+          }}
+        >
           <div>
             <p className="text-[10px] text-emerald-100">Total Piutang</p>
             <p className="mt-1 text-sm font-bold">
@@ -241,7 +326,13 @@ export default function HomePage() {
 
       <section
         aria-labelledby="chart-heading"
-        className="rounded-[22px] border border-[#d9e2dc] bg-white p-4"
+        className="relative overflow-hidden rounded-[22px] border border-white/90 p-4 backdrop-blur-md"
+        style={{
+          background:
+            "radial-gradient(55% 65% at 18% 25%, rgba(198, 232, 212, 0.35) 0%, transparent 70%), radial-gradient(50% 65% at 85% 75%, rgba(180, 83, 9, 0.1) 0%, transparent 72%), linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
+          boxShadow:
+            "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
+        }}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -252,7 +343,7 @@ export default function HomePage() {
               Pendapatan vs Piutang
             </h2>
             <p className="text-[11px] text-slate-500">
-              6 bulan terakhir · piutang dikelompokkan menurut jatuh tempo
+              Pendapatan per bulan · piutang terbuka saat ini menurut jatuh tempo
             </p>
           </div>
           <div className="flex flex-col gap-1 text-[10px] text-slate-600">
@@ -268,51 +359,80 @@ export default function HomePage() {
                 aria-hidden="true"
                 className="h-2 w-2 rounded-full bg-[#c45a00]"
               />
-              Piutang
+              Piutang saat ini
             </span>
           </div>
         </div>
 
         <div
           role="img"
-          aria-label="Pendapatan terverifikasi dan piutang terbuka per bulan"
-          className="mt-4 flex h-32 items-end justify-between gap-2 border-b border-dashed border-slate-200 px-1"
+          aria-label="Pendapatan terverifikasi per bulan dan piutang terbuka saat ini, dikelompokkan menurut bulan jatuh tempo"
+          className="mt-4 flex h-36 select-none"
         >
-          {chartMonths.map((month) => {
-            const revenueHeight =
-              month.amount > 0
-                ? Math.max(8, (month.amount / chartMaxAmount) * 96)
-                : 0;
-            const receivableHeight =
-              month.receivables > 0
-                ? Math.max(8, (month.receivables / chartMaxAmount) * 96)
-                : 0;
+          {/* Label Sumbu Y (Nominal) */}
+          <div className="flex flex-col justify-between pb-5 pr-2 text-right text-[9px] font-medium text-slate-400">
+            <span>{formatCompactRupiah(chartMaxAmount)}</span>
+            <span>{formatCompactRupiah(chartMaxAmount * 0.66)}</span>
+            <span>{formatCompactRupiah(chartMaxAmount * 0.33)}</span>
+            <span>0</span>
+          </div>
 
-            return (
+          {/* Area Plot Utama (Garis Axis + Gridlines + Batang Ramping) */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="relative flex flex-1 items-end justify-between border-b border-l border-slate-300 px-2">
+              {/* Garis Gridlines Horizontal Putus-Putus */}
               <div
-                key={month.id}
-                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex flex-col justify-between"
               >
-                <div className="flex min-h-0 w-full flex-1 items-end justify-center gap-1">
+                <div className="w-full border-t border-dashed border-slate-200" />
+                <div className="w-full border-t border-dashed border-slate-200" />
+                <div className="w-full border-t border-dashed border-slate-200" />
+                <div className="w-full" />
+              </div>
+
+              {/* Batang Pendapatan & Piutang per Bulan */}
+              {chartMonths.map((month) => {
+                const revenueHeight =
+                  month.amount > 0
+                    ? Math.max(6, (month.amount / chartMaxAmount) * 100)
+                    : 0;
+                const receivableHeight =
+                  month.receivables > 0
+                    ? Math.max(6, (month.receivables / chartMaxAmount) * 100)
+                    : 0;
+
+                return (
                   <div
-                    aria-hidden="true"
-                    title={`${month.month} ${month.year} · Pendapatan ${formatRupiah(month.amount)}`}
-                    className="w-full max-w-3 rounded-t-md bg-[#087a51]"
-                    style={{ height: `${revenueHeight}%` }}
-                  />
-                  <div
-                    aria-hidden="true"
-                    title={`${month.month} ${month.year} · Piutang ${formatRupiah(month.receivables)}`}
-                    className="w-full max-w-3 rounded-t-md bg-[#c45a00]"
-                    style={{ height: `${receivableHeight}%` }}
-                  />
-                </div>
-                <span className="pb-1 text-[9px] text-slate-500">
+                    key={month.id}
+                    className="relative z-10 flex h-full min-w-0 flex-1 items-end justify-center gap-[3px]"
+                  >
+                    <div
+                      aria-hidden="true"
+                      title={`${month.month} ${month.year} · Pendapatan ${formatRupiah(month.amount)}`}
+                      className="w-[6px] rounded-t-full bg-[#087a51] transition-all duration-300"
+                      style={{ height: `${revenueHeight}%` }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      title={`${month.month} ${month.year} · Piutang terbuka saat ini ${formatRupiah(month.receivables)}`}
+                      className="w-[6px] rounded-t-full bg-[#c45a00] transition-all duration-300"
+                      style={{ height: `${receivableHeight}%` }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Label Sumbu X (Nama Bulan) */}
+            <div className="flex h-5 items-center justify-between px-2 pt-1 text-[9px] font-medium text-slate-500">
+              {chartMonths.map((month) => (
+                <span key={month.id} className="flex-1 text-center">
                   {month.month}
                 </span>
-              </div>
-            );
-          })}
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
