@@ -70,7 +70,6 @@ export default function HomePage() {
   const [reports, setReports] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
-  const [monthLabel, setMonthLabel] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -132,14 +131,29 @@ export default function HomePage() {
     [reports],
   );
 
-  useEffect(() => {
-    setMonthLabel(
-      new Intl.DateTimeFormat("id-ID", {
-        month: "long",
-        year: "numeric",
-      }).format(new Date()),
+  const chartMonths = useMemo(() => {
+    const receivablesByMonth = new Map(
+      (reports?.monthlyReceivables || []).map((month) => [
+        month.id,
+        month.amount,
+      ]),
     );
-  }, []);
+
+    return (reports?.monthlyRevenue || []).map((month) => ({
+      ...month,
+      receivables: receivablesByMonth.get(month.id) || 0,
+    }));
+  }, [reports]);
+
+  const chartMaxAmount = Math.max(
+    1,
+    ...chartMonths.flatMap((month) => [month.amount, month.receivables]),
+  );
+
+  const latestReportMonth = reports?.monthlyRevenue?.slice(-1)[0];
+  const monthLabel = latestReportMonth
+    ? `${latestReportMonth.month} ${latestReportMonth.year}`
+    : "";
 
   return (
     <div className="flex flex-col gap-4 pb-4">
@@ -235,40 +249,70 @@ export default function HomePage() {
               id="chart-heading"
               className="text-sm font-semibold text-[#172820]"
             >
-              Pendapatan Terverifikasi
+              Pendapatan vs Piutang
             </h2>
-            <p className="text-[11px] text-slate-500">Tren 6 bulan terakhir</p>
+            <p className="text-[11px] text-slate-500">
+              6 bulan terakhir · piutang dikelompokkan menurut jatuh tempo
+            </p>
           </div>
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-600">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-[#087a51]"
-            />
-            Pendapatan
+          <div className="flex flex-col gap-1 text-[10px] text-slate-600">
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-[#087a51]"
+              />
+              Pendapatan
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-[#c45a00]"
+              />
+              Piutang
+            </span>
           </div>
         </div>
 
         <div
           role="img"
-          aria-label="Grafik pendapatan terverifikasi selama enam bulan terakhir"
+          aria-label="Pendapatan terverifikasi dan piutang terbuka per bulan"
           className="mt-4 flex h-32 items-end justify-between gap-2 border-b border-dashed border-slate-200 px-1"
         >
-          {(reports?.monthlyRevenue || []).map((month) => (
-            <div
-              key={month.id}
-              className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-              title={`${month.month} ${month.year}: ${formatRupiah(month.amount)}`}
-            >
+          {chartMonths.map((month) => {
+            const revenueHeight =
+              month.amount > 0
+                ? Math.max(8, (month.amount / chartMaxAmount) * 96)
+                : 0;
+            const receivableHeight =
+              month.receivables > 0
+                ? Math.max(8, (month.receivables / chartMaxAmount) * 96)
+                : 0;
+
+            return (
               <div
-                aria-hidden="true"
-                className="w-full max-w-7 rounded-t-md bg-[#087a51]"
-                style={{ height: `${Math.max(month.heightPct, 6)}%` }}
-              />
-              <span className="pb-1 text-[9px] text-slate-500">
-                {month.month}
-              </span>
-            </div>
-          ))}
+                key={month.id}
+                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+              >
+                <div className="flex min-h-0 w-full flex-1 items-end justify-center gap-1">
+                  <div
+                    aria-hidden="true"
+                    title={`${month.month} ${month.year} · Pendapatan ${formatRupiah(month.amount)}`}
+                    className="w-full max-w-3 rounded-t-md bg-[#087a51]"
+                    style={{ height: `${revenueHeight}%` }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    title={`${month.month} ${month.year} · Piutang ${formatRupiah(month.receivables)}`}
+                    className="w-full max-w-3 rounded-t-md bg-[#c45a00]"
+                    style={{ height: `${receivableHeight}%` }}
+                  />
+                </div>
+                <span className="pb-1 text-[9px] text-slate-500">
+                  {month.month}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </section>
 

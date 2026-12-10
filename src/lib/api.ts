@@ -216,6 +216,10 @@ export interface ReportsResponse {
     shortLabel: string;
     heightPct: number;
   }>;
+  monthlyReceivables: Array<{
+    id: string;
+    amount: number;
+  }>;
   bankBreakdown: Array<{
     id: string;
     bank: string;

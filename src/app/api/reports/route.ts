@@ -167,6 +167,24 @@ export async function GET(request: Request) {
       heightPct: m.amount > 0 ? Math.max(14, Math.round((m.amount / maxMonthly) * 96)) : 6,
     }));
 
+    const monthlyReceivables = monthsMeta.map((month) => {
+      const amount = openInvoices
+        .filter(
+          (invoice) =>
+            invoice.dueDate.getFullYear() === month.year &&
+            invoice.dueDate.getMonth() === month.monthIndex,
+        )
+        .reduce(
+          (total, invoice) =>
+            total.plus(invoice.totalAmount.minus(invoice.paidAmount)),
+          zero,
+        )
+        .toDecimalPlaces(2)
+        .toNumber();
+
+      return { id: month.id, amount };
+    });
+
     const avgMonthlyRevenue = Math.round(
       rawMonthly.reduce((sum, m) => sum + m.amount, 0) / rawMonthly.length,
     );
@@ -271,6 +289,7 @@ export async function GET(request: Request) {
         avgMonthlyRevenue,
       },
       monthlyRevenue,
+      monthlyReceivables,
       bankBreakdown,
       agingBuckets,
       pendingInvoices,
