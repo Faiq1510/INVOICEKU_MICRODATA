@@ -7,7 +7,6 @@ import { useParams } from "next/navigation";
 import {
   ArrowLeft,
   Check,
-  CheckCircle2,
   Clock,
   Copy,
   CreditCard,
@@ -19,7 +18,6 @@ import {
   PlusCircle,
   Receipt,
   Send,
-  X,
   XCircle,
 } from "lucide-react";
 import { InvoiceApi } from "@/lib/api";
@@ -46,24 +44,8 @@ function InvoiceDetailContent() {
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
-  // Modal catat bayar manual (FR-30)
-  const [showManualModal, setShowManualModal] = useState(false);
-  const [manualAmount, setManualAmount] = useState("");
-  const [manualDate, setManualDate] = useState("");
-  const [manualBank, setManualBank] = useState("Transfer Bank / Tunai");
-  const [manualSender, setManualSender] = useState("");
-  const [manualNotes, setManualNotes] = useState("");
-  const [isSavingManual, setIsSavingManual] = useState(false);
-
   const applyInvoiceData = useCallback((data) => {
     setInvoice(data);
-    const remaining = Math.max(
-      0,
-      (Number(data.totalAmount) || 0) - (Number(data.paidAmount) || 0),
-    );
-    setManualAmount(String(remaining));
-    setManualDate(new Date().toISOString().slice(0, 10));
-    setManualSender(data.client?.name || "");
     setLoadError(null);
   }, []);
 
@@ -179,45 +161,6 @@ function InvoiceDetailContent() {
     }
   }
 
-  async function handleRecordManualPayment(e) {
-    e.preventDefault();
-    const amountNum = Number(manualAmount);
-    const remaining = Math.max(0, remainingAmount);
-    if (!Number.isFinite(amountNum) || amountNum <= 0 || amountNum > remaining) {
-      setActionNotice({
-        type: "error",
-        text: `Nominal harus lebih dari 0 dan tidak melebihi sisa tagihan ${formatRupiah(remaining)}.`,
-      });
-      return;
-    }
-
-    setIsSavingManual(true);
-    setActionNotice(null);
-    try {
-      await InvoiceApi.recordManualPayment(invoice.id, {
-        amount: amountNum,
-        paymentDate: manualDate,
-        senderBankName: manualBank,
-        senderAccountName: manualSender,
-        notes: manualNotes,
-        settlementType: amountNum >= remainingAmount ? "PAID" : "PARTIAL",
-      });
-      setShowManualModal(false);
-      setActionNotice({
-        type: "success",
-        text: `Pembayaran manual ${formatRupiah(amountNum)} berhasil dicatat.`,
-      });
-      await loadInvoice();
-    } catch (err) {
-      setActionNotice({
-        type: "error",
-        text: err instanceof Error ? err.message : "Gagal mencatat pembayaran.",
-      });
-    } finally {
-      setIsSavingManual(false);
-    }
-  }
-
   return (
     <div className="flex flex-col w-full gap-4 pb-6">
       {/* Header Navy */}
@@ -292,7 +235,7 @@ function InvoiceDetailContent() {
       {/* Banner Verifikasi Bukti Jika Pending */}
       {invoice.status === "PENDING_VERIFICATION" && (
         <Link
-          href={`/invoices/${invoice.id}/verify`}
+          href="/payments"
           className="rounded-2xl bg-amber-50 border border-amber-300 p-4 flex items-center justify-between gap-3 shadow-xs hover:bg-amber-100/70 transition-colors"
         >
           <div className="flex items-center gap-2.5">
@@ -376,15 +319,27 @@ function InvoiceDetailContent() {
               <span>Lihat Kuitansi</span>
             </Link>
           ) : (
-            <button
-              type="button"
-              disabled={invoice.status === "VOID" || remainingAmount <= 0}
-              onClick={() => setShowManualModal(true)}
-              className="h-10 rounded-xl bg-sky-50 border border-sky-200 text-[#00658D] hover:bg-sky-100 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            <Link
+              href={
+                invoice.status === "PENDING_VERIFICATION"
+                  ? "/payments"
+                  : `/payments?tab=manual&invoiceId=${encodeURIComponent(invoice.id)}`
+              }
+              aria-disabled={invoice.status === "VOID" || remainingAmount <= 0}
+              tabIndex={invoice.status === "VOID" || remainingAmount <= 0 ? -1 : undefined}
+              className={`h-10 rounded-xl bg-sky-50 border border-sky-200 text-[#00658D] hover:bg-sky-100 text-xs font-bold flex items-center justify-center gap-1.5 ${
+                invoice.status === "VOID" || remainingAmount <= 0
+                  ? "pointer-events-none opacity-50"
+                  : ""
+              }`}
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Catat Bayar</span>
-            </button>
+              <span>
+                {invoice.status === "PENDING_VERIFICATION"
+                  ? "Lihat Pembayaran"
+                  : "Catat Bayar"}
+              </span>
+            </Link>
           )}
         </div>
 
@@ -531,115 +486,6 @@ function InvoiceDetailContent() {
         </div>
       </section>
 
-      {/* Modal Catat Pembayaran Manual (FR-30) */}
-      {showManualModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end justify-center"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setShowManualModal(false)}
-        >
-          <div
-            className="w-full max-w-[480px] bg-white rounded-t-3xl p-5 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-[#111C2D]">
-                Catat Pembayaran Manual
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowManualModal(false)}
-                className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleRecordManualPayment} className="space-y-3">
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
-                  Nominal Diterima (Rp)
-                </label>
-                <input
-                  type="number"
-                  min="0.01"
-                  max={remainingAmount}
-                  step="0.01"
-                  required
-                  value={manualAmount}
-                  onChange={(e) => setManualAmount(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm font-bold text-[#111C2D] outline-none focus:border-[#00AEF0]"
-                />
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Sisa tagihan: {formatRupiah(remainingAmount)}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
-                    Tanggal Bayar
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={manualDate}
-                    onChange={(e) => setManualDate(e.target.value)}
-                    className="w-full h-11 px-3 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#00AEF0]"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
-                    Metode / Bank
-                  </label>
-                  <input
-                    type="text"
-                    value={manualBank}
-                    onChange={(e) => setManualBank(e.target.value)}
-                    className="w-full h-11 px-3 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#00AEF0]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
-                  Nama Pengirim / Keterangan
-                </label>
-                <input
-                  type="text"
-                  value={manualSender}
-                  onChange={(e) => setManualSender(e.target.value)}
-                  placeholder="Nama pengirim atau catatan"
-                  className="w-full h-11 px-3 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#00AEF0]"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-bold text-slate-600 uppercase block mb-1">
-                  Catatan Tambahan
-                </label>
-                <input
-                  type="text"
-                  value={manualNotes}
-                  onChange={(e) => setManualNotes(e.target.value)}
-                  placeholder="Cth: Bayar DP termin 1 via transfer BCA"
-                  className="w-full h-11 px-3 rounded-xl border border-slate-200 text-xs outline-none focus:border-[#00AEF0]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSavingManual}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{isSavingManual ? "Menyimpan..." : "Simpan Pembayaran"}</span>
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

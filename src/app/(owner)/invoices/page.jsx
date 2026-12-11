@@ -3,7 +3,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Search,
   Plus,
@@ -15,7 +15,7 @@ import {
   AlertTriangle,
   Clock3,
 } from "lucide-react";
-import { InvoiceApi, PaymentApi } from "@/lib/api";
+import { InvoiceApi } from "@/lib/api";
 import { StatusBadge } from "@/components/ui/Badge";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
 import {
@@ -113,36 +113,31 @@ function getLastActivity(invoice) {
 }
 
 function InvoicesListContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const statusFilter = searchParams.get("status") || "ALL";
   const [searchQuery, setSearchQuery] = useState("");
   const [invoices, setInvoices] = useState([]);
-  const [pendingPayments, setPendingPayments] = useState([]);
   const [loadedStatus, setLoadedStatus] = useState(null);
   const [loadError, setLoadError] = useState(null);
-  const isPaymentQueue = statusFilter === "PENDING_VERIFICATION";
   const isLoading = loadedStatus !== statusFilter;
+
+  useEffect(() => {
+    if (statusFilter === "PENDING_VERIFICATION") {
+      router.replace("/payments");
+    }
+  }, [router, statusFilter]);
 
   useEffect(() => {
     let active = true;
 
-    const request = isPaymentQueue
-      ? PaymentApi.pendingList().then((data) => {
-          if (active) {
-            setPendingPayments(Array.isArray(data) ? data : []);
-            setInvoices([]);
-            setLoadError(null);
-          }
-        })
-      : InvoiceApi.list().then((data) => {
-          if (active) {
-            setInvoices(Array.isArray(data) ? data : []);
-            setPendingPayments([]);
-            setLoadError(null);
-          }
-        });
-
-    request
+    InvoiceApi.list()
+      .then((data) => {
+        if (active) {
+          setInvoices(Array.isArray(data) ? data : []);
+          setLoadError(null);
+        }
+      })
       .catch((err) => {
         if (active) {
           setLoadError({
@@ -150,9 +145,7 @@ function InvoicesListContent() {
             message:
               err instanceof Error
                 ? err.message
-                : isPaymentQueue
-                  ? "Gagal memuat antrean pembayaran."
-                  : "Gagal memuat invoice.",
+                : "Gagal memuat invoice.",
           });
         }
       })
@@ -163,7 +156,7 @@ function InvoicesListContent() {
     return () => {
       active = false;
     };
-  }, [statusFilter, isPaymentQueue]);
+  }, [statusFilter]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -187,20 +180,6 @@ function InvoicesListContent() {
     });
   }, [invoices, statusFilter, searchQuery]);
 
-  const filteredPayments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return pendingPayments.filter((payment) => {
-      const invoice = payment.invoice;
-      const clientLabel =
-        `${invoice?.client?.companyName || ""} ${invoice?.client?.name || ""}`.toLowerCase();
-      return (
-        !q ||
-        invoice?.invoiceNumber?.toLowerCase().includes(q) ||
-        clientLabel.includes(q)
-      );
-    });
-  }, [pendingPayments, searchQuery]);
-
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
       {/* Unified Header + Search + Filter Chips 3D Glass Card */}
@@ -211,20 +190,16 @@ function InvoicesListContent() {
         <div className="flex items-start justify-between gap-3 px-1">
           <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-[#172820]">
-              {isPaymentQueue ? "Rekonsiliasi Pembayaran" : "Lacak Invoice"}
+              Lacak Invoice
             </h1>
             <p className="mt-0.5 text-[11px] text-[#466555]">
-              {isPaymentQueue
-                ? "Periksa bukti pembayaran yang dikirim klien"
-                : "Pantau status invoice dari terkirim hingga lunas"}
+              Pantau status invoice dari terkirim hingga lunas
             </p>
           </div>
 
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <span className="rounded-full border border-[#DBE5DD] bg-[#F7FAF5] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#466555] tabular-nums">
-              {isPaymentQueue
-                ? `${filteredPayments.length} pembayaran`
-                : `${filtered.length} invoice`}
+              {filtered.length} invoice
             </span>
             <Link
               href="/invoices/new"
@@ -297,103 +272,6 @@ function InvoicesListContent() {
             />
           ))}
         </div>
-      ) : isPaymentQueue ? (
-        filteredPayments.length === 0 ? (
-          <div
-            className="flex flex-col items-center gap-2.5 rounded-[20px] border border-white/90 p-8 text-center backdrop-blur-md"
-            style={card3dStyle}
-          >
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#00543A]">
-              <Receipt className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <p className="text-xs font-semibold text-[#172820]">
-              Tidak ada bukti pembayaran yang menunggu verifikasi.
-            </p>
-            <Link
-              href="/invoices"
-              className="inline-flex items-center gap-1 rounded-full border border-emerald-200/30 px-4 py-2 text-xs font-semibold text-white transition-transform active:translate-y-[1px]"
-              style={primary3dStyle}
-            >
-              Lihat semua invoice
-            </Link>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            {filteredPayments.map((payment) => {
-              const invoice = payment.invoice;
-              const clientLabel =
-                invoice?.client?.companyName ||
-                invoice?.client?.name ||
-                "Klien";
-              const initial = clientLabel.trim().charAt(0).toUpperCase();
-
-              return (
-                <article
-                  key={payment.id}
-                  className="flex flex-col gap-3 rounded-[20px] border border-white/90 p-3.5 backdrop-blur-md"
-                  style={card3dStyle}
-                >
-                  <header className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[#FEF3C7] text-base font-bold text-[#92400E]">
-                      {initial}
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h2 className="truncate text-[15px] font-semibold leading-5 text-[#172820]">
-                          {clientLabel}
-                        </h2>
-                        <StatusBadge status="PENDING_VERIFICATION" size="sm" />
-                      </div>
-                      <p className="font-mono text-[11px] text-[#466555]">
-                        {invoice?.invoiceNumber} ·{" "}
-                        {payment.senderBankName || "Transfer"} ·{" "}
-                        {formatTanggalPendek(payment.paymentDate)}
-                      </p>
-                      {payment.senderAccountName && (
-                        <p className="text-[11px] text-[#466555]">
-                          Pengirim: {payment.senderAccountName}
-                        </p>
-                      )}
-                    </div>
-                  </header>
-
-                  <footer className="flex flex-col gap-2.5 rounded-[14px] border border-[#DBE5DD] bg-[#F7FAF5]/80 px-3 py-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium text-[#466555]">
-                        Nominal Transfer
-                      </span>
-                      <span className="whitespace-nowrap font-mono text-[15px] font-semibold text-[#172820] tabular-nums">
-                        {formatRupiah(payment.amount)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Link
-                        href={`/invoices/${invoice.id}/verify`}
-                        className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-200/30 text-xs font-semibold text-white transition-transform active:translate-y-[1px]"
-                        style={primary3dStyle}
-                      >
-                        <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Periksa Bukti</span>
-                      </Link>
-                      <Link
-                        href={`/invoices/${invoice.id}`}
-                        className="flex h-9 flex-1 items-center justify-center gap-1 rounded-full border border-white/90 text-xs font-semibold text-[#172820] transition-transform active:translate-y-[1px]"
-                        style={pill3dStyle}
-                      >
-                        <span>Rincian</span>
-                        <ChevronRight
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    </div>
-                  </footer>
-                </article>
-              );
-            })}
-          </div>
-        )
       ) : filtered.length === 0 ? (
         <div
           className="flex flex-col items-center gap-2.5 rounded-[20px] border border-white/90 p-8 text-center backdrop-blur-md"
@@ -576,11 +454,11 @@ function InvoicesListContent() {
                   <div className="flex items-center gap-2">
                     {inv.status === "PENDING_VERIFICATION" ? (
                       <Link
-                        href={`/invoices/${inv.id}/verify`}
+                        href="/payments"
                         className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-500 text-xs font-semibold text-white shadow-sm hover:bg-amber-600"
                       >
                         <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>Verifikasi Bukti</span>
+                        <span>Lihat di Bayar</span>
                       </Link>
                     ) : inv.status === "PAID" ? (
                       <Link

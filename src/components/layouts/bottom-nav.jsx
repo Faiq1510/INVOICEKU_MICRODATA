@@ -2,12 +2,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { Home, PlusCircle, Receipt, WalletCards } from "lucide-react";
 
 export function BottomNav() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   const navItems = [
     { label: "Ringkasan", href: "/", icon: Home },
@@ -18,11 +17,7 @@ export function BottomNav() {
       isCenter: true,
     },
     { label: "Lacak", href: "/invoices", icon: Receipt },
-    {
-      label: "Bayar",
-      href: "/invoices?status=PENDING_VERIFICATION",
-      icon: WalletCards,
-    },
+    { label: "Bayar", href: "/payments", icon: WalletCards },
   ];
 
   return (
@@ -31,12 +26,7 @@ export function BottomNav() {
         <div className="grid grid-cols-4 w-full items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isPaymentQueue =
-              item.href === "/invoices?status=PENDING_VERIFICATION";
-            const isActive = isPaymentQueue
-              ? pathname === "/invoices" &&
-                searchParams.get("status") === "PENDING_VERIFICATION"
-              : pathname === item.href;
+            const isActive = pathname === item.href;
 
             if (item.isCenter) {
               return (
