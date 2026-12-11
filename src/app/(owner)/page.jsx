@@ -343,7 +343,8 @@ export default function HomePage() {
               Pendapatan vs Piutang
             </h2>
             <p className="text-[11px] text-slate-500">
-              Pendapatan per bulan · piutang terbuka saat ini menurut jatuh tempo
+              Pendapatan per bulan · piutang terbuka saat ini menurut jatuh
+              tempo
             </p>
           </div>
           <div className="flex flex-col gap-1 text-[10px] text-slate-600">
@@ -436,106 +437,183 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="actions-heading" className="space-y-2">
-        <div className="flex items-center justify-between">
-          <h2
-            id="actions-heading"
-            className="text-base font-bold text-[#172820]"
-          >
-            Perlu Tindakan
-          </h2>
+      <section
+        aria-labelledby="actions-heading"
+        className="flex flex-col gap-3"
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <h2
+              id="actions-heading"
+              className="text-base font-bold text-[#172820]"
+            >
+              Perlu Tindakan
+            </h2>
+            {actionInvoices.length > 0 && (
+              <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 font-mono text-xs font-semibold text-[#B91C1C]">
+                {actionInvoices.length}
+              </span>
+            )}
+          </div>
+
           <Link
             href="/invoices"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#006b50]"
+            className="inline-flex items-center gap-1 rounded-full border border-[#DBE5DD] bg-white px-3 py-1 text-[11px] font-semibold text-[#00543A] transition-colors hover:bg-[#F1F5F2]"
           >
-            Lihat semua <ArrowUpRight className="h-3.5 w-3.5" />
+            <span>Lihat semua</span>
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 
         {loadError && (
           <p
             role="alert"
-            className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700"
+            className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700"
           >
             {loadError}
           </p>
         )}
 
         {isLoading ? (
-          <div className="h-24 animate-pulse rounded-2xl bg-slate-100" />
+          <div className="h-28 animate-pulse rounded-[20px] bg-slate-100" />
         ) : actionInvoices.length > 0 ? (
-          actionInvoices.map((invoice) => {
-            const needsVerification = invoice.status === "PENDING_VERIFICATION";
-            const reminderHref = getReminderHref(invoice);
+          <div className="flex flex-col gap-3">
+            {actionInvoices.map((invoice) => {
+              const needsVerification =
+                invoice.status === "PENDING_VERIFICATION";
+              const reminderHref = getReminderHref(invoice);
+              const initial = (invoice.clientName || "?")
+                .trim()
+                .charAt(0)
+                .toUpperCase();
 
-            return (
-              <article
-                key={invoice.id}
-                className="rounded-[20px] border border-[#d9e2dc] bg-white p-3.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-[#172820]">
-                      {invoice.clientName}
-                    </h3>
-                    <p className="text-[10px] text-slate-500">
-                      {invoice.invoiceNumber} · {invoice.statusText}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold ${
-                      needsVerification
-                        ? "bg-amber-100 text-amber-900"
-                        : "bg-rose-100 text-rose-800"
-                    }`}
-                  >
-                    {needsVerification ? "Rekonsiliasi" : "Terlambat"}
-                  </span>
-                </div>
+              return (
+                <article
+                  key={invoice.id}
+                  className="flex flex-col gap-3 rounded-[20px] border border-white/90 p-3 backdrop-blur-md"
+                  style={{
+                    background:
+                      "linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
+                    boxShadow:
+                      "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
+                  }}
+                >
+                  <header className="flex items-center gap-2.5">
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] text-base font-bold ${
+                        needsVerification
+                          ? "bg-[#FEF3C7] text-[#92400E]"
+                          : "bg-[#FEE2E2] text-[#B91C1C]"
+                      }`}
+                    >
+                      {initial}
+                    </div>
 
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <p className="text-base font-bold tracking-tight text-[#172820]">
-                    {formatRupiah(invoice.amount)}
-                  </p>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="truncate text-[15px] font-semibold leading-5 text-[#172820]">
+                          {invoice.clientName}
+                        </h3>
+                        <span
+                          role="status"
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            needsVerification
+                              ? "bg-[#FEF3C7] text-[#92400E]"
+                              : "bg-[#FEE2E2] text-[#B91C1C]"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${
+                              needsVerification
+                                ? "bg-[#92400E]"
+                                : "bg-[#B91C1C]"
+                            }`}
+                          />
+                          {needsVerification ? "Rekonsiliasi" : "Terlambat"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#466555]">
+                        {invoice.invoiceNumber} · {invoice.statusText}
+                      </p>
+                    </div>
+                  </header>
 
-                  {needsVerification ? (
-                    <Link
-                      href={`/invoices/${invoice.id}/verify`}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#00563f] px-3.5 text-xs font-semibold text-white"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Cocokkan
-                    </Link>
-                  ) : reminderHref ? (
-                    <a
-                      href={reminderHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#00563f] px-3.5 text-xs font-semibold text-white"
-                    >
-                      <Clock3 className="h-3.5 w-3.5" />
-                      Kirim Pengingat
-                    </a>
-                  ) : (
-                    <Link
-                      href={`/invoices/${invoice.id}`}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-slate-200 px-3.5 text-xs font-semibold text-slate-700"
-                    >
-                      <CircleAlert className="h-3.5 w-3.5" />
-                      Lihat Tagihan
-                    </Link>
-                  )}
-                </div>
-              </article>
-            );
-          })
+                  <footer className="flex items-center justify-between gap-2 rounded-[14px] border border-[#DBE5DD] bg-[#F7FAF5]/80 px-3 py-2">
+                    <div className="flex min-w-0 flex-col">
+                      <span className="text-[11px] font-medium text-[#466555]">
+                        Nominal Tagihan
+                      </span>
+                      <span className="whitespace-nowrap font-mono text-[15px] font-semibold leading-5 tracking-[-0.2px] text-[#172820] tabular-nums">
+                        {formatRupiah(invoice.amount)}
+                      </span>
+                    </div>
+
+                    {needsVerification ? (
+                      <Link
+                        href={`/invoices/${invoice.id}/verify`}
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-200/30 px-3.5 py-1.5 text-[13px] font-semibold text-white transition-transform active:translate-y-[1px]"
+                        style={{
+                          background:
+                            "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+                          boxShadow:
+                            "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
+                        }}
+                      >
+                        <CheckCircle2
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>Cocokkan</span>
+                      </Link>
+                    ) : reminderHref ? (
+                      <a
+                        href={reminderHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-emerald-200/30 px-3.5 py-1.5 text-[13px] font-semibold text-white transition-transform active:translate-y-[1px]"
+                        style={{
+                          background:
+                            "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+                          boxShadow:
+                            "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
+                        }}
+                      >
+                        <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Kirim Pengingat</span>
+                      </a>
+                    ) : (
+                      <Link
+                        href={`/invoices/${invoice.id}`}
+                        className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#DBE5DD] bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#172820] transition-colors hover:bg-[#F1F5F2]"
+                      >
+                        <CircleAlert
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        <span>Lihat Tagihan</span>
+                      </Link>
+                    )}
+                  </footer>
+                </article>
+              );
+            })}
+          </div>
         ) : (
-          <div className="rounded-[20px] border border-[#d9e2dc] bg-white px-4 py-5 text-center">
-            <CheckCircle2 className="mx-auto h-5 w-5 text-emerald-700" />
+          <div
+            className="rounded-[20px] border border-white/90 px-4 py-5 text-center backdrop-blur-md"
+            style={{
+              background:
+                "linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
+              boxShadow:
+                "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
+            }}
+          >
+            <CheckCircle2 className="mx-auto h-5 w-5 text-[#00543A]" />
             <p className="mt-2 text-sm font-semibold text-[#172820]">
               Tidak ada tindakan mendesak
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#466555]">
               Tagihan yang perlu ditindaklanjuti akan muncul di sini.
             </p>
           </div>

@@ -61,7 +61,7 @@ function InvoiceDetailContent() {
       0,
       (Number(data.totalAmount) || 0) - (Number(data.paidAmount) || 0),
     );
-    setManualAmount(String(remaining || Number(data.totalAmount) || 0));
+    setManualAmount(String(remaining));
     setManualDate(new Date().toISOString().slice(0, 10));
     setManualSender(data.client?.name || "");
     setLoadError(null);
@@ -181,10 +181,19 @@ function InvoiceDetailContent() {
 
   async function handleRecordManualPayment(e) {
     e.preventDefault();
+    const amountNum = Number(manualAmount);
+    const remaining = Math.max(0, remainingAmount);
+    if (!Number.isFinite(amountNum) || amountNum <= 0 || amountNum > remaining) {
+      setActionNotice({
+        type: "error",
+        text: `Nominal harus lebih dari 0 dan tidak melebihi sisa tagihan ${formatRupiah(remaining)}.`,
+      });
+      return;
+    }
+
     setIsSavingManual(true);
     setActionNotice(null);
     try {
-      const amountNum = Number(manualAmount) || 0;
       await InvoiceApi.recordManualPayment(invoice.id, {
         amount: amountNum,
         paymentDate: manualDate,
@@ -369,9 +378,9 @@ function InvoiceDetailContent() {
           ) : (
             <button
               type="button"
-              disabled={invoice.status === "VOID"}
+              disabled={invoice.status === "VOID" || remainingAmount <= 0}
               onClick={() => setShowManualModal(true)}
-              className="h-10 rounded-xl bg-sky-50 border border-sky-200 text-[#00658D] hover:bg-sky-100 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="h-10 rounded-xl bg-sky-50 border border-sky-200 text-[#00658D] hover:bg-sky-100 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Catat Bayar</span>
@@ -554,12 +563,17 @@ function InvoiceDetailContent() {
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min="0.01"
+                  max={remainingAmount}
+                  step="0.01"
                   required
                   value={manualAmount}
                   onChange={(e) => setManualAmount(e.target.value)}
                   className="w-full h-11 px-3 rounded-xl border border-slate-200 text-sm font-bold text-[#111C2D] outline-none focus:border-[#00AEF0]"
                 />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Sisa tagihan: {formatRupiah(remainingAmount)}
+                </p>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">

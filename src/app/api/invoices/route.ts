@@ -33,6 +33,15 @@ export async function GET(request: Request) {
         payments: {
           orderBy: { createdAt: "desc" },
         },
+        auditLogs: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            action: true,
+            description: true,
+            createdAt: true,
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });

@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
-import { Prisma } from "@prisma/client";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 import { logAuditEvent } from "@/server/services/invoice-helpers";
+import {
+  parseManualPaymentAmount,
+  validateManualPaymentAmount,
+} from "@/server/services/payment-validation";
 import { formatRupiah } from "@/lib/format";
 
 // POST /api/invoices/[id]/payments - Catat pembayaran manual langsung dari dasbor (SRS FR-30)
@@ -22,37 +25,78 @@ export async function POST(
       return NextResponse.json({ message: "Body request tidak valid" }, { status: 400 });
     }
 
-    const amountDec = new Prisma.Decimal(Number(body.amount) || 0).toDecimalPlaces(2);
-    if (!amountDec.greaterThan(0)) {
-      return NextResponse.json({ message: "Nominal pembayaran harus lebih dari 0" }, { status: 400 });
-    }
-
-    const invoice = await prisma.invoice.findFirst({
-      where: { id, tenantId: session.tenantId },
-      select: {
-        id: true,
-        invoiceNumber: true,
-        totalAmount: true,
-        paidAmount: true,
-        status: true,
-      },
-    });
-    if (!invoice) {
-      return NextResponse.json({ message: "Invoice tidak ditemukan" }, { status: 404 });
+    const amountDec = parseManualPaymentAmount(body.amount);
+    if (!amountDec) {
+      return NextResponse.json(
+        { message: "Nominal pembayaran harus lebih dari 0 dan maksimal 2 angka desimal" },
+        { status: 400 },
+      );
     }
 
     const paymentDate = body.paymentDate ? new Date(String(body.paymentDate)) : new Date();
+    if (!Number.isFinite(paymentDate.getTime())) {
+      return NextResponse.json(
+        { message: "Tanggal pembayaran tidak valid" },
+        { status: 400 },
+      );
+    }
+
     const senderBankName = body.senderBankName ? String(body.senderBankName).trim() : "Pembayaran Langsung / Tunai";
     const senderAccountName = body.senderAccountName ? String(body.senderAccountName).trim() : "Dicatat Pemilik Usaha";
     const notes = body.notes ? String(body.notes).trim() : "Pencatatan pembayaran manual via dasbor";
-    const settlementType = body.settlementType === "PARTIAL" ? "PARTIAL" : "PAID";
+    const result = await prisma.$transaction(async (tx) => {
+      const invoice = await tx.invoice.findFirst({
+        where: { id, tenantId: session.tenantId },
+        select: {
+          id: true,
+          invoiceNumber: true,
+          totalAmount: true,
+          paidAmount: true,
+          status: true,
+        },
+      });
 
-    const newPaidAmount = invoice.paidAmount.plus(amountDec).toDecimalPlaces(2);
-    const isFullPaid = newPaidAmount.greaterThanOrEqualTo(invoice.totalAmount);
-    const newStatus = settlementType === "PARTIAL" && !isFullPaid ? "PARTIAL" : isFullPaid ? "PAID" : "PARTIAL";
+      if (!invoice) {
+        return { error: "Invoice tidak ditemukan", status: 404 as const };
+      }
+      const remainingAmount = invoice.totalAmount
+        .minus(invoice.paidAmount)
+        .toDecimalPlaces(2);
+      const validationError = validateManualPaymentAmount(
+        amountDec,
+        remainingAmount,
+        invoice.status,
+      );
+      if (validationError) {
+        return {
+          error: validationError.message,
+          status: validationError.status,
+        };
+      }
 
-    const [payment, updatedInvoice] = await prisma.$transaction([
-      prisma.payment.create({
+      const newPaidAmount = invoice.paidAmount.plus(amountDec).toDecimalPlaces(2);
+      const newStatus = newPaidAmount.greaterThanOrEqualTo(invoice.totalAmount)
+        ? "PAID"
+        : "PARTIAL";
+      const updateResult = await tx.invoice.updateMany({
+        where: {
+          id: invoice.id,
+          tenantId: session.tenantId,
+          paidAmount: invoice.paidAmount,
+          totalAmount: invoice.totalAmount,
+          status: invoice.status,
+        },
+        data: { paidAmount: newPaidAmount, status: newStatus },
+      });
+
+      if (updateResult.count !== 1) {
+        return {
+          error: "Data tagihan berubah. Muat ulang sebelum mencatat pembayaran.",
+          status: 409 as const,
+        };
+      }
+
+      const payment = await tx.payment.create({
         data: {
           invoiceId: invoice.id,
           amount: amountDec,
@@ -64,28 +108,33 @@ export async function POST(
           verifiedAt: new Date(),
           notes,
         },
-      }),
-      prisma.invoice.update({
+      });
+      const updatedInvoice = await tx.invoice.findUniqueOrThrow({
         where: { id: invoice.id },
-        data: {
-          paidAmount: newPaidAmount,
-          status: newStatus,
-        },
-      }),
-    ]);
+      });
+
+      return { payment, invoice: updatedInvoice, newStatus };
+    });
+
+    if ("error" in result) {
+      return NextResponse.json(
+        { message: result.error },
+        { status: result.status },
+      );
+    }
 
     await logAuditEvent({
       tenantId: session.tenantId,
-      invoiceId: invoice.id,
+      invoiceId: result.invoice.id,
       userId: session.userId,
       action: "MANUAL_PAYMENT",
-      description: `Pembayaran manual ${formatRupiah(amountDec)} dicatat langsung (${newStatus}).`,
+      description: `Pembayaran manual ${formatRupiah(amountDec)} dicatat langsung (${result.newStatus}).`,
     });
 
     return NextResponse.json({
       success: true,
-      payment,
-      invoice: updatedInvoice,
+      payment: result.payment,
+      invoice: result.invoice,
     }, { status: 201 });
   } catch (error) {
     return NextResponse.json(

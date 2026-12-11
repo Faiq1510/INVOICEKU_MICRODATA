@@ -2,34 +2,42 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Users, Landmark, Home, BarChart3, PlusCircle } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Home, PlusCircle, Receipt, WalletCards } from "lucide-react";
 
 export function BottomNav() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const navItems = [
-    { label: "Beranda", href: "/", icon: Home },
-    { label: "Pelanggan", href: "/clients", icon: Users },
+    { label: "Ringkasan", href: "/", icon: Home },
     {
-      label: "+ Invoice",
+      label: "Buat",
       href: "/invoices/new",
       icon: PlusCircle,
       isCenter: true,
     },
-    { label: "Rekening", href: "/settings/bank", icon: Landmark },
-    { label: "Ringkasan", href: "/reports", icon: BarChart3 },
+    { label: "Lacak", href: "/invoices", icon: Receipt },
+    {
+      label: "Bayar",
+      href: "/invoices?status=PENDING_VERIFICATION",
+      icon: WalletCards,
+    },
   ];
 
   return (
     <div className="fixed bottom-2 inset-x-0 z-50 max-w-[480px] mx-auto px-3 pointer-events-none">
       <nav className="pointer-events-auto w-full h-[60px] rounded-full bg-white/40 backdrop-blur-[20px] backdrop-saturate-[190%] border border-white/75 shadow-[0_8px_30px_0_rgba(0,84,58,0.15),inset_0_1.5px_1px_0_rgba(255,255,255,0.95)] flex items-center px-1 transition-all">
-        <div className="grid grid-cols-5 w-full items-center">
+        <div className="grid grid-cols-4 w-full items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
+            const isPaymentQueue =
+              item.href === "/invoices?status=PENDING_VERIFICATION";
+            const isActive = isPaymentQueue
+              ? pathname === "/invoices" &&
+                searchParams.get("status") === "PENDING_VERIFICATION"
+              : pathname === item.href;
 
-            // 1. Tombol Tengah (+ Invoice) - Hijau Primary #00543A
             if (item.isCenter) {
               return (
                 <Link
@@ -51,7 +59,6 @@ export function BottomNav() {
               );
             }
 
-            // 2. Tombol Navigasi Lainnya
             return (
               <Link
                 key={item.href}
