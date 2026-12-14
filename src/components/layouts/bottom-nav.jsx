@@ -9,72 +9,82 @@ export function BottomNav() {
   const pathname = usePathname();
 
   const navItems = [
-    { label: "Ringkasan", href: "/", icon: Home },
+    {
+      label: "Ringkasan",
+      href: "/",
+      icon: Home,
+      isActive: pathname === "/",
+    },
     {
       label: "Buat",
       href: "/invoices/new",
       icon: PlusCircle,
-      isCenter: true,
+      isActive: pathname === "/invoices/new",
     },
-    { label: "Lacak", href: "/invoices", icon: Receipt },
-    { label: "Bayar", href: "/payments", icon: WalletCards },
+    {
+      label: "Lacak",
+      href: "/invoices",
+      icon: Receipt,
+      isActive:
+        pathname?.startsWith("/invoices") && pathname !== "/invoices/new",
+    },
+    {
+      label: "Bayar",
+      href: "/payments",
+      icon: WalletCards,
+      isActive: pathname?.startsWith("/payments"),
+    },
   ];
 
   return (
-    <div className="fixed bottom-2 inset-x-0 z-50 max-w-[480px] mx-auto px-3 pointer-events-none">
-      <nav className="pointer-events-auto w-full h-[60px] rounded-full bg-white/40 backdrop-blur-[20px] backdrop-saturate-[190%] border border-white/75 shadow-[0_8px_30px_0_rgba(0,84,58,0.15),inset_0_1.5px_1px_0_rgba(255,255,255,0.95)] flex items-center px-1 transition-all">
-        <div className="grid grid-cols-4 w-full items-center">
+    <div className="fixed bottom-3 inset-x-0 z-50 max-w-[480px] mx-auto px-3 pointer-events-none">
+      <nav
+        aria-label="Navigasi utama"
+        className="pointer-events-auto w-full h-[62px] rounded-full bg-white/90 backdrop-blur-xl border border-white/95 px-2 flex items-center shadow-[0_12px_32px_-8px_rgba(0,84,58,0.2),0_4px_12px_-2px_rgba(15,23,42,0.06),inset_0_1.5px_0_rgba(255,255,255,1)]"
+      >
+        <div className="grid grid-cols-4 w-full items-center gap-1">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = pathname === item.href;
-
-            if (item.isCenter) {
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="flex flex-col items-center justify-center -space-y-0.5 group active:scale-95 transition-transform"
-                >
-                  <div
-                    className={`w-10 h-10 rounded-full flex items-center justify-center transition-all bg-gradient-to-tr from-[#00875E] to-[#00543A] text-white shadow-md shadow-[#00543A]/40 -translate-y-1 border border-white/60 group-hover:brightness-105 ${
-                      isActive ? "ring-2 ring-[#00543A]/40" : ""
-                    }`}
-                  >
-                    <Icon className="w-4.5 h-4.5 stroke-[2.2]" />
-                  </div>
-                  <span className="text-[9.5px] font-bold text-[#00543A]">
-                    {item.label}
-                  </span>
-                </Link>
-              );
-            }
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex flex-col items-center justify-center gap-0.5 transition-all py-0.5 active:scale-95 ${
-                  isActive
-                    ? "text-[#00543A] font-bold"
-                    : "text-slate-600 hover:text-[#111C2D] font-semibold"
-                }`}
+                aria-current={item.isActive ? "page" : undefined}
+                className="group min-h-[48px] flex flex-col items-center justify-center gap-0.5 active:scale-90 transition-transform duration-150"
               >
-                <div
-                  className={`p-0.5 rounded-lg transition-colors ${
-                    isActive
-                      ? "bg-white/60 shadow-xs border border-white/80 text-[#00543A]"
-                      : ""
+                <span
+                  key={item.isActive ? "active" : "idle"}
+                  className={`flex items-center justify-center w-11 h-7 rounded-full transition-all duration-250 ease-out ${
+                    item.isActive
+                      ? "bg-[#E5F2EA] text-[#00543A] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] animate-nav-pop"
+                      : "text-slate-500 group-hover:bg-slate-100/80 group-hover:text-[#172820]"
                   }`}
                 >
                   <Icon
-                    className={`w-4.5 h-4.5 ${
-                      isActive ? "stroke-[2.5]" : "stroke-[1.8]"
+                    className={`w-[18px] h-[18px] transition-transform duration-200 group-hover:-translate-y-0.5 ${
+                      item.isActive ? "stroke-[2.3]" : "stroke-[1.9]"
                     }`}
+                    aria-hidden="true"
                   />
-                </div>
-                <span className="text-[9.5px] leading-tight truncate px-0.5">
+                </span>
+
+                <span
+                  className={`text-[10px] leading-none tracking-tight transition-colors truncate max-w-full px-0.5 ${
+                    item.isActive
+                      ? "font-bold text-[#00543A]"
+                      : "font-medium text-slate-500 group-hover:text-[#172820]"
+                  }`}
+                >
                   {item.label}
                 </span>
+
+                <span
+                  aria-hidden="true"
+                  className={`h-1 rounded-full bg-[#00543A] transition-all duration-300 ${
+                    item.isActive ? "w-4 opacity-100" : "w-0 opacity-0"
+                  }`}
+                />
               </Link>
             );
           })}

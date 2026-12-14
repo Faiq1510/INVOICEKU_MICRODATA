@@ -60,7 +60,7 @@ export function AppShell({ children }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 pt-3 pb-[72px] space-y-4">{children}</main>
+        <main className="flex-1 px-4 pt-3 pb-[88px] space-y-4">{children}</main>
 
         <Suspense fallback={<div className="h-[68px]" />}>
           <BottomNav />

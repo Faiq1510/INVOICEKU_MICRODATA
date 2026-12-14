@@ -29,6 +29,13 @@ const primaryStyle = {
     "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
 };
 
+const pillStyle = {
+  background:
+    "linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 242, 0.84) 100%)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 2px 0 rgba(206, 224, 213, 0.85), 0 6px 12px -6px rgba(0, 84, 58, 0.12)",
+};
+
 function getTodayDateInput() {
   const date = new Date();
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -87,14 +94,14 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="manual-payment-title"
       onClick={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-[480px] space-y-4 overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl"
+        className="max-h-[86vh] w-full max-w-[448px] space-y-4 overflow-y-auto rounded-[26px] border border-white/95 bg-white p-5 shadow-[0_24px_60px_-12px_rgba(0,84,58,0.32)] animate-nav-pop"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">
@@ -105,15 +112,15 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
             >
               Catat Pembayaran Manual
             </h2>
-            <p className="mt-0.5 text-[11px] text-[#466555]">
-              {invoice.invoiceNumber}
+            <p className="mt-0.5 text-[11px] text-[#466555] font-mono">
+              {invoice.invoiceNumber} · {invoice.client?.companyName || invoice.client?.name}
             </p>
           </div>
           <button
             type="button"
             aria-label="Tutup form pembayaran"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#DBE5DD] bg-[#F7FAF5] text-[#466555] hover:text-[#172820] cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -132,31 +139,54 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
           <div>
             <label
               htmlFor="manual-amount"
-              className="mb-1 block text-[11px] font-bold uppercase text-slate-600"
+              className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#466555]"
             >
-              Nominal diterima (Rp)
+              Nominal diterima
             </label>
-            <input
-              id="manual-amount"
-              type="number"
-              min="0.01"
-              max={remaining}
-              step="0.01"
-              required
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              className="h-11 w-full rounded-xl border border-slate-200 px-3 text-sm font-bold text-[#172820] outline-none focus:border-[#00543A]"
-            />
-            <p className="mt-1 text-[11px] text-slate-500">
-              Sisa tagihan: {formatRupiah(remaining)}
-            </p>
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-xs font-bold text-[#466555]">
+                Rp
+              </span>
+              <input
+                id="manual-amount"
+                type="number"
+                min="0.01"
+                max={remaining}
+                step="0.01"
+                required
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                className="h-11 w-full rounded-xl border border-[#DBE5DD] bg-[#F7FAF5]/70 pl-9 pr-3 text-sm font-bold text-[#172820] tabular-nums outline-none transition-colors focus:border-[#00543A] focus:bg-white"
+              />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between gap-2">
+              <p className="text-[11px] text-[#466555]">
+                Sisa tagihan: <strong className="text-[#172820]">{formatRupiah(remaining)}</strong>
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setAmount(String(Math.round(remaining * 0.5)))}
+                  className="rounded-full border border-[#DBE5DD] bg-[#F7FAF5] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#00543A] hover:bg-[#E5F2EA] cursor-pointer"
+                >
+                  DP 50%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAmount(String(remaining))}
+                  className="rounded-full border border-[#DBE5DD] bg-[#E5F2EA] px-2.5 py-0.5 text-[10.5px] font-bold text-[#00543A] hover:bg-[#D1FAE5] cursor-pointer"
+                >
+                  Lunas
+                </button>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
               <label
                 htmlFor="manual-date"
-                className="mb-1 block text-[11px] font-bold uppercase text-slate-600"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#466555]"
               >
                 Tanggal bayar
               </label>
@@ -166,13 +196,13 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
                 required
                 value={paymentDate}
                 onChange={(event) => setPaymentDate(event.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-[#00543A]"
+                className="h-11 w-full rounded-xl border border-[#DBE5DD] bg-[#F7FAF5]/70 px-3 text-xs font-medium text-[#172820] outline-none transition-colors focus:border-[#00543A] focus:bg-white"
               />
             </div>
             <div>
               <label
                 htmlFor="manual-bank"
-                className="mb-1 block text-[11px] font-bold uppercase text-slate-600"
+                className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#466555]"
               >
                 Metode / Bank
               </label>
@@ -181,7 +211,7 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
                 type="text"
                 value={bank}
                 onChange={(event) => setBank(event.target.value)}
-                className="h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-[#00543A]"
+                className="h-11 w-full rounded-xl border border-[#DBE5DD] bg-[#F7FAF5]/70 px-3 text-xs font-medium text-[#172820] outline-none transition-colors focus:border-[#00543A] focus:bg-white"
               />
             </div>
           </div>
@@ -189,7 +219,7 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
           <div>
             <label
               htmlFor="manual-sender"
-              className="mb-1 block text-[11px] font-bold uppercase text-slate-600"
+              className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#466555]"
             >
               Nama pengirim / keterangan
             </label>
@@ -199,14 +229,14 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
               value={sender}
               onChange={(event) => setSender(event.target.value)}
               placeholder="Nama pengirim atau keterangan"
-              className="h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-[#00543A]"
+              className="h-11 w-full rounded-xl border border-[#DBE5DD] bg-[#F7FAF5]/70 px-3 text-xs font-medium text-[#172820] outline-none transition-colors focus:border-[#00543A] focus:bg-white"
             />
           </div>
 
           <div>
             <label
               htmlFor="manual-notes"
-              className="mb-1 block text-[11px] font-bold uppercase text-slate-600"
+              className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[#466555]"
             >
               Catatan tambahan
             </label>
@@ -216,19 +246,29 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Contoh: DP termin pertama"
-              className="h-11 w-full rounded-xl border border-slate-200 px-3 text-xs outline-none focus:border-[#00543A]"
+              className="h-11 w-full rounded-xl border border-[#DBE5DD] bg-[#F7FAF5]/70 px-3 text-xs font-medium text-[#172820] outline-none transition-colors focus:border-[#00543A] focus:bg-white"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white disabled:opacity-50"
-            style={primaryStyle}
-          >
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            {isSaving ? "Menyimpan..." : "Simpan Pembayaran"}
-          </button>
+          <div className="flex items-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-11 px-4 rounded-full border border-[#DBE5DD] text-xs font-bold text-[#172820] transition-transform active:translate-y-[1px] cursor-pointer"
+              style={pillStyle}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-200/30 text-xs font-bold text-white transition-transform active:translate-y-[1px] cursor-pointer disabled:opacity-50"
+              style={primaryStyle}
+            >
+              <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+              {isSaving ? "Menyimpan..." : "Simpan Pembayaran"}
+            </button>
+          </div>
         </form>
       </div>
     </div>
@@ -401,12 +441,12 @@ function PaymentsContent() {
               router.replace("/payments", { scroll: false });
               setSearchQuery("");
             }}
-            className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-transform active:translate-y-[1px] ${
+            className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-transform active:translate-y-[1px] cursor-pointer ${
               !isManualTab
                 ? "border-emerald-200/30 text-white"
-                : "border-white/90 text-[#172820]"
+                : "border-[#DBE5DD] text-[#172820]"
             }`}
-            style={!isManualTab ? primaryStyle : undefined}
+            style={!isManualTab ? primaryStyle : pillStyle}
           >
             Rekonsiliasi ({pendingPayments.length})
           </button>
@@ -418,12 +458,12 @@ function PaymentsContent() {
               router.replace("/payments?tab=manual", { scroll: false });
               setSearchQuery("");
             }}
-            className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-transform active:translate-y-[1px] ${
+            className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-transform active:translate-y-[1px] cursor-pointer ${
               isManualTab
                 ? "border-emerald-200/30 text-white"
-                : "border-white/90 text-[#172820]"
+                : "border-[#DBE5DD] text-[#172820]"
             }`}
-            style={isManualTab ? primaryStyle : undefined}
+            style={isManualTab ? primaryStyle : pillStyle}
           >
             Catat Manual
           </button>
@@ -630,7 +670,8 @@ function PaymentsContent() {
                     </Link>
                     <Link
                       href={`/invoices/${payment.invoiceId}`}
-                      className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border border-white/90 text-xs font-semibold text-[#172820]"
+                      className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-full border border-[#DBE5DD] text-xs font-semibold text-[#172820] transition-transform active:translate-y-[1px]"
+                      style={pillStyle}
                     >
                       Rincian
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
