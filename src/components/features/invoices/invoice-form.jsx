@@ -14,7 +14,6 @@ import {
   Landmark,
   Users,
   Save,
-  Send,
   Eye,
   MessageCircle,
   CheckCircle2,
@@ -29,7 +28,9 @@ import {
   RotateCcw,
   ExternalLink,
   QrCode,
+  Link2,
 } from "lucide-react";
+import { BuatSkeleton } from "@/components/layouts/page-skeletons";
 import {
   AuthApi,
   BankApi,
@@ -85,12 +86,7 @@ const TAX_PRESETS = [
   { label: "0%", rate: 0 },
 ];
 
-const cardStyle = {
-  background:
-    "linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
-  boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
-};
+const cardStyle = { background: "#FFFFFF" };
 
 const heroStyle = {
   background:
@@ -99,18 +95,9 @@ const heroStyle = {
     "inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 24, 16, 0.25), 0 5px 0 #003322, 0 16px 32px -10px rgba(0, 56, 38, 0.36)",
 };
 
-const primaryBtnStyle = {
-  background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
-  boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
-};
+const primaryBtnStyle = { background: "#00543A" };
 
-const pillBtnStyle = {
-  background:
-    "linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 242, 0.84) 100%)",
-  boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 2px 0 rgba(206, 224, 213, 0.85), 0 6px 12px -6px rgba(0, 84, 58, 0.12)",
-};
+const pillBtnStyle = { background: "#FFFFFF" };
 
 const LABEL_CLASS =
   "block text-[11px] font-bold text-[#466555] uppercase tracking-wider";
@@ -137,6 +124,12 @@ function calcItemAmount(item) {
   const price = Math.max(0, Number(item.unitPrice) || 0);
   const disc = Math.min(100, Math.max(0, Number(item.discountPercent) || 0));
   return Math.round(qty * price * (1 - disc / 100));
+}
+
+function getWhatsAppUrl(invoice, tenantName) {
+  const phone = normalizeWaPhone(invoice.client.phone);
+  const message = `Halo ${invoice.client.pic || invoice.client.name}, berikut tagihan ${invoice.invoiceNumber} dari ${tenantName} senilai ${formatRupiah(invoice.totalAmount)} (Jatuh tempo: ${invoice.dueDate}). Lihat detail & unggah bukti bayar di: ${invoice.publicUrl}`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 
 function createEmptyItem(unit, id) {
@@ -198,7 +191,8 @@ export function InvoiceForm() {
   const [submittedResult, setSubmittedResult] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
-  const [emailFeedback, setEmailFeedback] = useState(null);
+  const [deliveryMethod, setDeliveryMethod] = useState("whatsapp");
+  const [deliveryFeedback, setDeliveryFeedback] = useState(null);
 
   useEffect(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
@@ -475,13 +469,29 @@ export function InvoiceForm() {
     setAdhocPhone("");
     setAdhocAddress("");
     setSubmittedResult(null);
+    setCopiedLink(false);
+    setDeliveryMethod("whatsapp");
+    setDeliveryFeedback(null);
     setNotice({ type: "info", text: "Form berhasil dibersihkan." });
     handleRefreshInvoiceNumber();
   }
 
-  async function handleSubmit(targetStatus) {
+  async function openWhatsAppDelivery(invoice, popup) {
+    if (!popup) {
+      throw new Error("Popup WhatsApp diblokir oleh browser. Izinkan pop-up lalu coba lagi.");
+    }
+
+    if (invoice.status === "DRAFT") {
+      await InvoiceApi.updateStatus(invoice.id, "SENT");
+    }
+
+    popup.opener = null;
+    popup.location.href = getWhatsAppUrl(invoice, tenantName);
+  }
+
+  async function handleSubmit(targetStatus, selectedDeliveryMethod = null) {
     setNotice(null);
-    setEmailFeedback(null);
+    setDeliveryFeedback(null);
 
     if (!invoiceNumber.trim()) {
       setNotice({ type: "error", text: "Nomor invoice wajib diisi." });
@@ -527,6 +537,34 @@ export function InvoiceForm() {
       return;
     }
 
+    const deliveryClient =
+      clientMode === "adhoc"
+        ? { email: adhocEmail, phone: adhocPhone }
+        : selectedClient;
+    if (selectedDeliveryMethod === "email" && !deliveryClient.email?.trim()) {
+      setNotice({ type: "error", text: "Pelanggan belum memiliki alamat email." });
+      return;
+    }
+    if (
+      selectedDeliveryMethod === "whatsapp" &&
+      !normalizeWaPhone(deliveryClient.phone)
+    ) {
+      setNotice({ type: "error", text: "Pelanggan belum memiliki nomor WhatsApp yang valid." });
+      return;
+    }
+
+    let deliveryWindow = null;
+    if (selectedDeliveryMethod === "whatsapp") {
+      deliveryWindow = window.open("about:blank", "_blank");
+      if (!deliveryWindow) {
+        setNotice({
+          type: "error",
+          text: "Browser memblokir pop-up WhatsApp. Izinkan pop-up lalu coba lagi.",
+        });
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     try {
       let resolvedClientId = clientId;
@@ -557,7 +595,7 @@ export function InvoiceForm() {
         bankAccountId: bankAccountId || null,
         invoiceNumber: invoiceNumber.trim(),
         invoiceMode,
-        status: targetStatus,
+        status: selectedDeliveryMethod ? "DRAFT" : targetStatus,
         issueDate,
         dueDate,
         taxEnabled,
@@ -582,7 +620,7 @@ export function InvoiceForm() {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       const publicUrl = `${origin}/i/${createdInvoice.publicToken}`;
 
-      setSubmittedResult({
+      const result = {
         id: createdInvoice.id,
         publicToken: createdInvoice.publicToken,
         status: createdInvoice.status,
@@ -592,8 +630,54 @@ export function InvoiceForm() {
         totalAmount: Number(createdInvoice.totalAmount) || totals.totalAmount,
         dueDate,
         modeLabel: activeModeMeta.label,
-      });
+      };
+      let deliverySucceeded = false;
+
+      if (selectedDeliveryMethod) {
+        try {
+          if (selectedDeliveryMethod === "email") {
+            const response = await InvoiceApi.sendEmail(createdInvoice.id);
+            setDeliveryFeedback({ type: "success", text: response.message });
+          } else if (selectedDeliveryMethod === "link") {
+            await navigator.clipboard.writeText(publicUrl);
+            await InvoiceApi.updateStatus(createdInvoice.id, "SENT");
+            setCopiedLink(true);
+            setTimeout(() => setCopiedLink(false), 2000);
+            setDeliveryFeedback({
+              type: "success",
+              text: "Tautan invoice disalin dan status diubah menjadi Terkirim.",
+            });
+          } else if (selectedDeliveryMethod === "whatsapp") {
+            await openWhatsAppDelivery(result, deliveryWindow);
+            setDeliveryFeedback({
+              type: "success",
+              text: "Invoice dibuka untuk dikirim melalui WhatsApp.",
+            });
+          }
+          deliverySucceeded = true;
+        } catch (error) {
+          if (deliveryWindow && !deliveryWindow.closed) deliveryWindow.close();
+          setDeliveryFeedback({
+            type: "error",
+            text:
+              error instanceof Error
+                ? error.message
+                : "Invoice tersimpan sebagai draf, tetapi pengiriman gagal.",
+          });
+        }
+      }
+
+      setSubmittedResult(
+        deliverySucceeded
+          ? {
+              ...result,
+              status: "SENT",
+              deliveredVia: selectedDeliveryMethod,
+            }
+          : result,
+      );
     } catch (error) {
+      if (deliveryWindow && !deliveryWindow.closed) deliveryWindow.close();
       setNotice({
         type: "error",
         text: error instanceof Error ? error.message : "Gagal menyimpan invoice.",
@@ -607,27 +691,79 @@ export function InvoiceForm() {
     if (!submittedResult?.publicUrl) return;
     try {
       await navigator.clipboard.writeText(submittedResult.publicUrl);
+      if (submittedResult.status === "DRAFT") {
+        await InvoiceApi.updateStatus(submittedResult.id, "SENT");
+        setSubmittedResult((current) =>
+          current ? { ...current, status: "SENT", deliveredVia: "link" } : current,
+        );
+      }
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      // ignore clipboard fallback
+      setDeliveryFeedback({
+        type: "success",
+        text: "Tautan invoice disalin.",
+      });
+    } catch (error) {
+      setDeliveryFeedback({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Gagal menyalin tautan invoice.",
+      });
     }
   }
 
   async function handleSendEmailAfterCreate() {
     if (!submittedResult?.id) return;
     setIsSendingEmail(true);
-    setEmailFeedback(null);
+    setDeliveryFeedback(null);
     try {
       const res = await InvoiceApi.sendEmail(submittedResult.id);
-      setEmailFeedback({ type: "success", text: res.message });
+      setSubmittedResult((current) =>
+        current ? { ...current, status: "SENT", deliveredVia: "email" } : current,
+      );
+      setDeliveryFeedback({ type: "success", text: res.message });
     } catch (error) {
-      setEmailFeedback({
+      setDeliveryFeedback({
         type: "error",
         text: error instanceof Error ? error.message : "Gagal mengirim email.",
       });
     } finally {
       setIsSendingEmail(false);
+    }
+  }
+
+  async function handleSendWhatsAppAfterCreate() {
+    if (!submittedResult?.id) return;
+    const popup = window.open("about:blank", "_blank");
+    if (!popup) {
+      setDeliveryFeedback({
+        type: "error",
+        text: "Browser memblokir pop-up WhatsApp. Izinkan pop-up lalu coba lagi.",
+      });
+      return;
+    }
+
+    setDeliveryFeedback(null);
+    try {
+      await openWhatsAppDelivery(submittedResult, popup);
+      setSubmittedResult((current) =>
+        current ? { ...current, status: "SENT", deliveredVia: "whatsapp" } : current,
+      );
+      setDeliveryFeedback({
+        type: "success",
+        text: "Invoice dibuka untuk dikirim melalui WhatsApp.",
+      });
+    } catch (error) {
+      if (!popup.closed) popup.close();
+      setDeliveryFeedback({
+        type: "error",
+        text:
+          error instanceof Error
+            ? error.message
+            : "Gagal membuka WhatsApp untuk mengirim invoice.",
+      });
     }
   }
 
@@ -637,102 +773,79 @@ export function InvoiceForm() {
       ? Math.min(100, Math.round((totals.totalAmount / contractTotalNum) * 100))
       : 0;
 
+  if (isLoadingMeta) {
+    return <BuatSkeleton />;
+  }
+
   return (
     <div className="flex flex-col w-full gap-4 pb-6">
-      {/* Hero Emerald Card (serasi dengan Ringkasan Kas & Lacak) */}
       <section
-        className="relative overflow-hidden rounded-[22px] border border-emerald-200/20 p-4 text-white space-y-3.5"
-        style={heroStyle}
+        className="rounded-[20px] border border-[#DBE5DD] p-4 space-y-3"
+        style={cardStyle}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-8 -left-6 -right-6 h-28 blur-xl"
-          style={{
-            background:
-              "radial-gradient(65% 85% at 22% 70%, rgba(198, 232, 212, 0.25) 0%, transparent 70%), radial-gradient(60% 85% at 82% 65%, rgba(37, 160, 119, 0.32) 0%, transparent 72%)",
-          }}
-        />
-
-        <div className="relative z-10 flex items-center justify-between gap-2">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-[18px] font-bold tracking-tight text-white">
-              Buat Invoice Baru
-            </h1>
-            <p className="text-[11px] text-emerald-100/85 truncate">
-              {tenantName} · Form adaptif tagihan
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-bold tracking-tight text-[#172820]">
+                Buat Invoice
+              </h1>
+              <span className="rounded-full bg-[#E5F2EA] px-2.5 py-1 text-[10px] font-bold text-[#00543A]">
+                Draf Baru
+              </span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-[#466555]">
+              {tenantName} · Jatuh tempo {dueDate}
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={handleResetForm}
               title="Bersihkan form"
               aria-label="Bersihkan form"
-              className="min-h-[36px] min-w-[36px] rounded-full bg-white/12 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition-colors cursor-pointer active:scale-95"
+              className="min-h-[40px] min-w-[40px] rounded-full border border-[#DBE5DD] bg-white text-[#466555] flex items-center justify-center cursor-pointer"
+              style={pillBtnStyle}
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              className="min-h-[36px] px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
+              className="min-h-[40px] px-3 rounded-full border border-[#DBE5DD] bg-white text-xs font-semibold text-[#00543A] flex items-center gap-1.5 cursor-pointer"
+              style={pillBtnStyle}
             >
-              <Eye className="w-3.5 h-3.5 text-emerald-200" aria-hidden="true" />
-              <span>Pratinjau</span>
+              <Eye className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Pratinjau</span>
             </button>
           </div>
         </div>
 
-        {/* Live Total Strip */}
-        <div
-          className="relative z-10 rounded-2xl border border-white/25 p-3.5 backdrop-blur-md flex items-center justify-between gap-3"
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(198, 232, 212, 0.08) 55%, rgba(13, 110, 78, 0.22) 100%)",
-            boxShadow:
-              "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 33, 20, 0.18)",
-          }}
-        >
-          <div className="min-w-0">
-            <span className="text-[10px] uppercase tracking-wider text-emerald-100/85 font-semibold block">
-              Estimasi Total Tagihan ({items.length} Item)
-            </span>
-            <p className="text-2xl font-bold text-white tracking-tight tabular-nums mt-0.5 truncate">
-              {formatRupiah(totals.totalAmount)}
-            </p>
-          </div>
-          <span className="px-2.5 py-1 rounded-full bg-white/18 border border-white/25 text-emerald-50 text-[10.5px] font-bold shrink-0">
-            {activeModeMeta.label}
-          </span>
-        </div>
-
-        {/* Selector Mode Invoice */}
-        <div
-          role="tablist"
-          aria-label="Mode Invoice"
-          className="relative z-10 grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-black/15 border border-white/10"
-        >
-          {INVOICE_MODES.map((mode) => {
-            const Icon = mode.icon;
-            const active = invoiceMode === mode.id;
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => handleModeChange(mode.id)}
-                className={`min-h-[38px] px-2 py-1.5 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer active:scale-95 ${
-                  active
-                    ? "bg-white text-[#00543A] shadow-sm font-bold"
-                    : "text-emerald-100/85 hover:text-white hover:bg-white/10"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{mode.label}</span>
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-2 border-t border-[#DBE5DD] pt-3">
+          <label htmlFor="invoice-number" className="sr-only">
+            Nomor Invoice
+          </label>
+          <input
+            id="invoice-number"
+            type="text"
+            value={invoiceNumber}
+            onChange={(e) => setInvoiceNumber(e.target.value)}
+            placeholder="INV/2026/12/001"
+            className="min-h-[42px] min-w-0 flex-1 rounded-xl border border-[#DBE5DD] bg-white px-3 font-mono text-sm font-semibold text-[#172820] focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15"
+          />
+          <button
+            type="button"
+            onClick={handleRefreshInvoiceNumber}
+            disabled={isRefreshingNumber}
+            title="Buat nomor invoice otomatis berikutnya"
+            className="min-h-[42px] px-3 rounded-xl border border-[#DBE5DD] bg-white text-xs font-semibold text-[#00543A] flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+            style={pillBtnStyle}
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isRefreshingNumber ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            Auto
+          </button>
         </div>
       </section>
 
@@ -757,77 +870,40 @@ export function InvoiceForm() {
         </div>
       )}
 
-      {/* 1. Informasi Penagihan */}
+      {/* Pelanggan dan detail tagihan */}
       <section
-        className="rounded-[22px] border border-white/90 p-4 backdrop-blur-md space-y-3.5"
+        className="rounded-[20px] border border-[#DBE5DD] p-4 space-y-3.5"
         style={cardStyle}
       >
-        <h2 className="text-sm font-bold text-[#172820]">
-          Informasi Penagihan
-        </h2>
-
-        <div className="space-y-1.5">
-          <label className={LABEL_CLASS} htmlFor="invoice-number">
-            Nomor Invoice
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="invoice-number"
-              type="text"
-              value={invoiceNumber}
-              onChange={(e) => setInvoiceNumber(e.target.value)}
-              placeholder="INV/2026/12/001"
-              className={`${INPUT_CLASS} font-mono`}
-            />
-            <button
-              type="button"
-              onClick={handleRefreshInvoiceNumber}
-              disabled={isRefreshingNumber}
-              title="Buat nomor invoice otomatis berikutnya"
-              className="min-h-[44px] px-3 rounded-xl border border-[#DBE5DD] text-xs font-semibold text-[#00543A] flex items-center gap-1.5 shrink-0 transition-transform active:translate-y-[1px] cursor-pointer disabled:opacity-60"
-              style={pillBtnStyle}
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${isRefreshingNumber ? "animate-spin" : ""}`}
-                aria-hidden="true"
-              />
-              <span>Auto</span>
-            </button>
-          </div>
-        </div>
+        <h2 className="text-sm font-bold text-[#172820]">Pelanggan</h2>
 
         {/* Pelanggan Terdaftar vs Klien Baru Ad-hoc */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <label className={LABEL_CLASS} htmlFor="invoice-client">
-              Pelanggan / Klien
+            <label
+              className={LABEL_CLASS}
+              htmlFor={
+                clientMode === "registered"
+                  ? "invoice-client"
+                  : "adhoc-client-name"
+              }
+            >
+              Tagih kepada
             </label>
-            <div className="flex items-center gap-1 bg-[#E5F2EA]/90 border border-[#DBE5DD] p-0.5 rounded-full text-[11px] font-bold">
-              {clients.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setClientMode("registered")}
-                  className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
-                    clientMode === "registered"
-                      ? "bg-white text-[#00543A] shadow-2xs"
-                      : "text-[#466555]"
-                  }`}
-                >
-                  Terdaftar
-                </button>
-              )}
+            {clients.length > 0 && (
               <button
                 type="button"
-                onClick={() => setClientMode("adhoc")}
-                className={`px-2.5 py-1 rounded-full transition-all cursor-pointer ${
-                  clientMode === "adhoc"
-                    ? "bg-white text-[#00543A] shadow-2xs"
-                    : "text-[#466555]"
-                }`}
+                onClick={() =>
+                  setClientMode((current) =>
+                    current === "registered" ? "adhoc" : "registered",
+                  )
+                }
+                className="min-h-[40px] px-3 rounded-full border border-[#DBE5DD] bg-white text-[11px] font-bold text-[#00543A] cursor-pointer"
+                style={pillBtnStyle}
               >
-                + Klien Baru
+                {clientMode === "registered" ? "+ Pelanggan baru" : "Pilih pelanggan"}
               </button>
-            </div>
+            )}
           </div>
 
           {clientMode === "registered" && clients.length > 0 ? (
@@ -840,7 +916,13 @@ export function InvoiceForm() {
                 <select
                   id="invoice-client"
                   value={clientId}
-                  onChange={(e) => setClientId(e.target.value)}
+                  onChange={(e) => {
+                    if (e.target.value === "__adhoc__") {
+                      setClientMode("adhoc");
+                    } else {
+                      setClientId(e.target.value);
+                    }
+                  }}
                   disabled={isLoadingMeta}
                   className={`${INPUT_CLASS} pl-9 cursor-pointer`}
                 >
@@ -849,6 +931,7 @@ export function InvoiceForm() {
                       {c.companyName ? `${c.companyName} (${c.name})` : c.name}
                     </option>
                   ))}
+                  <option value="__adhoc__">Pelanggan ad-hoc</option>
                 </select>
               </div>
               <div className="rounded-xl border border-[#DBE5DD] bg-[#F7FAF5]/90 px-3 py-2 text-[11px] text-[#466555] flex flex-wrap items-center justify-between gap-1">
@@ -863,6 +946,7 @@ export function InvoiceForm() {
           ) : (
             <div className="rounded-2xl bg-[#F7FAF5]/90 border border-[#DBE5DD] p-3 space-y-2.5">
               <input
+                id="adhoc-client-name"
                 type="text"
                 value={adhocName}
                 onChange={(e) => setAdhocName(e.target.value)}
@@ -903,6 +987,11 @@ export function InvoiceForm() {
           )}
         </div>
 
+        <div className="border-t border-[#DBE5DD] pt-3">
+          <h3 className="mb-3 text-xs font-bold text-[#172820]">
+            Detail Tagihan
+          </h3>
+        </div>
         <div className="grid grid-cols-2 gap-2.5">
           <div className="space-y-1.5">
             <label className={LABEL_CLASS} htmlFor="issue-date">
@@ -1100,12 +1189,12 @@ export function InvoiceForm() {
 
       {/* 3. Rincian Item Tagihan Dinamis + Katalog FR-06 */}
       <section
-        className="rounded-[22px] border border-white/90 p-4 backdrop-blur-md space-y-3"
+        className="rounded-[20px] border border-[#DBE5DD] p-4 space-y-3"
         style={cardStyle}
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#172820]">
-            Rincian Item ({items.length})
+            Item Tagihan <span className="text-[#466555]">({items.length})</span>
           </h2>
           <button
             type="button"
@@ -1116,6 +1205,36 @@ export function InvoiceForm() {
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Tambah Baris</span>
           </button>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Mode invoice"
+          className="grid grid-cols-3 gap-1.5 rounded-2xl border border-[#DBE5DD] bg-[#F1F5F0] p-1"
+        >
+          {INVOICE_MODES.map((mode) => {
+            const Icon = mode.icon;
+            const active = invoiceMode === mode.id;
+            return (
+              <button
+                key={mode.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => handleModeChange(mode.id)}
+                className={`min-h-[42px] px-2 rounded-full text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[#00543A] text-white"
+                    : "text-[#466555] hover:bg-white"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  {mode.id === "project_milestone" ? "Proyek" : mode.label}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {catalogItems.length > 0 && (
@@ -1296,13 +1415,46 @@ export function InvoiceForm() {
             );
           })}
         </div>
+
+        <div className="space-y-1.5 border-t border-[#DBE5DD] pt-3 text-xs">
+          <div className="flex justify-between text-[#466555]">
+            <span>Subtotal</span>
+            <span className="font-semibold text-[#172820] tabular-nums">
+              {formatRupiah(totals.subtotal)}
+            </span>
+          </div>
+          {totals.discount > 0 && (
+            <div className="flex justify-between text-rose-600">
+              <span>Diskon</span>
+              <span className="font-semibold tabular-nums">
+                − {formatRupiah(totals.discount)}
+              </span>
+            </div>
+          )}
+          {taxEnabled && (
+            <div className="flex justify-between text-[#466555]">
+              <span>Pajak ({totals.taxRate}%)</span>
+              <span className="font-semibold text-[#172820] tabular-nums">
+                {totals.taxAmount < 0 ? "− " : "+ "}
+                {formatRupiah(Math.abs(totals.taxAmount))}
+              </span>
+            </div>
+          )}
+          <div className="flex justify-between border-t border-[#DBE5DD] pt-2.5 text-sm font-bold text-[#172820]">
+            <span>Total Tagihan</span>
+            <span className="text-[#00543A] text-base tabular-nums">
+              {formatRupiah(totals.totalAmount)}
+            </span>
+          </div>
+        </div>
       </section>
 
-      {/* 4. Diskon & Pajak On/Off */}
+      {/* Pengaturan diskon dan pajak */}
       <section
-        className="rounded-[22px] border border-white/90 p-4 backdrop-blur-md space-y-3.5"
+        className="rounded-[20px] border border-[#DBE5DD] p-4 space-y-3.5"
         style={cardStyle}
       >
+        <h2 className="text-sm font-bold text-[#172820]">Diskon &amp; Pajak</h2>
         <div className="space-y-1.5">
           <label className={LABEL_CLASS} htmlFor="invoice-discount">
             Diskon Tambahan
@@ -1392,44 +1544,70 @@ export function InvoiceForm() {
         </div>
       </section>
 
-      {/* 5. Ringkasan Kalkulasi & Tombol Aksi */}
+      {/* Kanal pengiriman dan aksi */}
       <section
-        className="rounded-[22px] border border-white/90 p-4 backdrop-blur-md space-y-3.5"
+        className="rounded-[20px] border border-[#DBE5DD] p-4 space-y-3.5"
         style={cardStyle}
       >
-        <div className="space-y-1.5 text-xs">
-          <div className="flex justify-between text-[#466555]">
-            <span>Subtotal</span>
-            <span className="font-semibold text-[#172820] tabular-nums">
-              {formatRupiah(totals.subtotal)}
-            </span>
-          </div>
-          {totals.discount > 0 && (
-            <div className="flex justify-between text-rose-600">
-              <span>Diskon</span>
-              <span className="font-semibold tabular-nums">
-                − {formatRupiah(totals.discount)}
-              </span>
-            </div>
-          )}
-          {taxEnabled && (
-            <div className="flex justify-between text-[#466555]">
-              <span>Pajak ({totals.taxRate}%)</span>
-              <span className="font-semibold text-[#172820] tabular-nums">
-                {totals.taxAmount < 0 ? "− " : "+ "}
-                {formatRupiah(Math.abs(totals.taxAmount))}
-              </span>
-            </div>
-          )}
-          <div className="flex justify-between pt-2.5 border-t border-[#DBE5DD] text-sm font-bold text-[#172820]">
-            <span>Total Tagihan</span>
-            <span className="text-[#00543A] text-base tabular-nums">
-              {formatRupiah(totals.totalAmount)}
-            </span>
-          </div>
+        <div>
+          <h2 className="text-sm font-bold text-[#172820]">
+            Kirim Invoice Melalui
+          </h2>
+          <p className="mt-0.5 text-[11px] text-[#466555]">
+            Pilih cara mengirim tagihan kepada pelanggan.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2.5 pt-1">
+        <div
+          role="group"
+          aria-label="Pilih kanal pengiriman"
+          className="grid grid-cols-3 gap-2"
+        >
+          {[
+            { id: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
+            { id: "email", label: "Email", Icon: Mail },
+            { id: "link", label: "Tautan", Icon: Link2 },
+          ].map(({ id, label, Icon }) => {
+            const active = deliveryMethod === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setDeliveryMethod(id)}
+                className={`min-h-[48px] rounded-xl border px-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                  active
+                    ? "border-[#00543A] bg-[#E5F2EA] text-[#00543A]"
+                    : "border-[#DBE5DD] bg-white text-[#466555] hover:bg-[#F7FAF5]"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="rounded-xl border border-[#DBE5DD] bg-[#F7FAF5] px-3 py-2.5 text-xs">
+          <p className="font-bold text-[#172820]">
+            {deliveryMethod === "whatsapp"
+              ? "Nomor WhatsApp tujuan"
+              : deliveryMethod === "email"
+                ? "Email tujuan"
+                : "Tautan portal klien"}
+          </p>
+          <p className="mt-0.5 break-all text-[#466555]">
+            {deliveryMethod === "whatsapp"
+              ? (clientMode === "adhoc" ? adhocPhone : selectedClient.phone) ||
+                "Nomor WhatsApp belum diisi"
+              : deliveryMethod === "email"
+                ? (clientMode === "adhoc" ? adhocEmail : selectedClient.email) ||
+                  "Email pelanggan belum diisi"
+                : "Tautan publik dibuat setelah invoice tersimpan."}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5 border-t border-[#DBE5DD] pt-3">
           <button
             type="button"
             disabled={isSubmitting}
@@ -1444,12 +1622,26 @@ export function InvoiceForm() {
           <button
             type="button"
             disabled={isSubmitting}
-            onClick={() => handleSubmit("SENT")}
+            onClick={() => handleSubmit("SENT", deliveryMethod)}
             className="min-h-[46px] flex-1 rounded-full border border-emerald-200/30 text-white text-xs sm:text-sm font-bold transition-transform active:translate-y-[1px] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             style={primaryBtnStyle}
           >
-            <Send className="w-4 h-4" aria-hidden="true" />
-            <span>{isSubmitting ? "Menyimpan..." : "Terbitkan Invoice"}</span>
+            {deliveryMethod === "whatsapp" ? (
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+            ) : deliveryMethod === "email" ? (
+              <Mail className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Link2 className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span>
+              {isSubmitting
+                ? "Memproses..."
+                : deliveryMethod === "whatsapp"
+                  ? "Kirim via WhatsApp"
+                  : deliveryMethod === "email"
+                    ? "Kirim Email"
+                    : "Salin Tautan"}
+            </span>
           </button>
         </div>
       </section>
@@ -1480,7 +1672,15 @@ export function InvoiceForm() {
                 </h3>
                 <p className="text-[11px] text-[#466555]">
                   {submittedResult
-                    ? "Siap dibagikan ke klien Anda"
+                    ? submittedResult.deliveredVia
+                      ? `Pengiriman diproses via ${
+                          submittedResult.deliveredVia === "whatsapp"
+                            ? "WhatsApp"
+                            : submittedResult.deliveredVia === "email"
+                              ? "Email"
+                              : "tautan"
+                        }`
+                      : "Siap dibagikan ke klien Anda"
                     : `${tenantName} · Mode ${activeModeMeta.label}`}
                 </p>
               </div>
@@ -1534,6 +1734,7 @@ export function InvoiceForm() {
                   <Link
                     href={`/i/${submittedResult.publicToken}`}
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="min-h-[42px] rounded-full border border-[#DBE5DD] text-xs font-semibold text-[#00543A] flex items-center justify-center gap-1.5 transition-transform active:translate-y-[1px]"
                     style={pillBtnStyle}
                   >
@@ -1542,47 +1743,52 @@ export function InvoiceForm() {
                   </Link>
                 </div>
 
-                {submittedResult.client.email && (
-                  <button
-                    type="button"
-                    disabled={isSendingEmail}
-                    onClick={handleSendEmailAfterCreate}
-                    className="w-full min-h-[44px] rounded-full text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-transform active:translate-y-[1px]"
-                    style={primaryBtnStyle}
-                  >
-                    <Mail className="w-4 h-4" />
-                    <span>
-                      {isSendingEmail ? "Mengirim..." : "Kirim Email + PDF"}
-                    </span>
-                  </button>
-                )}
+                {submittedResult.client.email &&
+                  submittedResult.deliveredVia !== "email" && (
+                    <button
+                      type="button"
+                      disabled={isSendingEmail}
+                      onClick={handleSendEmailAfterCreate}
+                      className="w-full min-h-[44px] rounded-full text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-transform active:translate-y-[1px]"
+                      style={primaryBtnStyle}
+                    >
+                      <Mail className="w-4 h-4" />
+                      <span>
+                        {isSendingEmail ? "Mengirim..." : "Kirim Email + PDF"}
+                      </span>
+                    </button>
+                  )}
 
-                {emailFeedback && (
+                {deliveryFeedback && (
                   <p
+                    role={
+                      deliveryFeedback.type === "success" ? "status" : "alert"
+                    }
                     className={`text-xs rounded-xl px-3 py-2 border ${
-                      emailFeedback.type === "success"
+                      deliveryFeedback.type === "success"
                         ? "bg-[#ECFDF5] border-[#BCE8D1] text-[#00543A]"
                         : "bg-rose-50 border-rose-200 text-rose-700"
                     }`}
                   >
-                    {emailFeedback.text}
+                    {deliveryFeedback.text}
                   </p>
                 )}
 
                 <div className="flex items-center gap-2 pt-1">
-                  {normalizeWaPhone(submittedResult.client.phone) && (
-                    <a
-                      href={`https://wa.me/${normalizeWaPhone(submittedResult.client.phone)}?text=${encodeURIComponent(
-                        `Halo ${submittedResult.client.pic}, berikut tagihan ${submittedResult.invoiceNumber} dari ${tenantName} senilai ${formatRupiah(submittedResult.totalAmount)} (Jatuh tempo: ${submittedResult.dueDate}). Lihat detail & unggah bukti bayar di: ${submittedResult.publicUrl}`,
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-[44px] flex-1 rounded-full bg-[#25d366] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
-                    >
-                      <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                      <span>Kirim WhatsApp</span>
-                    </a>
-                  )}
+                  {normalizeWaPhone(submittedResult.client.phone) &&
+                    submittedResult.deliveredVia !== "whatsapp" && (
+                      <button
+                        type="button"
+                        onClick={handleSendWhatsAppAfterCreate}
+                        className="min-h-[44px] flex-1 rounded-full bg-[#25d366] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+                      >
+                        <MessageCircle
+                          className="w-4 h-4"
+                          aria-hidden="true"
+                        />
+                        <span>Kirim WhatsApp</span>
+                      </button>
+                    )}
                   <Link
                     href={`/invoices/${submittedResult.id}`}
                     className="min-h-[44px] px-4 rounded-full border border-[#DBE5DD] text-[#172820] text-xs font-bold flex items-center justify-center"
@@ -1746,13 +1952,25 @@ export function InvoiceForm() {
                     disabled={isSubmitting}
                     onClick={() => {
                       setPreviewOpen(false);
-                      handleSubmit("SENT");
+                      handleSubmit("SENT", deliveryMethod);
                     }}
                     className="min-h-[42px] flex-1 rounded-full text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-transform active:translate-y-[1px]"
                     style={primaryBtnStyle}
                   >
-                    <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Terbitkan Invoice</span>
+                    {deliveryMethod === "whatsapp" ? (
+                      <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : deliveryMethod === "email" ? (
+                      <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <Link2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {deliveryMethod === "whatsapp"
+                        ? "Kirim via WhatsApp"
+                        : deliveryMethod === "email"
+                          ? "Kirim Email"
+                          : "Salin Tautan"}
+                    </span>
                   </button>
                 </div>
               </div>

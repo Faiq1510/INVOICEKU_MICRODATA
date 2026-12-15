@@ -10,6 +10,7 @@ import {
   Plus,
 } from "lucide-react";
 import { AuthApi, InvoiceApi, ReportsApi } from "@/lib/api";
+import { RingkasanSkeleton } from "@/components/layouts/page-skeletons";
 
 const initialStats = {
   verifiedRevenue: 0,
@@ -165,6 +166,10 @@ export default function HomePage() {
   const monthLabel = latestReportMonth
     ? `${latestReportMonth.month} ${latestReportMonth.year}`
     : "";
+
+  if (isLoading) {
+    return <RingkasanSkeleton />;
+  }
 
   return (
     <div className="flex flex-col gap-4 pb-4">

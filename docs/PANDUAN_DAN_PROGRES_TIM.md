@@ -1,7 +1,7 @@
 # 📘 Panduan Pengembangan & Progres Kode Tim — InvoiceKu
 
 > **Proyek:** InvoiceKu (Multi-Tenant B2B Invoicing SaaS)  
-> **Pembaruan progres per 14 Desember 2026:** Revisi Dashboard dan Lacak tersedia, dan antrean pembayaran telah dipisahkan ke halaman `/payments`. Build, lint terarah, serta tes pembayaran dan tracking lulus pada verifikasi lokal terakhir; verifikasi end-to-end di staging belum dilakukan. Pekerjaan utama yang tersisa: pembatasan akses Super Admin, penyesuaian beberapa bagian UI terhadap Design Spec, dan konfigurasi deployment.
+> **Pembaruan progres per 15 Desember 2026:** Revisi Dashboard dan Lacak tersedia, antrean pembayaran telah dipisahkan ke `/payments`, dan skeleton loading per halaman diterapkan pada Ringkasan, Buat, Lacak, dan Bayar. Pemeriksaan build/lint terakhir yang tercatat dilakukan pada 14 Desember; perubahan skeleton tanggal 15 Desember belum diverifikasi ulang. Verifikasi end-to-end di staging belum dilakukan. Pekerjaan utama yang tersisa: pembatasan akses Super Admin, penyesuaian beberapa bagian UI terhadap Design Spec, dan konfigurasi deployment.
 > **Target Pengguna:** Pemilik Bisnis, Freelancer, Agensi, & Tim Pengelola Keuangan UMKM
 
 ---
@@ -47,8 +47,7 @@ invoiceku/
 │   │   └── ui/                         # Komponen visual generik
 │   ├── lib/                            # Utilitas lintas fitur
 │   ├── proxy.ts
-│   └── server/                         # Backend: actions, database, integrations
-│       ├── actions/
+│   └── server/                         # Backend: database dan integrations
 │       ├── db/
 │       └── services/
 ```
@@ -68,8 +67,8 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 - **Fungsi Utama:** Menyediakan styling dasar aplikasi berbasis **Tailwind CSS v4** dan mendefinisikan keyframe animasi visual.
 - **Fitur Penting:**
   - `@import "tailwindcss";`: Mengaktifkan compiler engine Tailwind v4.
-  - `@keyframes currency-float`, `currency-drift`, `currency-pulse`: Animasi aksen ornamen visual rupiah/dolar transparan pada Hero Card agar dashboard tampil dinamis namun tetap profesional.
-  - Custom utility classes untuk scrollbar tersembunyi (`no-scrollbar`) agar carousel kartu tagihan dapat digeser halus di mobile tanpa garis scrollbar yang mengganggu.
+  - `@keyframes currency-float`, `currency-drift`, `currency-pulse`: Utilitas animasi yang masih tersedia untuk komponen dashboard lama; komponen tersebut tidak digunakan oleh halaman dashboard saat ini.
+  - Custom utility class scrollbar tersembunyi (`no-scrollbar`) untuk baris filter horizontal pada layar mobile.
 
 #### 2. `src/app/layout.jsx`
 
@@ -97,17 +96,20 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 
 - **Fungsi Utama:** Dock navigasi melayang (_floating bottom dock_) dengan desain kaca kristal (_crystal glass_).
 - **Fitur & Logika Kode:**
-  - **Efek Kaca:** `bg-white/40 backdrop-blur-[20px] backdrop-saturate-[190%] border border-white/75 shadow-[0_8px_30px_0_rgba(0,174,240,0.15)]`.
+  - **Efek Kaca:** Latar transparan bergradasi, `backdrop-filter` blur/saturate, border tipis, dan bayangan berlapis.
   - **4 Rute Navigasi sesuai Design Spec:**
     1. `Ringkasan` (`/`) — Dashboard.
     2. `Buat` (`/invoices/new`) — Pembuatan invoice.
     3. `Lacak` (`/invoices`) — Daftar dan pelacakan invoice.
     4. `Bayar` (`/payments`) — Rekonsiliasi dan pencatatan manual.
-  - **Active State Detection:** Menggunakan `usePathname()` dari Next.js untuk mendeteksi halaman aktif.
+  - **Active State Detection:** Menggunakan `usePathname()` dan mencocokkan rute bertingkat seperti `/invoices/[id]` serta `/payments/...`.
+  - **Interaksi:** Pil aktif mengikuti drag pointer; tautan memiliki label aksesibel, fokus keyboard, dan dapat dipilih melalui klik.
 
 ---
 
 ### C. UI Feature Components (`src/components/features/`)
+
+> Komponen dashboard pada bagian ini masih ada di source, tetapi tidak diimpor oleh halaman Ringkasan saat ini. Dashboard aktif dirender langsung dari `src/app/(owner)/page.jsx`.
 
 #### 5. `src/components/features/dashboard/hero-balance.jsx`
 
@@ -157,13 +159,11 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 
 ### D. Halaman Utama / Dashboard (`src/app/(owner)/page.jsx`)
 
-- **Fungsi Utama:** Berfungsi sebagai _Page Orchestrator_ yang merakit seluruh komponen di atas menjadi satu kesatuan dashboard yang hidup.
+- **Fungsi Utama:** Mengambil dan merender dashboard langsung di halaman; komponen `HeroBalance`, `SectionCarousel`, dan `InvoiceCard` di atas bukan bagian dari render aktif.
 - **Peran Teknis:**
-  - Mengambil profil sesi, statistik, dan daftar invoice melalui API; data dashboard bukan lagi mock.
-  - Mengatur susunan tampilan:
-    1. **Greeting Bar:** Menampilkan identitas pengguna dan tenant dari sesi.
-    2. **Hero Financial Card:** Menampilkan pendapatan terverifikasi dan piutang dari statistik API.
-    3. **4 Carousel Lifecycle:** Mengelompokkan invoice riil menurut statusnya.
+  - Mengambil profil sesi, statistik, daftar invoice, dan ringkasan laporan melalui API.
+  - Menampilkan empat hitungan status, pendapatan terverifikasi, total piutang, jumlah invoice terlambat, grafik pendapatan/piutang, dan daftar tindakan.
+  - Menampilkan `RingkasanSkeleton` selama data dashboard masih dimuat.
 
 ---
 
@@ -177,7 +177,7 @@ Berikut adalah penjelasan menyeluruh mengenai peran dan fungsi teknis dari setia
 #### 9. `src/server/services/minio.ts`
 
 - **Fungsi Utama:** Klien integrasi Object Storage S3-compatible (MinIO).
-- **Fitur:** Menyiapkan bucket `invoiceku-receipts` secara otomatis untuk penyimpanan bukti pembayaran dan logo perusahaan tenant secara terisolasi.
+- **Fitur:** Menggunakan `MINIO_BUCKET_NAME` (default `invoiceku`) dan membuat bucket jika belum ada. Bukti pembayaran diunggah lewat presigned POST dengan batas 5 MB dan pemeriksaan signature; PDF invoice/kuitansi disimpan pada prefix per tenant. Alur unggah logo belum ditemukan pada source saat ini.
 
 ---
 
@@ -187,9 +187,9 @@ Berikut ringkasan status implementasi terhadap kebutuhan utama:
 
 | ID Kebutuhan SRS | Cakupan                                                 | Status                                                                            |
 | :--------------- | :------------------------------------------------------ | :-------------------------------------------------------------------------------- |
-| **FR-01–FR-04**  | Auth, profil tenant, rekening, dan isolasi tenant       | **Tersedia**                                                                      |
+| **FR-01–FR-04**  | Auth, profil tenant, rekening, dan isolasi tenant       | **Tersedia; pembatasan role Super Admin pada route owner masih menjadi gap**      |
 | **FR-05–FR-07**  | Pelanggan, katalog, dan pelanggan ad-hoc                | **Fungsi inti tersedia; halaman pengelolaan katalog belum ada**                   |
-| **FR-08–FR-17**  | Pembuatan, pengiriman, dan lifecycle invoice            | **Tersedia**                                                                      |
+| **FR-08–FR-17**  | Pembuatan, pengiriman, dan lifecycle invoice            | **Fungsi inti tersedia; alur termin lintas invoice belum ada**                    |
 | **FR-18–FR-20**  | Status `VIEWED`/`OVERDUE` dan audit trail               | **Endpoint diuji manual di lokal; jadwal cron staging belum dikonfigurasi**       |
 | **FR-21–FR-29**  | Portal publik, unggah bukti, rekonsiliasi, dan kuitansi | **Alur inti tersedia; uji staging belum dilakukan**                              |
 | **FR-30**        | Pencatatan pembayaran manual                            | **Tersedia di `/payments`; form lanjutan Design Spec belum lengkap**              |
@@ -202,7 +202,7 @@ Berikut ringkasan status implementasi terhadap kebutuhan utama:
 
 ## 5. Panduan Tim & Progres Pengembangan
 
-Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **14 Desember 2026**:
+Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **15 Desember 2026**:
 
 | Tahap | Cakupan                                                                 | Status                                                                     |
 | :---- | :---------------------------------------------------------------------- | :------------------------------------------------------------------------- |
@@ -210,7 +210,7 @@ Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **14 Desember
 | **2** | AppShell, halaman auth/portal, dan konfigurasi PWA                      | **Selesai; skor Lighthouse dan instalasi di perangkat belum diverifikasi** |
 | **3** | Validasi dan penyimpanan bukti pembayaran di MinIO                      | **Selesai; bukan pemindaian malware**                                      |
 | **4** | Integrasi Auth, pelanggan, dan rekening                                 | **Selesai**                                                                |
-| **5** | Integrasi dashboard, invoice, laporan, portal publik, dan halaman owner | **Fitur inti tersedia; uji end-to-end menunggu staging**                    |
+| **5** | Integrasi dashboard, invoice, laporan, portal publik, dan halaman owner | **Fitur inti dan skeleton loading tersedia; uji end-to-end menunggu staging** |
 | **6** | Fitur SRS lanjutan                                                      | **Sebagian besar tersedia; gap akses Super Admin dan deployment tersisa**   |
 
 > Status "Selesai" pada tabel berarti implementasi ditemukan di source; bukan sign-off seluruh alur runtime atau konfigurasi produksi.
@@ -221,6 +221,7 @@ Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **14 Desember
 - **Isolasi dan data owner:** API privat menggunakan tenant dari sesi; dashboard, pelanggan, rekening, invoice, verifikasi, kuitansi, pengaturan profil, dan laporan menggunakan API.
 - **Portal publik:** Menggunakan invoice/token dan API pembayaran nyata; fallback `mockPublicInvoice` sudah tidak ada.
 - **Revisi Dashboard:** Menampilkan empat ringkasan status, pendapatan terverifikasi, total piutang, jumlah invoice terlambat, satu chart, dan daftar tindakan. Chart lama telah dihapus. Badge pertumbuhan, jumlah invoice lunas bulan berjalan, dan persentase tepat waktu yang dicantumkan Design Spec belum tersedia. Chart saat ini menggabungkan pendapatan per bulan dengan piutang terbuka saat ini menurut bulan jatuh tempo; ini bukan riwayat piutang bulanan.
+- **Loading halaman:** `RingkasanSkeleton`, `BuatSkeleton`, `LacakSkeleton`, dan `BayarSkeleton` digunakan selama fetch data/metadata atau saat `Suspense` menunggu konten. Empat `loading.jsx` pada route terkait sudah dihapus agar fallback berasal dari halaman/komponen fitur.
 - **Revisi Lacak:** `/invoices` memuat filter status, pencarian, aktivitas terakhir, mini timeline, dan tautan ke detail. Status aktif tetap satu per invoice; riwayat status disimpan sebagai audit log. Perubahan status overdue juga bergantung pada pemanggilan endpoint/scheduler, bukan daftar status lama yang menumpuk.
 - **Revisi Bayar:** `/payments` memiliki tab Rekonsiliasi dan Catat Manual serta memakai endpoint antrean, rekonsiliasi, dan pembayaran manual yang telah tersedia. Tombol Bayar di navigasi mengarah ke route ini; URL lama `/invoices?status=PENDING_VERIFICATION` dialihkan. Form manual masih berupa dialog dari tab, bukan halaman `/payments/manual` pada Design Spec.
 - **Fitur SRS Tahap 6:** `Prisma.Decimal`, penomoran invoice di server, PDF invoice/kuitansi, endpoint overdue, `AuditLog`, katalog tersimpan, pembayaran manual, dan monitoring tenant tersedia.
@@ -241,6 +242,7 @@ Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **14 Desember
 
 **Sudah dilakukan**
 
+- [x] Tambahkan skeleton loading khusus untuk halaman Ringkasan, Buat Invoice, Lacak, dan Bayar; kondisi data/metadata yang selesai dimuat kembali menampilkan konten normal.
 - [x] Uji manual `POST /api/cron/overdue` berhasil merespons HTTP 200 di lingkungan lokal. Ini menguji endpoint, bukan jadwal otomatis.
 - [x] Audit source konfigurasi JWT, SMTP, dan MinIO/CORS. `JWT_SECRET` kini divalidasi minimal 32 byte; kode tidak dapat memastikan tingkat keacakannya. Temuan lain: SMTP dapat memakai mode simulasi; MinIO memiliki default development; konfigurasi CORS MinIO belum tersedia di repo. Nilai rahasia `.env` tidak diperiksa atau dicatat.
 - [x] Temukan gap sesi Super Admin: pada uji lokal, sesi tersebut masih dapat membuka `/clients` dan melihat piutang, tidak sesuai SRS Bab 2.4. API admin sudah memeriksa role, tetapi pemeriksaan tersebut belum menggantikan pembatasan akses owner.
@@ -248,6 +250,7 @@ Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **14 Desember
 
 **Masih perlu dikerjakan sebelum staging**
 
+- [ ] Jalankan ulang lint dan build setelah perubahan skeleton loading 15 Desember; hasil verifikasi 14 Desember tidak mencakup perubahan tersebut.
 - [ ] Pisahkan sesi/rute Super Admin dan batasi aksesnya dari halaman serta API tenant, termasuk data keuangan; verifikasi lagi temuan akses `/clients` pada staging.
 - [x] Validasi `JWT_SECRET` yang kosong/kurang dari 32 byte ditolak; isi dengan nilai acak hasil generator sebelum staging.
 - [ ] Tegaskan konfigurasi production: SMTP wajib tersedia (bukan simulasi) dan kredensial MinIO tidak memakai default development.
@@ -276,6 +279,7 @@ Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **14 Desember
 - `npm run lint` **lulus** pada pemeriksaan 8 Desember 2026.
 - Pemeriksaan lokal 14 Desember 2026: ESLint terarah untuk halaman pembayaran/invoice/navigasi **lulus**; empat tes pembayaran manual dan tracking **lulus**.
 - `npm run build` **lulus** pada pemeriksaan 14 Desember 2026; route `/payments` berhasil dikompilasi bersama route aplikasi lainnya.
+- Perubahan skeleton loading 15 Desember 2026 **belum diverifikasi ulang** dengan lint/build.
 - `npx tsc --noEmit` dan pengujian runtime pernah dicatat lulus pada verifikasi sebelumnya; keduanya tidak dijalankan ulang saat pembaruan dokumen ini.
 
 > 💡 **Standar Koding Tim:**

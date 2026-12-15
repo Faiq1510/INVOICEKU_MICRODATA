@@ -18,6 +18,7 @@ import {
 import { InvoiceApi } from "@/lib/api";
 import { StatusBadge } from "@/components/ui/Badge";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
+import { LacakSkeleton } from "@/components/layouts/page-skeletons";
 import {
   getDaysOverdue,
   hasOutstanding,
@@ -180,6 +181,10 @@ function InvoicesListContent() {
     });
   }, [invoices, statusFilter, searchQuery]);
 
+  if (isLoading) {
+    return <LacakSkeleton />;
+  }
+
   return (
     <div className="flex w-full flex-col gap-4 pb-4">
       {/* Unified Header + Search + Filter Chips 3D Glass Card */}
@@ -262,17 +267,7 @@ function InvoicesListContent() {
         </div>
       )}
 
-      {isLoading ? (
-        <div className="flex flex-col gap-3">
-          {[1, 2, 3].map((n) => (
-            <div
-              key={n}
-              className="h-28 animate-pulse rounded-[20px] border border-white/90 backdrop-blur-md"
-              style={card3dStyle}
-            />
-          ))}
-        </div>
-      ) : filtered.length === 0 ? (
+      {filtered.length === 0 ? (
         <div
           className="flex flex-col items-center gap-2.5 rounded-[20px] border border-white/90 p-8 text-center backdrop-blur-md"
           style={card3dStyle}
@@ -511,14 +506,7 @@ function InvoicesListContent() {
 export default function InvoicesPage() {
   return (
     <Suspense
-      fallback={
-        <div
-          className="rounded-[20px] border border-white/90 p-6 text-center text-xs text-[#466555] backdrop-blur-md"
-          style={card3dStyle}
-        >
-          Memuat daftar tagihan...
-        </div>
-      }
+      fallback={<LacakSkeleton />}
     >
       <InvoicesListContent />
     </Suspense>
