@@ -4,12 +4,10 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { BottomNav } from "./bottom-nav";
-import { Bell, Settings, CheckSquare } from "lucide-react";
-import { AuthApi, ReportsApi } from "@/lib/api";
+import { Bell, CheckSquare } from "lucide-react";
+import { AuthApi } from "@/lib/api";
 
 export function AppShell({ children }) {
-  const [alertCount, setAlertCount] = useState(0);
-  const [hasPendingVerify, setHasPendingVerify] = useState(false);
   const [tenantName, setTenantName] = useState("Bisnis Anda");
   useEffect(() => {
     let active = true;
@@ -29,7 +27,10 @@ export function AppShell({ children }) {
 
   return (
     <div className="min-h-screen bg-slate-200/70 text-[#111C2D] flex justify-center antialiased">
-      <div className="w-full max-w-[480px] min-h-screen bg-[#F8F9FF] shadow-2xl border-x border-slate-200/80 flex flex-col relative rounded-t-[24px]">
+      <div
+        data-app-shell
+        className="w-full max-w-[480px] min-h-screen bg-[#F8F9FF] shadow-2xl border-x border-slate-200/80 flex flex-col relative rounded-t-[24px]"
+      >
         <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200/80 px-4 py-3">
           <div className="max-w-[480px] mx-auto flex items-center justify-between gap-3">
             {/* Kiri: Lingkaran Ikon Hijau + Nama Brand & Nama Bisnis Tenant */}
@@ -60,7 +61,9 @@ export function AppShell({ children }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 pt-3 pb-[88px] space-y-4">{children}</main>
+        <main className="flex-1 px-4 pt-3 pb-[88px] space-y-4">
+          {children}
+        </main>
 
         <Suspense fallback={<div className="h-[68px]" />}>
           <BottomNav />
