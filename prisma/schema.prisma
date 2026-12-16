@@ -25,6 +25,7 @@ model Tenant {
   users         User[]
   bankAccounts  BankAccount[]
   clients       Client[]
+  projects      Project[]
   catalogItems  CatalogItem[]
   invoices      Invoice[]
   auditLogs     AuditLog[]
@@ -81,8 +82,26 @@ model Client {
 
   tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   invoices    Invoice[]
+   projects      Project[]
 
   @@map("clients")
+}
+
+model Project {
+  id            String   @id @default(uuid())
+  tenantId      String
+  clientId      String
+  name          String
+  contractTotal Decimal  @db.Decimal(15, 2)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenant        Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  invoices      Invoice[]
+
+  @@index([tenantId, clientId])
+  @@map("projects")
 }
 
 // 4. Model Invoice Utama (Adaptive Form & Lifecycle - SRS Bab 2, 4.3, & 7)
@@ -91,6 +110,8 @@ model Invoice {
   tenantId       String
   clientId       String
   bankAccountId  String?
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
   
   invoiceNumber  String        // Contoh: INV/2026/11/001
   publicToken    String        @unique @default(uuid()) // Token URL publik aman (NFR-03)

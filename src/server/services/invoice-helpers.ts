@@ -92,6 +92,32 @@ export function calculateInvoiceFinancials(input: {
   };
 }
 
+export async function getProjectRemainingContract(
+  tenantId: string,
+  projectId: string,
+  excludeInvoiceId?: string,
+): Promise<Prisma.Decimal | null> {
+  const project = await prisma.project.findFirst({
+    where: { id: projectId, tenantId },
+    select: { contractTotal: true },
+  });
+  if (!project) return null;
+
+  const invoiced = await prisma.invoice.aggregate({
+    where: {
+      tenantId,
+      projectId,
+      status: { notIn: ["DRAFT", "VOID"] },
+      ...(excludeInvoiceId ? { id: { not: excludeInvoiceId } } : {}),
+    },
+    _sum: { totalAmount: true },
+  });
+
+  return project.contractTotal
+    .minus(invoiced._sum.totalAmount ?? new Prisma.Decimal(0))
+    .toDecimalPlaces(2);
+}
+
 /**
  * Catat log aktivitas ke tabel AuditLog (SRS FR-20 & NFR-07).
  */

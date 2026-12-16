@@ -29,6 +29,7 @@ import {
   ExternalLink,
   QrCode,
   Link2,
+  FolderKanban,
 } from "lucide-react";
 import { BuatSkeleton } from "@/components/layouts/page-skeletons";
 import {
@@ -37,6 +38,7 @@ import {
   CatalogApi,
   ClientApi,
   InvoiceApi,
+  ProjectApi,
 } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
 
@@ -89,8 +91,7 @@ const TAX_PRESETS = [
 const cardStyle = { background: "#FFFFFF" };
 
 const heroStyle = {
-  background:
-    "linear-gradient(155deg, #09684A 0%, #00543A 55%, #00422D 100%)",
+  background: "linear-gradient(155deg, #09684A 0%, #00543A 55%, #00422D 100%)",
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 24, 16, 0.25), 0 5px 0 #003322, 0 16px 32px -10px rgba(0, 56, 38, 0.36)",
 };
@@ -171,7 +172,13 @@ export function InvoiceForm() {
   const [issueDate, setIssueDate] = useState("2026-12-14");
   const [dueDate, setDueDate] = useState("2026-12-28");
 
-  // Khusus mode Proyek / Termin
+  // Khusus mode Proyek / Termin (Master Proyek Berulang)
+  const [clientProjects, setClientProjects] = useState([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState(false);
+  const [projectLoadError, setProjectLoadError] = useState("");
+  const [projectReloadKey, setProjectReloadKey] = useState(0);
+  const [projectSelectionMode, setProjectSelectionMode] = useState("new"); // "existing" | "new"
+  const [selectedProjectId, setSelectedProjectId] = useState("");
   const [projectName, setProjectName] = useState("");
   const [contractTotal, setContractTotal] = useState("");
 
@@ -242,6 +249,62 @@ export function InvoiceForm() {
     };
   }, [initialClientId]);
 
+  // Muat daftar proyek milik pelanggan yang sedang dipilih
+  useEffect(() => {
+    if (clientMode !== "registered" || !clientId) {
+      setClientProjects([]);
+      setSelectedProjectId("");
+      setProjectSelectionMode("new");
+      setProjectName("");
+      setContractTotal("");
+      setProjectLoadError("");
+      setIsLoadingProjects(false);
+      return;
+    }
+
+    let active = true;
+    setIsLoadingProjects(true);
+    setProjectLoadError("");
+    setClientProjects([]);
+    setSelectedProjectId("");
+    setProjectSelectionMode("new");
+    setProjectName("");
+    setContractTotal("");
+    ProjectApi.list(clientId)
+      .then((list) => {
+        if (!active) return;
+        const safeList = Array.isArray(list) ? list : [];
+        setClientProjects(safeList);
+        if (safeList.length > 0) {
+          setProjectSelectionMode("existing");
+          setSelectedProjectId(safeList[0].id);
+          setProjectName(safeList[0].name);
+          setContractTotal(String(safeList[0].contractTotal || ""));
+        } else {
+          setProjectSelectionMode("new");
+          setSelectedProjectId("");
+          setProjectName("");
+          setContractTotal("");
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setClientProjects([]);
+        setProjectSelectionMode("new");
+        setSelectedProjectId("");
+        setProjectName("");
+        setContractTotal("");
+        setProjectLoadError("Gagal memuat daftar proyek. Coba muat ulang.");
+      })
+      .finally(() => {
+        if (active) setIsLoadingProjects(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [clientMode, clientId, projectReloadKey]);
+
   const activeModeMeta =
     INVOICE_MODES.find((m) => m.id === invoiceMode) || INVOICE_MODES[0];
 
@@ -277,6 +340,14 @@ export function InvoiceForm() {
   const selectedBankObj = useMemo(
     () => banks.find((b) => b.id === bankAccountId) || null,
     [banks, bankAccountId],
+  );
+
+  const selectedProjectObj = useMemo(
+    () =>
+      projectSelectionMode === "existing"
+        ? clientProjects.find((p) => p.id === selectedProjectId) || null
+        : null,
+    [projectSelectionMode, clientProjects, selectedProjectId],
   );
 
   const totals = useMemo(() => {
@@ -333,6 +404,31 @@ export function InvoiceForm() {
           : item,
       ),
     );
+  }
+
+  function handleSelectExistingProject(projId) {
+    if (projId === "__new__") {
+      setProjectSelectionMode("new");
+      setSelectedProjectId("");
+      setProjectName("");
+      setContractTotal("");
+      return;
+    }
+    const found = clientProjects.find((p) => p.id === projId);
+    if (!found) return;
+    setProjectSelectionMode("existing");
+    setSelectedProjectId(found.id);
+    setProjectName(found.name);
+    setContractTotal(String(found.contractTotal || ""));
+  }
+
+  function clearProjectSelection() {
+    setClientProjects([]);
+    setSelectedProjectId("");
+    setProjectSelectionMode("new");
+    setProjectName("");
+    setContractTotal("");
+    setProjectLoadError("");
   }
 
   function handleItemChange(id, field, value) {
@@ -410,7 +506,8 @@ export function InvoiceForm() {
     } catch (error) {
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal menyimpan katalog.",
+        text:
+          error instanceof Error ? error.message : "Gagal menyimpan katalog.",
       });
     } finally {
       setSavingCatalogId(null);
@@ -431,7 +528,21 @@ export function InvoiceForm() {
       });
       return;
     }
-    const calculatedPrice = Math.round(totalNum * (preset.percent / 100));
+    if (
+      selectedProjectObj &&
+      preset.percent === 100 &&
+      selectedProjectObj.remainingContract <= 0
+    ) {
+      setNotice({
+        type: "error",
+        text: "Nilai kontrak proyek ini sudah seluruhnya ditagihkan.",
+      });
+      return;
+    }
+    const calculatedPrice =
+      selectedProjectObj && preset.percent === 100
+        ? selectedProjectObj.remainingContract
+        : Math.round(totalNum * (preset.percent / 100));
     setItems((prev) => {
       const [first, ...rest] = prev;
       return [
@@ -457,8 +568,17 @@ export function InvoiceForm() {
     itemSeq += 1;
     setIssueDate(todayIso);
     setDueDate(addDaysToIso(todayIso, 14));
-    setProjectName("");
-    setContractTotal("");
+    if (clientProjects.length > 0) {
+      setProjectSelectionMode("existing");
+      setSelectedProjectId(clientProjects[0].id);
+      setProjectName(clientProjects[0].name);
+      setContractTotal(String(clientProjects[0].contractTotal || ""));
+    } else {
+      setProjectSelectionMode("new");
+      setSelectedProjectId("");
+      setProjectName("");
+      setContractTotal("");
+    }
     setItems([createEmptyItem(activeModeMeta.defaultUnit, `item-${itemSeq}`)]);
     setDiscountAmount("");
     setTaxEnabled(false);
@@ -478,7 +598,9 @@ export function InvoiceForm() {
 
   async function openWhatsAppDelivery(invoice, popup) {
     if (!popup) {
-      throw new Error("Popup WhatsApp diblokir oleh browser. Izinkan pop-up lalu coba lagi.");
+      throw new Error(
+        "Popup WhatsApp diblokir oleh browser. Izinkan pop-up lalu coba lagi.",
+      );
     }
 
     if (invoice.status === "DRAFT") {
@@ -499,7 +621,10 @@ export function InvoiceForm() {
     }
 
     if (clientMode === "registered" && !clientId) {
-      setNotice({ type: "error", text: "Pilih pelanggan terdaftar terlebih dahulu." });
+      setNotice({
+        type: "error",
+        text: "Pilih pelanggan terdaftar terlebih dahulu.",
+      });
       return;
     }
 
@@ -514,12 +639,42 @@ export function InvoiceForm() {
       return;
     }
 
-    if (invoiceMode === "project_milestone" && !projectName.trim()) {
-      setNotice({
-        type: "error",
-        text: "Nama proyek wajib diisi untuk mode Proyek / Termin.",
-      });
-      return;
+    if (invoiceMode === "project_milestone") {
+      if (clientMode === "registered" && isLoadingProjects) {
+        setNotice({
+          type: "error",
+          text: "Tunggu sampai daftar proyek selesai dimuat.",
+        });
+        return;
+      }
+      if (clientMode === "registered" && projectLoadError) {
+        setNotice({
+          type: "error",
+          text: "Daftar proyek belum berhasil dimuat. Coba muat ulang dahulu.",
+        });
+        return;
+      }
+      if (projectSelectionMode === "existing" && !selectedProjectObj) {
+        setNotice({
+          type: "error",
+          text: "Pilih proyek tersimpan yang valid atau buat proyek baru.",
+        });
+        return;
+      }
+      if (!projectName.trim()) {
+        setNotice({
+          type: "error",
+          text: "Nama proyek wajib diisi untuk mode Proyek / Termin.",
+        });
+        return;
+      }
+      if ((Number(contractTotal) || 0) <= 0) {
+        setNotice({
+          type: "error",
+          text: "Total Nilai Kontrak proyek wajib diisi lebih dari 0.",
+        });
+        return;
+      }
     }
 
     const hasInvalidItem = items.some(
@@ -537,19 +692,37 @@ export function InvoiceForm() {
       return;
     }
 
+    if (invoiceMode === "project_milestone") {
+      const remainingContract =
+        selectedProjectObj?.remainingContract ?? Number(contractTotal);
+      if (totals.totalAmount > remainingContract) {
+        setNotice({
+          type: "error",
+          text: `Total invoice melebihi sisa kontrak (${formatRupiah(remainingContract)}).`,
+        });
+        return;
+      }
+    }
+
     const deliveryClient =
       clientMode === "adhoc"
         ? { email: adhocEmail, phone: adhocPhone }
         : selectedClient;
     if (selectedDeliveryMethod === "email" && !deliveryClient.email?.trim()) {
-      setNotice({ type: "error", text: "Pelanggan belum memiliki alamat email." });
+      setNotice({
+        type: "error",
+        text: "Pelanggan belum memiliki alamat email.",
+      });
       return;
     }
     if (
       selectedDeliveryMethod === "whatsapp" &&
       !normalizeWaPhone(deliveryClient.phone)
     ) {
-      setNotice({ type: "error", text: "Pelanggan belum memiliki nomor WhatsApp yang valid." });
+      setNotice({
+        type: "error",
+        text: "Pelanggan belum memiliki nomor WhatsApp yang valid.",
+      });
       return;
     }
 
@@ -590,9 +763,35 @@ export function InvoiceForm() {
         };
       }
 
+      // Tangani master proyek: pakai projectId yang sudah dipilih atau buat baru sekali saja
+      let resolvedProjectId =
+        invoiceMode === "project_milestone" &&
+        projectSelectionMode === "existing" &&
+        selectedProjectId
+          ? selectedProjectId
+          : null;
+
+      if (invoiceMode === "project_milestone" && !resolvedProjectId) {
+        const createdProject = await ProjectApi.create({
+          clientId: resolvedClientId,
+          name: projectName.trim(),
+          contractTotal: Number(contractTotal) || 0,
+        });
+        resolvedProjectId = createdProject.id;
+
+        // Segera pertahankan proyek di state agar jika pembuatan invoice gagal,
+        // percobaan ulang memakai projectId yang sama dan tidak membuat duplikat.
+        setClientProjects((prev) => [createdProject, ...prev]);
+        setProjectSelectionMode("existing");
+        setSelectedProjectId(createdProject.id);
+        setProjectName(createdProject.name);
+        setContractTotal(String(createdProject.contractTotal || ""));
+      }
+
       const createdInvoice = await InvoiceApi.create({
         clientId: resolvedClientId,
         bankAccountId: bankAccountId || null,
+        projectId: resolvedProjectId,
         invoiceNumber: invoiceNumber.trim(),
         invoiceMode,
         status: selectedDeliveryMethod ? "DRAFT" : targetStatus,
@@ -617,11 +816,13 @@ export function InvoiceForm() {
         })),
       });
 
-      const origin = typeof window !== "undefined" ? window.location.origin : "";
+      const origin =
+        typeof window !== "undefined" ? window.location.origin : "";
       const publicUrl = `${origin}/i/${createdInvoice.publicToken}`;
 
       const result = {
         id: createdInvoice.id,
+        projectId: resolvedProjectId,
         publicToken: createdInvoice.publicToken,
         status: createdInvoice.status,
         invoiceNumber: createdInvoice.invoiceNumber,
@@ -667,6 +868,19 @@ export function InvoiceForm() {
         }
       }
 
+      if (resolvedProjectId && deliverySucceeded) {
+        try {
+          const updatedList = await ProjectApi.list(resolvedClientId);
+          setClientProjects(updatedList);
+        } catch {
+          setProjectLoadError("Gagal memperbarui sisa kontrak. Coba muat ulang.");
+          setDeliveryFeedback({
+            type: "error",
+            text: "Invoice terkirim, tetapi ringkasan proyek gagal diperbarui.",
+          });
+        }
+      }
+
       setSubmittedResult(
         deliverySucceeded
           ? {
@@ -680,7 +894,8 @@ export function InvoiceForm() {
       if (deliveryWindow && !deliveryWindow.closed) deliveryWindow.close();
       setNotice({
         type: "error",
-        text: error instanceof Error ? error.message : "Gagal menyimpan invoice.",
+        text:
+          error instanceof Error ? error.message : "Gagal menyimpan invoice.",
       });
     } finally {
       setIsSubmitting(false);
@@ -694,7 +909,9 @@ export function InvoiceForm() {
       if (submittedResult.status === "DRAFT") {
         await InvoiceApi.updateStatus(submittedResult.id, "SENT");
         setSubmittedResult((current) =>
-          current ? { ...current, status: "SENT", deliveredVia: "link" } : current,
+          current
+            ? { ...current, status: "SENT", deliveredVia: "link" }
+            : current,
         );
       }
       setCopiedLink(true);
@@ -721,7 +938,9 @@ export function InvoiceForm() {
     try {
       const res = await InvoiceApi.sendEmail(submittedResult.id);
       setSubmittedResult((current) =>
-        current ? { ...current, status: "SENT", deliveredVia: "email" } : current,
+        current
+          ? { ...current, status: "SENT", deliveredVia: "email" }
+          : current,
       );
       setDeliveryFeedback({ type: "success", text: res.message });
     } catch (error) {
@@ -749,7 +968,9 @@ export function InvoiceForm() {
     try {
       await openWhatsAppDelivery(submittedResult, popup);
       setSubmittedResult((current) =>
-        current ? { ...current, status: "SENT", deliveredVia: "whatsapp" } : current,
+        current
+          ? { ...current, status: "SENT", deliveredVia: "whatsapp" }
+          : current,
       );
       setDeliveryFeedback({
         type: "success",
@@ -768,10 +989,23 @@ export function InvoiceForm() {
   }
 
   const contractTotalNum = Number(contractTotal) || 0;
+  const currentInvoiceAmountAlreadyCounted =
+    submittedResult?.projectId === selectedProjectId &&
+    submittedResult?.status !== "DRAFT";
+  const projectedInvoicedAmount =
+    (selectedProjectObj?.invoicedAmount || 0) +
+    (currentInvoiceAmountAlreadyCounted ? 0 : totals.totalAmount);
   const contractProgressPct =
     contractTotalNum > 0
-      ? Math.min(100, Math.round((totals.totalAmount / contractTotalNum) * 100))
+      ? Math.min(
+          100,
+          Math.round((projectedInvoicedAmount / contractTotalNum) * 100),
+        )
       : 0;
+  const isProjectDataUnavailable =
+    invoiceMode === "project_milestone" &&
+    clientMode === "registered" &&
+    (isLoadingProjects || Boolean(projectLoadError));
 
   if (isLoadingMeta) {
     return <BuatSkeleton />;
@@ -893,15 +1127,18 @@ export function InvoiceForm() {
             {clients.length > 0 && (
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  clearProjectSelection();
                   setClientMode((current) =>
                     current === "registered" ? "adhoc" : "registered",
-                  )
-                }
+                  );
+                }}
                 className="min-h-[40px] px-3 rounded-full border border-[#DBE5DD] bg-white text-[11px] font-bold text-[#00543A] cursor-pointer"
                 style={pillBtnStyle}
               >
-                {clientMode === "registered" ? "+ Pelanggan baru" : "Pilih pelanggan"}
+                {clientMode === "registered"
+                  ? "+ Pelanggan baru"
+                  : "Pilih pelanggan"}
               </button>
             )}
           </div>
@@ -918,8 +1155,10 @@ export function InvoiceForm() {
                   value={clientId}
                   onChange={(e) => {
                     if (e.target.value === "__adhoc__") {
+                      clearProjectSelection();
                       setClientMode("adhoc");
                     } else {
+                      clearProjectSelection();
                       setClientId(e.target.value);
                     }
                   }}
@@ -936,7 +1175,10 @@ export function InvoiceForm() {
               </div>
               <div className="rounded-xl border border-[#DBE5DD] bg-[#F7FAF5]/90 px-3 py-2 text-[11px] text-[#466555] flex flex-wrap items-center justify-between gap-1">
                 <span>
-                  PIC: <strong className="text-[#172820]">{selectedClient.pic}</strong>
+                  PIC:{" "}
+                  <strong className="text-[#172820]">
+                    {selectedClient.pic}
+                  </strong>
                 </span>
                 <span className="truncate">
                   {selectedClient.email || "-"} · {selectedClient.phone || "-"}
@@ -1084,7 +1326,8 @@ export function InvoiceForm() {
                 >
                   {banks.map((bank) => (
                     <option key={bank.id} value={bank.id}>
-                      {bank.bankName} · {bank.accountNumber} ({bank.accountHolder})
+                      {bank.bankName} · {bank.accountNumber} (
+                      {bank.accountHolder})
                     </option>
                   ))}
                   <option value="">Tanpa Rekening (Tunai / Lainnya)</option>
@@ -1100,7 +1343,10 @@ export function InvoiceForm() {
           ) : (
             <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3 py-2.5 text-xs text-amber-900 flex items-center justify-between gap-2">
               <span>Belum ada rekening bank aktif.</span>
-              <Link href="/settings/bank" className="font-bold underline shrink-0">
+              <Link
+                href="/settings/bank"
+                className="font-bold underline shrink-0"
+              >
                 Tambah Rekening
               </Link>
             </div>
@@ -1114,16 +1360,101 @@ export function InvoiceForm() {
           className="rounded-[22px] border border-[#BCE8D1] p-4 space-y-3"
           style={cardStyle}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-[#00543A]">
               Detail Proyek &amp; Nilai Kontrak
             </h2>
             {contractTotalNum > 0 && (
               <span className="px-2.5 py-0.5 rounded-full bg-[#00543A] text-white text-[10px] font-bold">
-                Porsi: {contractProgressPct}%
+                Setelah invoice: {contractProgressPct}%
               </span>
             )}
           </div>
+
+          {/* Pilihan Proyek Pelanggan Terdaftar */}
+          {clientMode === "registered" && clientProjects.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className={LABEL_CLASS} htmlFor="project-select">
+                  Proyek Pelanggan ({clientProjects.length})
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSelectExistingProject(
+                      projectSelectionMode === "existing"
+                        ? "__new__"
+                        : clientProjects[0].id,
+                    )
+                  }
+                  className="text-[11px] font-bold text-[#00543A] hover:underline cursor-pointer"
+                >
+                  {projectSelectionMode === "existing"
+                    ? "+ Proyek baru"
+                    : "Pilih proyek tersimpan"}
+                </button>
+              </div>
+
+              {projectSelectionMode === "existing" && (
+                <div className="space-y-2">
+                  <div className="relative">
+                    <FolderKanban
+                      className="w-4 h-4 text-[#00543A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <select
+                      id="project-select"
+                      value={selectedProjectId}
+                      disabled={isLoadingProjects}
+                      onChange={(e) =>
+                        handleSelectExistingProject(e.target.value)
+                      }
+                      className={`${INPUT_CLASS} pl-9 cursor-pointer`}
+                    >
+                      {clientProjects.map((proj) => (
+                        <option key={proj.id} value={proj.id}>
+                          {proj.name} — Kontrak{" "}
+                          {formatRupiah(proj.contractTotal)}
+                        </option>
+                      ))}
+                      <option value="__new__">+ Buat Proyek Baru</option>
+                    </select>
+                  </div>
+
+                  {selectedProjectObj && (
+                    <div className="rounded-xl border border-[#BCE8D1] bg-[#ECFDF5]/80 px-3 py-2 text-[11px] text-[#172820] flex flex-wrap items-center justify-between gap-1.5">
+                      <span>
+                        Sudah ditagihkan:{" "}
+                        <strong>
+                          {formatRupiah(selectedProjectObj.invoicedAmount)}
+                        </strong>
+                      </span>
+                      <span className="font-bold text-[#00543A] tabular-nums">
+                        Sisa kontrak:{" "}
+                        {formatRupiah(selectedProjectObj.remainingContract)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {clientMode === "registered" && projectLoadError && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+            >
+              <span>{projectLoadError}</span>
+              <button
+                type="button"
+                onClick={() => setProjectReloadKey((key) => key + 1)}
+                className="shrink-0 font-bold underline"
+              >
+                Coba lagi
+              </button>
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <label className={LABEL_CLASS} htmlFor="project-name">
@@ -1133,15 +1464,20 @@ export function InvoiceForm() {
               id="project-name"
               type="text"
               value={projectName}
+              readOnly={projectSelectionMode === "existing"}
               onChange={(e) => setProjectName(e.target.value)}
               placeholder="contoh: Pengembangan Sistem ERP Gudang"
-              className={INPUT_CLASS}
+              className={`${INPUT_CLASS} ${
+                projectSelectionMode === "existing"
+                  ? "bg-[#F7FAF5] text-[#466555] cursor-not-allowed"
+                  : ""
+              }`}
             />
           </div>
 
           <div className="space-y-1.5">
             <label className={LABEL_CLASS} htmlFor="contract-total">
-              Total Nilai Kontrak
+              Total Nilai Kontrak <span className="text-rose-500">*</span>
             </label>
             <div className="relative">
               <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-xs font-bold text-[#466555] pointer-events-none">
@@ -1152,9 +1488,14 @@ export function InvoiceForm() {
                 type="number"
                 min="0"
                 value={contractTotal}
+                readOnly={projectSelectionMode === "existing"}
                 onChange={(e) => setContractTotal(e.target.value)}
                 placeholder="50000000"
-                className={`${INPUT_CLASS} pl-9 tabular-nums`}
+                className={`${INPUT_CLASS} pl-9 tabular-nums ${
+                  projectSelectionMode === "existing"
+                    ? "bg-[#F7FAF5] text-[#466555] cursor-not-allowed"
+                    : ""
+                }`}
               />
             </div>
           </div>
@@ -1194,7 +1535,8 @@ export function InvoiceForm() {
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#172820]">
-            Item Tagihan <span className="text-[#466555]">({items.length})</span>
+            Item Tagihan{" "}
+            <span className="text-[#466555]">({items.length})</span>
           </h2>
           <button
             type="button"
@@ -1288,7 +1630,10 @@ export function InvoiceForm() {
                       onClick={() => handleSaveToCatalog(item)}
                       className="w-7 h-7 rounded-lg bg-[#E5F2EA] text-[#00543A] hover:bg-[#D1FAE5] flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
-                      <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                      <BookmarkPlus
+                        className="w-3.5 h-3.5"
+                        aria-hidden="true"
+                      />
                     </button>
                     <button
                       type="button"
@@ -1601,8 +1946,9 @@ export function InvoiceForm() {
               ? (clientMode === "adhoc" ? adhocPhone : selectedClient.phone) ||
                 "Nomor WhatsApp belum diisi"
               : deliveryMethod === "email"
-                ? (clientMode === "adhoc" ? adhocEmail : selectedClient.email) ||
-                  "Email pelanggan belum diisi"
+                ? (clientMode === "adhoc"
+                    ? adhocEmail
+                    : selectedClient.email) || "Email pelanggan belum diisi"
                 : "Tautan publik dibuat setelah invoice tersimpan."}
           </p>
         </div>
@@ -1610,7 +1956,7 @@ export function InvoiceForm() {
         <div className="flex items-center gap-2.5 border-t border-[#DBE5DD] pt-3">
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isProjectDataUnavailable}
             onClick={() => handleSubmit("DRAFT")}
             className="min-h-[46px] px-4 rounded-full border border-[#DBE5DD] text-[#172820] text-xs font-bold flex items-center justify-center gap-1.5 transition-transform active:translate-y-[1px] cursor-pointer disabled:opacity-50"
             style={pillBtnStyle}
@@ -1621,7 +1967,7 @@ export function InvoiceForm() {
 
           <button
             type="button"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isProjectDataUnavailable}
             onClick={() => handleSubmit("SENT", deliveryMethod)}
             className="min-h-[46px] flex-1 rounded-full border border-emerald-200/30 text-white text-xs sm:text-sm font-bold transition-transform active:translate-y-[1px] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             style={primaryBtnStyle}
@@ -1706,12 +2052,16 @@ export function InvoiceForm() {
                   />
                   <div className="text-xs text-[#172820] space-y-1">
                     <p className="font-bold text-[#00543A]">
-                      {submittedResult.invoiceNumber} ({submittedResult.modeLabel})
+                      {submittedResult.invoiceNumber} (
+                      {submittedResult.modeLabel})
                     </p>
                     <p>
                       Ditagihkan kepada{" "}
                       <strong>{submittedResult.client.name}</strong> senilai{" "}
-                      <strong>{formatRupiah(submittedResult.totalAmount)}</strong>.
+                      <strong>
+                        {formatRupiah(submittedResult.totalAmount)}
+                      </strong>
+                      .
                     </p>
                   </div>
                 </div>
@@ -1728,7 +2078,9 @@ export function InvoiceForm() {
                     ) : (
                       <Copy className="w-4 h-4 text-[#466555]" />
                     )}
-                    <span>{copiedLink ? "Tautan Disalin" : "Salin Tautan"}</span>
+                    <span>
+                      {copiedLink ? "Tautan Disalin" : "Salin Tautan"}
+                    </span>
                   </button>
 
                   <Link
@@ -1782,10 +2134,7 @@ export function InvoiceForm() {
                         onClick={handleSendWhatsAppAfterCreate}
                         className="min-h-[44px] flex-1 rounded-full bg-[#25d366] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
                       >
-                        <MessageCircle
-                          className="w-4 h-4"
-                          aria-hidden="true"
-                        />
+                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
                         <span>Kirim WhatsApp</span>
                       </button>
                     )}
@@ -1949,7 +2298,7 @@ export function InvoiceForm() {
                   </button>
                   <button
                     type="button"
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || isProjectDataUnavailable}
                     onClick={() => {
                       setPreviewOpen(false);
                       handleSubmit("SENT", deliveryMethod);
@@ -1958,7 +2307,10 @@ export function InvoiceForm() {
                     style={primaryBtnStyle}
                   >
                     {deliveryMethod === "whatsapp" ? (
-                      <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      <MessageCircle
+                        className="w-3.5 h-3.5"
+                        aria-hidden="true"
+                      />
                     ) : deliveryMethod === "email" ? (
                       <Mail className="w-3.5 h-3.5" aria-hidden="true" />
                     ) : (

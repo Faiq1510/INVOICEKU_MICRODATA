@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import {
   calculateInvoiceFinancials,
   generateNextInvoiceNumber,
+  getProjectRemainingContract,
   logAuditEvent,
   markOverdueInvoices,
   type RawInvoiceItemInput,
@@ -24,11 +25,14 @@ export async function GET(request: Request) {
     const invoices = await prisma.invoice.findMany({
       where: {
         tenantId: session.tenantId,
-        ...(statusParam && statusParam !== "ALL" ? { status: statusParam } : {}),
+        ...(statusParam && statusParam !== "ALL"
+          ? { status: statusParam }
+          : {}),
       },
       include: {
         client: true,
         bankAccount: true,
+        project: true,
         items: true,
         payments: {
           orderBy: { createdAt: "desc" },
@@ -49,7 +53,12 @@ export async function GET(request: Request) {
     return NextResponse.json(invoices);
   } catch (error) {
     return NextResponse.json(
-      { message: error instanceof Error ? error.message : "Gagal mengambil data invoice" },
+      {
+        message:
+          error instanceof Error
+            ? error.message
+            : "Gagal mengambil data invoice",
+      },
       { status: 500 },
     );
   }
@@ -63,16 +72,28 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
 
-    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const body = (await request.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
-      return NextResponse.json({ message: "Body request tidak valid" }, { status: 400 });
+      return NextResponse.json(
+        { message: "Body request tidak valid" },
+        { status: 400 },
+      );
     }
 
     const clientId = String(body.clientId ?? body.client_id ?? "").trim();
     const rawBankId = body.bankAccountId ?? body.bank_account_id;
     const bankAccountId = rawBankId ? String(rawBankId).trim() : null;
-    const rawInvoiceNumber = String(body.invoiceNumber ?? body.invoice_number ?? "").trim();
-    const invoiceMode = String(body.invoiceMode ?? body.invoice_mode ?? "service");
+    const rawProjectId = body.projectId ?? body.project_id;
+    const projectId = rawProjectId ? String(rawProjectId).trim() : null;
+    const rawInvoiceNumber = String(
+      body.invoiceNumber ?? body.invoice_number ?? "",
+    ).trim();
+    const invoiceMode = String(
+      body.invoiceMode ?? body.invoice_mode ?? "service",
+    );
     const issueDate = body.issueDate ?? body.issue_date;
     const dueDate = body.dueDate ?? body.due_date;
     const taxEnabled = Boolean(body.taxEnabled ?? body.tax_enabled ?? false);
@@ -80,13 +101,21 @@ export async function POST(request: Request) {
     const discountAmount = body.discountAmount ?? body.discount_amount ?? 0;
     const projectName = body.projectName ?? body.project_name;
     const contractTotal = body.contractTotal ?? body.contract_total;
-    const rawItems = Array.isArray(body.items) ? (body.items as RawInvoiceItemInput[]) : [];
+    const rawItems = Array.isArray(body.items)
+      ? (body.items as RawInvoiceItemInput[])
+      : [];
 
     if (!clientId) {
-      return NextResponse.json({ message: "Pelanggan wajib dipilih" }, { status: 400 });
+      return NextResponse.json(
+        { message: "Pelanggan wajib dipilih" },
+        { status: 400 },
+      );
     }
     if (rawItems.length === 0) {
-      return NextResponse.json({ message: "Minimal 1 item tagihan wajib diisi" }, { status: 400 });
+      return NextResponse.json(
+        { message: "Minimal 1 item tagihan wajib diisi" },
+        { status: 400 },
+      );
     }
 
     const tenantId = session.tenantId;
@@ -95,7 +124,10 @@ export async function POST(request: Request) {
       select: { id: true, name: true },
     });
     if (!client) {
-      return NextResponse.json({ message: "Pelanggan tidak ditemukan" }, { status: 404 });
+      return NextResponse.json(
+        { message: "Pelanggan tidak ditemukan" },
+        { status: 404 },
+      );
     }
 
     if (bankAccountId) {
@@ -104,8 +136,53 @@ export async function POST(request: Request) {
         select: { id: true },
       });
       if (!bankAccount) {
-        return NextResponse.json({ message: "Rekening bank tidak ditemukan" }, { status: 404 });
+        return NextResponse.json(
+          { message: "Rekening bank tidak ditemukan" },
+          { status: 404 },
+        );
       }
+    }
+
+    // Validasi proyek milik tenantId dan clientId yang sama + ambil snapshot
+    let resolvedProjectId: string | null = null;
+    let resolvedProjectName: string | null = projectName
+      ? String(projectName).trim()
+      : null;
+    let resolvedContractTotal: Prisma.Decimal | null =
+      contractTotal !== undefined &&
+      contractTotal !== null &&
+      contractTotal !== ""
+        ? new Prisma.Decimal(Number(contractTotal) || 0).toDecimalPlaces(2)
+        : null;
+
+    if (projectId) {
+      const project = await prisma.project.findFirst({
+        where: {
+          id: projectId,
+          tenantId,
+          clientId,
+        },
+        select: { id: true, name: true, contractTotal: true },
+      });
+      if (!project) {
+        return NextResponse.json(
+          {
+            message:
+              "Proyek tidak ditemukan atau bukan milik pelanggan yang dipilih",
+          },
+          { status: 404 },
+        );
+      }
+      resolvedProjectId = project.id;
+      resolvedProjectName = project.name;
+      resolvedContractTotal = project.contractTotal;
+    }
+
+    if (invoiceMode === "project_milestone" && !resolvedProjectId) {
+      return NextResponse.json(
+        { message: "Pilih atau simpan proyek sebelum membuat invoice termin" },
+        { status: 400 },
+      );
     }
 
     const invoiceNumber =
@@ -131,20 +208,43 @@ export async function POST(request: Request) {
       taxRate: Number(taxRate) || 0,
     });
 
-    const requestedStatus =
-      body.status === "SENT" ? "SENT" : "DRAFT";
+    const requestedStatus = body.status === "SENT" ? "SENT" : "DRAFT";
+
+    if (requestedStatus === "SENT" && resolvedProjectId) {
+      const remainingContract = await getProjectRemainingContract(
+        tenantId,
+        resolvedProjectId,
+      );
+      if (!remainingContract) {
+        return NextResponse.json(
+          { message: "Proyek tidak ditemukan" },
+          { status: 404 },
+        );
+      }
+      if (financials.totalAmount.greaterThan(remainingContract)) {
+        return NextResponse.json(
+          { message: "Total invoice melebihi sisa nilai kontrak proyek" },
+          { status: 409 },
+        );
+      }
+    }
 
     const invoice = await prisma.invoice.create({
       data: {
         tenantId,
         clientId,
         bankAccountId,
+        projectId: resolvedProjectId,
         invoiceNumber,
         invoiceMode,
         status: requestedStatus,
-        issueDate: new Date(typeof issueDate === "string" && issueDate ? issueDate : Date.now()),
+        issueDate: new Date(
+          typeof issueDate === "string" && issueDate ? issueDate : Date.now(),
+        ),
         dueDate: new Date(
-          typeof dueDate === "string" && dueDate ? dueDate : Date.now() + 7 * 86400000,
+          typeof dueDate === "string" && dueDate
+            ? dueDate
+            : Date.now() + 7 * 86400000,
         ),
         subtotal: financials.subtotal,
         discountAmount: financials.discountAmount,
@@ -153,17 +253,15 @@ export async function POST(request: Request) {
         taxAmount: financials.taxAmount,
         totalAmount: financials.totalAmount,
         paidAmount: new Prisma.Decimal(0),
-        projectName: projectName ? String(projectName).trim() : null,
-        contractTotal:
-          contractTotal !== undefined && contractTotal !== null && contractTotal !== ""
-            ? new Prisma.Decimal(Number(contractTotal) || 0).toDecimalPlaces(2)
-            : null,
+        projectName: resolvedProjectName,
+        contractTotal: resolvedContractTotal,
         items: {
           create: financials.calculatedItems,
         },
       },
       include: {
         client: true,
+        project: true,
         items: true,
         bankAccount: true,
       },
@@ -183,7 +281,10 @@ export async function POST(request: Request) {
     return NextResponse.json(invoice, { status: 201 });
   } catch (error) {
     return NextResponse.json(
-      { message: error instanceof Error ? error.message : "Gagal membuat invoice" },
+      {
+        message:
+          error instanceof Error ? error.message : "Gagal membuat invoice",
+      },
       { status: 500 },
     );
   }

@@ -1,6 +1,6 @@
 /**
- * API Client for Next.js Full-Stack App Router APIs (SRS Bab 3 & 7)
- * Base URL: /api (Internal Next.js Route Handlers)
+- API Client for Next.js Full-Stack App Router APIs (SRS Bab 3 & 7)
+- Base URL: /api (Internal Next.js Route Handlers)
  */
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "/api";
@@ -79,6 +79,23 @@ export interface CatalogItemRecord {
   unitPrice: number;
 }
 
+export interface ProjectRecord {
+  id: string;
+  tenantId: string;
+  clientId: string;
+  name: string;
+  contractTotal: number;
+  invoicedAmount: number;
+  remainingContract: number;
+  createdAt: string;
+  updatedAt: string;
+  client?: {
+    id: string;
+    name: string;
+    companyName: string | null;
+  };
+}
+
 export interface InvoiceItemRecord {
   id: string;
   title: string;
@@ -117,6 +134,7 @@ export interface InvoiceRecord {
   tenantId: string;
   clientId: string;
   bankAccountId: string | null;
+  projectId: string | null;
   invoiceNumber: string;
   publicToken: string;
   invoiceMode: string;
@@ -159,6 +177,11 @@ export interface InvoiceRecord {
     accountHolder: string;
     qrisImageUrl: string | null;
   } | null;
+  project?: {
+    id: string;
+    name: string;
+    contractTotal: number | string;
+  } | null;
   items: InvoiceItemRecord[];
   payments?: PaymentRecord[];
   auditLogs?: AuditLogRecord[];
@@ -167,6 +190,7 @@ export interface InvoiceRecord {
 export interface CreateInvoicePayload {
   clientId: string;
   bankAccountId?: string | null;
+  projectId?: string | null;
   invoiceNumber?: string;
   invoiceMode: string;
   status?: "DRAFT" | "SENT";
@@ -279,7 +303,10 @@ export interface ProofSubmitPayload {
   proofMinioPath: string;
 }
 
-export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+export async function apiClient<T>(
+  endpoint: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const { params, headers, ...rest } = options;
 
   let url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
@@ -304,11 +331,16 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     ...rest,
   });
 
-  const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+  const data = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    error?: string;
+  };
 
   if (!res.ok) {
     throw new Error(
-      data.message || data.error || `API request failed with status ${res.status}`,
+      data.message ||
+        data.error ||
+        `API request failed with status ${res.status}`,
     );
   }
 
@@ -333,7 +365,8 @@ export const AuthApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  logout: () => apiClient<{ success: boolean }>("/auth/logout", { method: "POST" }),
+  logout: () =>
+    apiClient<{ success: boolean }>("/auth/logout", { method: "POST" }),
 };
 
 export const InvoiceApi = {
@@ -341,8 +374,10 @@ export const InvoiceApi = {
     apiClient<InvoiceRecord[]>("/invoices", {
       params: status && status !== "ALL" ? { status } : undefined,
     }),
-  nextNumber: () => apiClient<{ invoiceNumber: string }>("/invoices/next-number"),
-  get: (id: string) => apiClient<InvoiceRecord>(`/invoices/${encodeURIComponent(id)}`),
+  nextNumber: () =>
+    apiClient<{ invoiceNumber: string }>("/invoices/next-number"),
+  get: (id: string) =>
+    apiClient<InvoiceRecord>(`/invoices/${encodeURIComponent(id)}`),
   getByToken: (token: string) =>
     apiClient<InvoiceRecord>(`/public/invoices/${encodeURIComponent(token)}`),
   create: (payload: CreateInvoicePayload) =>
@@ -356,10 +391,12 @@ export const InvoiceApi = {
       body: JSON.stringify({ status }),
     }),
   sendEmail: (id: string) =>
-    apiClient<{ success: boolean; message: string; sentTo: string; publicUrl: string }>(
-      `/invoices/${encodeURIComponent(id)}/send-email`,
-      { method: "POST" },
-    ),
+    apiClient<{
+      success: boolean;
+      message: string;
+      sentTo: string;
+      publicUrl: string;
+    }>(`/invoices/${encodeURIComponent(id)}/send-email`, { method: "POST" }),
   recordManualPayment: (
     id: string,
     payload: {
@@ -371,19 +408,29 @@ export const InvoiceApi = {
       settlementType?: "PAID" | "PARTIAL";
     },
   ) =>
-    apiClient<{ success: boolean; payment: PaymentRecord; invoice: InvoiceRecord }>(
-      `/invoices/${encodeURIComponent(id)}/payments`,
-      { method: "POST", body: JSON.stringify(payload) },
-    ),
+    apiClient<{
+      success: boolean;
+      payment: PaymentRecord;
+      invoice: InvoiceRecord;
+    }>(`/invoices/${encodeURIComponent(id)}/payments`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const PaymentApi = {
   submitProof: (payload: ProofSubmitPayload) =>
-    apiClient<{ success: boolean; payment: PaymentRecord }>("/public/payments/proof", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  pendingList: () => apiClient<Array<PaymentRecord & { invoice: InvoiceRecord }>>("/payments/pending"),
+    apiClient<{ success: boolean; payment: PaymentRecord }>(
+      "/public/payments/proof",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
+  pendingList: () =>
+    apiClient<Array<PaymentRecord & { invoice: InvoiceRecord }>>(
+      "/payments/pending",
+    ),
   viewUrl: (path: string) =>
     apiClient<{ viewUrl: string }>("/files/view-url", { params: { path } }),
   reconcile: (
@@ -403,15 +450,22 @@ export const PaymentApi = {
 export const ClientApi = {
   list: () => apiClient<ClientRecord[]>("/clients"),
   create: (payload: ClientPayload) =>
-    apiClient<Omit<ClientRecord, "invoiceCount" | "totalBilled" | "unpaidAmount" | "status">>(
-      "/clients",
-      { method: "POST", body: JSON.stringify(payload) },
-    ),
+    apiClient<
+      Omit<
+        ClientRecord,
+        "invoiceCount" | "totalBilled" | "unpaidAmount" | "status"
+      >
+    >("/clients", { method: "POST", body: JSON.stringify(payload) }),
   update: (id: string, payload: ClientPayload) =>
-    apiClient<Omit<ClientRecord, "invoiceCount" | "totalBilled" | "unpaidAmount" | "status">>(
-      `/clients/${encodeURIComponent(id)}`,
-      { method: "PATCH", body: JSON.stringify(payload) },
-    ),
+    apiClient<
+      Omit<
+        ClientRecord,
+        "invoiceCount" | "totalBilled" | "unpaidAmount" | "status"
+      >
+    >(`/clients/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   remove: (id: string) =>
     apiClient<{ success: boolean }>(`/clients/${encodeURIComponent(id)}`, {
       method: "DELETE",
@@ -452,6 +506,22 @@ export const CatalogApi = {
     }),
 };
 
+export const ProjectApi = {
+  list: (clientId?: string) =>
+    apiClient<ProjectRecord[]>("/projects", {
+      params: clientId ? { clientId } : undefined,
+    }),
+  create: (payload: {
+    clientId: string;
+    name: string;
+    contractTotal: number;
+  }) =>
+    apiClient<ProjectRecord>("/projects", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
+
 export const SettingsApi = {
   get: () => apiClient<TenantSettingsRecord>("/settings"),
   update: (payload: SettingsPayload) =>
@@ -481,8 +551,11 @@ export const AdminApi = {
       }>
     >("/admin/tenants"),
   toggleTenant: (tenantId: string, isActive: boolean) =>
-    apiClient<{ id: string; name: string; slug: string; isActive: boolean }>("/admin/tenants", {
-      method: "PATCH",
-      body: JSON.stringify({ tenantId, isActive }),
-    }),
+    apiClient<{ id: string; name: string; slug: string; isActive: boolean }>(
+      "/admin/tenants",
+      {
+        method: "PATCH",
+        body: JSON.stringify({ tenantId, isActive }),
+      },
+    ),
 };

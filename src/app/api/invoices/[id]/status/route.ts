@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
-import { logAuditEvent } from "@/server/services/invoice-helpers";
+import {
+  getProjectRemainingContract,
+  logAuditEvent,
+} from "@/server/services/invoice-helpers";
 
 const ALLOWED_STATUSES = new Set([
   "DRAFT",
@@ -35,10 +38,36 @@ export async function PATCH(
 
     const existing = await prisma.invoice.findFirst({
       where: { id, tenantId: session.tenantId },
-      select: { id: true, invoiceNumber: true, status: true },
+      select: {
+        id: true,
+        invoiceNumber: true,
+        status: true,
+        projectId: true,
+        totalAmount: true,
+      },
     });
     if (!existing) {
       return NextResponse.json({ message: "Invoice tidak ditemukan" }, { status: 404 });
+    }
+
+    if (status === "SENT" && existing.status !== "SENT" && existing.projectId) {
+      const remainingContract = await getProjectRemainingContract(
+        session.tenantId,
+        existing.projectId,
+        existing.id,
+      );
+      if (!remainingContract) {
+        return NextResponse.json(
+          { message: "Proyek terkait invoice tidak ditemukan" },
+          { status: 404 },
+        );
+      }
+      if (existing.totalAmount.greaterThan(remainingContract)) {
+        return NextResponse.json(
+          { message: "Total invoice melebihi sisa nilai kontrak proyek" },
+          { status: 409 },
+        );
+      }
     }
 
     const updated = await prisma.invoice.update({

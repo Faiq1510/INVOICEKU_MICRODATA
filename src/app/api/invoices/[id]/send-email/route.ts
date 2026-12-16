@@ -3,7 +3,10 @@ import { prisma } from "@/server/db/prisma";
 import { getSession } from "@/lib/auth";
 import { sendInvoiceEmail } from "@/server/services/email";
 import { generateAndStoreInvoicePdf } from "@/server/services/pdf";
-import { logAuditEvent } from "@/server/services/invoice-helpers";
+import {
+  getProjectRemainingContract,
+  logAuditEvent,
+} from "@/server/services/invoice-helpers";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 // POST /api/invoices/[id]/send-email - Kirim Tagihan + PDF via Email Resmi (SRS FR-14 & FR-17)
@@ -38,6 +41,26 @@ export async function POST(
         { message: "Email pelanggan tidak ditemukan pada data invoice" },
         { status: 400 },
       );
+    }
+
+    if (invoice.status === "DRAFT" && invoice.projectId) {
+      const remainingContract = await getProjectRemainingContract(
+        session.tenantId,
+        invoice.projectId,
+        invoice.id,
+      );
+      if (!remainingContract) {
+        return NextResponse.json(
+          { message: "Proyek terkait invoice tidak ditemukan" },
+          { status: 404 },
+        );
+      }
+      if (invoice.totalAmount.greaterThan(remainingContract)) {
+        return NextResponse.json(
+          { message: "Total invoice melebihi sisa nilai kontrak proyek" },
+          { status: 409 },
+        );
+      }
     }
 
     const requestOrigin = new URL(request.url).origin;
