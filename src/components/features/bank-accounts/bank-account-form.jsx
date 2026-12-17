@@ -1,23 +1,218 @@
 // src/components/features/bank-accounts/bank-account-form.jsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Landmark,
-  Hash,
-  UserCheck,
   QrCode,
   Upload,
   X,
-  Save,
+  ChevronDown,
+  Check,
+  Power,
 } from "lucide-react";
 
-const BANK_PRESETS = ["BCA", "Mandiri", "BRI", "BNI", "BSI", "CIMB Niaga", "Lainnya"];
+const BANK_PRESETS = [
+  "BCA",
+  "Mandiri",
+  "BRI",
+  "BNI",
+  "BSI",
+  "CIMB Niaga",
+  "Lainnya",
+];
 
 const LABEL_CLASS =
-  "block text-xs font-bold text-slate-700 uppercase tracking-wider";
+  "block text-[11px] font-bold text-[#00543A] uppercase tracking-wider";
+
 const INPUT_CLASS =
-  "w-full min-h-[46px] pl-10 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00AEF0] focus:ring-2 focus:ring-[#00AEF0]/20 font-medium transition-all";
+  "w-full min-h-[44px] px-4 py-2 rounded-full border border-white/95 bg-white/92 backdrop-blur-md text-sm text-[#151D19] placeholder-[#466555]/55 shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_4px_12px_-3px_rgba(0,54,37,0.1)] focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/20 font-medium transition-all";
+
+const CRYSTAL_SELECT_BTN_CLASS =
+  "rounded-full border border-white/90 bg-[linear-gradient(135deg,rgba(255,255,255,0.92)_0%,rgba(226,245,234,0.78)_100%)] backdrop-blur-md shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_4px_12px_-3px_rgba(0,54,37,0.1)] active:translate-y-px transition-all cursor-pointer";
+
+const CRYSTAL_PILL_BTN_CLASS =
+  "rounded-full border border-white/90 bg-[linear-gradient(135deg,rgba(255,255,255,0.88)_0%,rgba(226,244,234,0.68)_100%)] backdrop-blur-md shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_4px_12px_-3px_rgba(0,54,37,0.1)] hover:bg-white/95 active:translate-y-px transition-all cursor-pointer";
+
+const PRIMARY_3D_BTN_CLASS =
+  "rounded-full border border-[#C6E8D4]/30 bg-[linear-gradient(165deg,#0D6E4E_0%,#00543A_100%)] text-white shadow-[inset_0_1.5px_0_rgba(255,255,255,0.32),0_3px_0_#003322,0_10px_18px_-6px_rgba(0,84,58,0.4)] active:translate-y-[2px] active:shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_1px_0_#003322,0_4px_10px_-4px_rgba(0,84,58,0.3)] transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed";
+
+function CrystalBankSelect({ value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [hoveredIdx, setHoveredIdx] = useState(null);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 0 });
+  const [pillStyle, setPillStyle] = useState({
+    height: 40,
+    y: 0,
+  });
+
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const optionRefs = useRef([]);
+
+  const selectedIdx = BANK_PRESETS.indexOf(value);
+  const activeIdx = hoveredIdx !== null ? hoveredIdx : selectedIdx;
+
+  function syncMenuPosition() {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    setMenuPos({
+      top: rect.bottom + 8,
+      left: rect.left,
+      width: rect.width,
+    });
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    syncMenuPosition();
+
+    const handleOutside = (e) => {
+      if (
+        triggerRef.current?.contains(e.target) ||
+        menuRef.current?.contains(e.target)
+      ) {
+        return;
+      }
+      setOpen(false);
+      setHoveredIdx(null);
+    };
+
+    const handleEsc = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        setHoveredIdx(null);
+      }
+    };
+
+    window.addEventListener("scroll", syncMenuPosition, true);
+    window.addEventListener("resize", syncMenuPosition);
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+
+    return () => {
+      window.removeEventListener("scroll", syncMenuPosition, true);
+      window.removeEventListener("resize", syncMenuPosition);
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || activeIdx < 0) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const el = optionRefs.current[activeIdx];
+      if (el) {
+        setPillStyle({
+          height: el.offsetHeight,
+          y: el.offsetTop,
+        });
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [open, activeIdx]);
+
+  return (
+    <div className="relative">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        onClick={() => {
+          setOpen((prev) => !prev);
+          setHoveredIdx(null);
+        }}
+        className={`${CRYSTAL_SELECT_BTN_CLASS} w-full min-h-[44px] px-4 py-2 flex items-center justify-between gap-2 text-left`}
+      >
+        <span className="flex items-center gap-2.5 min-w-0">
+          <Landmark
+            className="w-4 h-4 text-[#00543A] shrink-0"
+            aria-hidden="true"
+          />
+          <span className="text-sm font-medium text-[#151D19] truncate">
+            {value}
+          </span>
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-[#466555] shrink-0 transition-transform duration-200 ${
+            open ? "rotate-180" : ""
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="listbox"
+            style={{
+              position: "fixed",
+              top: menuPos.top,
+              left: menuPos.left,
+              width: menuPos.width,
+              zIndex: 9999,
+              isolation: "isolate",
+            }}
+            onMouseLeave={() => setHoveredIdx(null)}
+            className="rounded-[20px] border border-white/90 bg-[linear-gradient(145deg,rgba(255,255,255,0.94)_0%,rgba(235,247,240,0.9)_100%)] backdrop-blur-xl p-1.5 max-h-60 overflow-y-auto shadow-[inset_0_1.5px_0_rgba(255,255,255,1),0_20px_44px_-10px_rgba(0,54,37,0.28),0_6px_16px_-4px_rgba(21,29,25,0.12)]"
+          >
+            <div className="relative space-y-0.5">
+              {/* Light Green Glass Crystal Sliding Indicator */}
+              <div
+                aria-hidden="true"
+                style={{
+                  opacity: open && activeIdx >= 0 ? 1 : 0,
+                  height: pillStyle.height,
+                  transform: `translateY(${pillStyle.y}px)`,
+                }}
+                className="pointer-events-none absolute left-0 right-0 top-0 rounded-full border border-[#A7F3D0]/90 bg-[linear-gradient(135deg,rgba(255,255,255,0.85)_0%,rgba(167,243,208,0.46)_48%,rgba(198,232,212,0.62)_100%)] backdrop-blur-md shadow-[inset_0_1.5px_0_rgba(255,255,255,1),inset_0_-1px_0_rgba(0,84,58,0.12),0_4px_12px_-4px_rgba(0,84,58,0.16)] transition-[transform,height,opacity] duration-200 ease-out"
+              />
+
+              {BANK_PRESETS.map((bank, idx) => {
+                const isSelected = bank === value;
+                const isHighlighted = idx === activeIdx;
+                return (
+                  <button
+                    key={bank}
+                    ref={(el) => {
+                      optionRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onClick={() => {
+                      onChange(bank);
+                      setOpen(false);
+                      setHoveredIdx(null);
+                    }}
+                    className={`relative z-10 w-full rounded-full px-3.5 py-2.5 text-left text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      isHighlighted
+                        ? "font-semibold text-[#00543A]"
+                        : "font-medium text-[#151D19]"
+                    }`}
+                  >
+                    <span className="truncate">{bank}</span>
+                    {isSelected && (
+                      <Check
+                        className="w-4 h-4 text-[#00543A] shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+}
 
 /**
  * Form tambah atau ubah Rekening Bank Pembayaran Manual (selaras dengan model BankAccount Prisma).
@@ -28,17 +223,17 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
       ? initialData.bankName
       : initialData?.bankName
         ? "Lainnya"
-        : "BCA";
+        : "BRI";
 
   const [bankChoice, setBankChoice] = useState(initialPreset);
   const [customBankName, setCustomBankName] = useState(
-    initialPreset === "Lainnya" ? initialData?.bankName ?? "" : "",
+    initialPreset === "Lainnya" ? (initialData?.bankName ?? "") : "",
   );
   const [accountNumber, setAccountNumber] = useState(
     initialData?.accountNumber ?? "",
   );
   const [accountHolder, setAccountHolder] = useState(
-    initialData?.accountHolder ?? "PT Solusi Digital Kreatif",
+    initialData?.accountHolder ?? "",
   );
   const [qrisImageUrl, setQrisImageUrl] = useState(
     initialData?.qrisImageUrl ?? "",
@@ -105,7 +300,7 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+          className="rounded-full border border-rose-200 bg-[#FEE2E2] px-4 py-2 text-xs font-medium text-[#B91C1C]"
         >
           {error}
         </div>
@@ -113,119 +308,65 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
 
       <div className="space-y-1.5">
         <span className={LABEL_CLASS}>
-          Pilih Bank <span className="text-rose-500">*</span>
+          Nama Bank <span className="text-[#B91C1C]">*</span>
         </span>
-        <div className="flex flex-wrap gap-1.5">
-          {BANK_PRESETS.map((bank) => {
-            const selected = bankChoice === bank;
-            return (
-              <button
-                key={bank}
-                type="button"
-                onClick={() => setBankChoice(bank)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                  selected
-                    ? "bg-[#00658D] border-[#00658D] text-white shadow-xs"
-                    : "bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                {bank}
-              </button>
-            );
-          })}
-        </div>
+        <CrystalBankSelect value={bankChoice} onChange={setBankChoice} />
       </div>
 
       {bankChoice === "Lainnya" && (
         <div className="space-y-1.5">
           <label className={LABEL_CLASS} htmlFor="custom-bank-name">
-            Nama Bank / E-Wallet <span className="text-rose-500">*</span>
+            Nama Bank / E-Wallet <span className="text-[#B91C1C]">*</span>
           </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-              <Landmark className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <input
-              id="custom-bank-name"
-              type="text"
-              required
-              value={customBankName}
-              onChange={(e) => setCustomBankName(e.target.value)}
-              placeholder="contoh: Bank Jago / SeaBank"
-              className={INPUT_CLASS}
-            />
-          </div>
+          <input
+            id="custom-bank-name"
+            type="text"
+            required
+            value={customBankName}
+            onChange={(e) => setCustomBankName(e.target.value)}
+            placeholder="Contoh: Bank Jago / SeaBank"
+            className={INPUT_CLASS}
+          />
         </div>
       )}
 
       <div className="space-y-1.5">
         <label className={LABEL_CLASS} htmlFor="account-number">
-          Nomor Rekening <span className="text-rose-500">*</span>
+          Nomor Rekening <span className="text-[#B91C1C]">*</span>
         </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-            <Hash className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <input
-            id="account-number"
-            type="text"
-            inputMode="numeric"
-            required
-            value={accountNumber}
-            onChange={(e) => setAccountNumber(e.target.value)}
-            placeholder="contoh: 8820192831"
-            className={`${INPUT_CLASS} tabular-nums`}
-          />
-        </div>
+        <input
+          id="account-number"
+          type="text"
+          inputMode="numeric"
+          required
+          value={accountNumber}
+          onChange={(e) => setAccountNumber(e.target.value)}
+          placeholder="Contoh: 982828233"
+          className={`${INPUT_CLASS} tabular-nums`}
+        />
       </div>
 
       <div className="space-y-1.5">
         <label className={LABEL_CLASS} htmlFor="account-holder">
-          Atas Nama (Pemilik Rekening) <span className="text-rose-500">*</span>
+          Atas Nama (A.N.) <span className="text-[#B91C1C]">*</span>
         </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-            <UserCheck className="w-4 h-4" aria-hidden="true" />
-          </div>
-          <input
-            id="account-holder"
-            type="text"
-            required
-            value={accountHolder}
-            onChange={(e) => setAccountHolder(e.target.value)}
-            placeholder="contoh: PT Solusi Digital Kreatif"
-            className={INPUT_CLASS}
-          />
-        </div>
+        <input
+          id="account-holder"
+          type="text"
+          required
+          value={accountHolder}
+          onChange={(e) => setAccountHolder(e.target.value)}
+          placeholder="Contoh: PT ALOG"
+          className={INPUT_CLASS}
+        />
       </div>
 
-      {/* Opsional: Unggah Gambar QRIS Statis */}
-      <div className="space-y-1.5">
-        <span className={LABEL_CLASS}>Gambar QRIS Statis (Opsional)</span>
+      {/* Baris Kapsul Minimalis: Lampirkan QRIS + Status Aktif */}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
         {qrisImageUrl ? (
-          <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-10 h-10 rounded-lg bg-white border border-sky-200 flex items-center justify-center shrink-0 overflow-hidden">
-                {qrisImageUrl === "BUILTIN_SAMPLE_QRIS" ? (
-                  <QrCode className="w-6 h-6 text-[#00658D]" aria-hidden="true" />
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={qrisImageUrl}
-                    alt="Pratinjau QRIS Statis"
-                    className="w-full h-full object-cover"
-                  />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-[#00658D] truncate">
-                  {qrisFileName || "QRIS Statis Terlampir"}
-                </p>
-                <p className="text-[10.5px] text-slate-500">
-                  Siap ditampilkan pada invoice klien
-                </p>
-              </div>
-            </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#A7F3D0] bg-white/80 pl-2.5 pr-1.5 py-1 text-xs font-semibold text-[#00543A] max-w-[65%]">
+            <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{qrisFileName || "QRIS Terlampir"}</span>
             <button
               type="button"
               onClick={() => {
@@ -233,15 +374,17 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
                 setQrisFileName("");
               }}
               aria-label="Hapus gambar QRIS"
-              className="min-h-[36px] min-w-[36px] rounded-lg bg-white text-rose-600 border border-rose-200 flex items-center justify-center hover:bg-rose-50 cursor-pointer"
+              className="w-5 h-5 rounded-full bg-[#FEE2E2] text-[#B91C1C] flex items-center justify-center shrink-0 cursor-pointer"
             >
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="w-3 h-3" aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <label className="flex items-center justify-center gap-2 min-h-[52px] rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100/80 px-4 py-3 text-xs font-semibold text-slate-600 cursor-pointer transition-colors">
-            <Upload className="w-4 h-4 text-[#00658D]" aria-hidden="true" />
-            <span>Unggah Foto QRIS Statis (PNG / JPG)</span>
+          <label
+            className={`${CRYSTAL_PILL_BTN_CLASS} inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[#00543A]`}
+          >
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>+ QRIS Statis</span>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -250,41 +393,37 @@ export function BankAccountForm({ initialData = null, onSubmit, onCancel }) {
             />
           </label>
         )}
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isActive}
+          onClick={() => setIsActive((prev) => !prev)}
+          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold border backdrop-blur-md shadow-[inset_0_1.5px_0_rgba(255,255,255,0.9),0_2px_8px_-2px_rgba(0,54,37,0.08)] transition-all cursor-pointer shrink-0 ${
+            isActive
+              ? "border-[#A7F3D0]/90 bg-[#DCFCE7]/80 text-[#00543A]"
+              : "border-white/90 bg-white/70 text-[#466555]"
+          }`}
+        >
+          <Power className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{isActive ? "Aktif" : "Nonaktif"}</span>
+        </button>
       </div>
 
-      {/* Toggle Status Aktif */}
-      <label className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/70 cursor-pointer">
-        <div>
-          <p className="text-xs font-bold text-[#111C2D]">
-            Aktifkan Rekening Ini
-          </p>
-          <p className="text-[11px] text-slate-500">
-            Tampilkan sebagai tujuan transfer pada invoice baru
-          </p>
-        </div>
-        <input
-          type="checkbox"
-          checked={isActive}
-          onChange={(e) => setIsActive(e.target.checked)}
-          className="w-4 h-4 accent-[#00AEF0] rounded cursor-pointer"
-        />
-      </label>
-
-      <div className="flex items-center gap-2.5 pt-2">
+      <div className="grid grid-cols-2 gap-2.5 pt-1">
         <button
           type="button"
           onClick={onCancel}
           disabled={isSubmitting}
-          className="min-h-[46px] px-4 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 transition-colors cursor-pointer"
+          className={`${CRYSTAL_PILL_BTN_CLASS} min-h-[44px] px-4 text-[#151D19] text-sm font-semibold`}
         >
           Batal
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="min-h-[46px] flex-1 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white text-sm font-bold shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className={`${PRIMARY_3D_BTN_CLASS} min-h-[44px] px-4 text-sm font-bold flex items-center justify-center gap-2`}
         >
-          <Save className="w-4 h-4" aria-hidden="true" />
           <span>
             {isSubmitting
               ? "Menyimpan..."
