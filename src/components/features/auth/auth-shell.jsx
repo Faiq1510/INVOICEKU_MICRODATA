@@ -1,5 +1,6 @@
+// src/components/features/auth/auth-shell.jsx
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
+import { FileCheck2 } from "lucide-react";
 
 const TABS = [
   { id: "login", label: "Masuk", href: "/login" },
@@ -7,42 +8,75 @@ const TABS = [
 ];
 
 /**
- * Shell bersama halaman autentikasi (Login & Register) agar header, tab, dan footer konsisten.
+ * Shell bersama halaman autentikasi (Login & Register) agar header, ilustrasi, dan box konsisten.
  */
 export function AuthShell({
   activeTab,
   title,
   subtitle,
   footerPrompt,
+  afterCard,
+  heroImageSrc = "/ilustrasi_invoice_login.jpeg",
   children,
 }) {
   return (
-    <div className="min-h-screen bg-slate-200/70 text-[#111C2D] flex justify-center antialiased">
-      <div className="w-full max-w-[480px] min-h-screen bg-[#F8F9FF] shadow-2xl border-x border-slate-200/80 flex flex-col">
-        <header className="pt-6 pb-2 px-4 sm:px-6 flex items-center justify-between">
-          <Link href="/" className="flex items-center">
-            <span className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Invoice<span className="text-[#00AEF0]">Ku</span>
+    <div className="min-h-screen bg-[#EDF3EE] text-[#141D18] flex justify-center antialiased">
+      <div className="w-full max-w-[448px] min-h-screen bg-[#F7FAF5] px-5 pt-6 pb-8 flex flex-col gap-4">
+        {/* Top Brand Header (tanpa pill Portal Bisnis) */}
+        <header className="flex items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#00543A] text-white flex items-center justify-center shrink-0">
+              <FileCheck2 className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <span className="text-xl font-extrabold tracking-tight text-[#141D18]">
+              Invoice<span className="text-[#00543A]">Ku</span>
             </span>
           </Link>
-
-          <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white/90 border border-slate-200/80 rounded-full shadow-2xs">
-            <span
-              aria-hidden="true"
-              className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"
-            />
-            <span className="text-[11px] font-medium text-slate-600">
-              Portal Bisnis
-            </span>
-          </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 pt-4 pb-6 flex flex-col justify-between">
-          <div>
+        <main className="flex flex-col gap-3">
+          {/* Ilustrasi Invoice dengan Latar Lingkaran Mint Halus */}
+          <div className="relative w-full h-56 flex items-center justify-center overflow-hidden -mt-2">
+            <div
+              aria-hidden="true"
+              className="absolute w-48 h-48 rounded-full pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(circle at 40% 35%, rgba(235, 247, 240, 0.95) 0%, rgba(198, 232, 212, 0.55) 68%, rgba(198, 232, 212, 0) 100%)",
+              }}
+            />
+            <img
+              src={heroImageSrc}
+              alt="Ilustrasi invoice dan arus kas"
+              className="relative z-10 w-full h-56 object-contain scale-125 mix-blend-multiply"
+              style={{
+                filter: "brightness(1.08) contrast(1.1)",
+                WebkitMaskImage:
+                  "radial-gradient(ellipse 64% 68% at center, black 42%, transparent 84%)",
+                maskImage:
+                  "radial-gradient(ellipse 64% 68% at center, black 42%, transparent 84%)",
+              }}
+            />
+          </div>
+
+          {/* Box Login / Register Lebih Lebar & Clean (Glass Crystal 3D) */}
+          <section
+            className="w-full rounded-2xl px-6 py-7 flex flex-col gap-5 border border-[#00543A]/10"
+            style={{
+              background:
+                "linear-gradient(155deg, rgba(255, 255, 255, 0.98) 0%, rgba(238, 247, 241, 0.92) 100%)",
+              boxShadow:
+                "inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 14px 30px -10px rgba(0, 84, 58, 0.14), 0 2px 6px -1px rgba(0, 84, 58, 0.06)",
+            }}
+          >
+            {/* Segmented Mode Switch (Masuk | Daftar) */}
             <nav
               role="tablist"
               aria-label="Autentikasi akun"
-              className="p-1 bg-slate-200/70 rounded-xl flex items-center mb-6"
+              className="relative rounded-full p-1 grid grid-cols-2 items-center bg-[#E3F1E8]/80 border border-[#00543A]/10"
+              style={{
+                boxShadow: "inset 0 1px 3px rgba(0, 84, 58, 0.08)",
+              }}
             >
               {TABS.map((tab) => {
                 const isActive = tab.id === activeTab;
@@ -51,7 +85,7 @@ export function AuthShell({
                     key={tab.id}
                     role="tab"
                     aria-selected="true"
-                    className="w-1/2 min-h-[40px] py-2 text-center text-xs font-bold text-slate-900 bg-white rounded-lg shadow-sm flex items-center justify-center"
+                    className="py-1.5 rounded-full text-xs font-bold text-[#141D18] text-center bg-white border border-[#00543A]/10 shadow-sm flex items-center justify-center"
                   >
                     {tab.label}
                   </span>
@@ -61,7 +95,7 @@ export function AuthShell({
                     href={tab.href}
                     role="tab"
                     aria-selected="false"
-                    className="w-1/2 min-h-[40px] py-2 text-center text-xs font-semibold text-slate-500 hover:text-slate-700 rounded-lg transition-colors flex items-center justify-center"
+                    className="py-1.5 rounded-full text-xs font-semibold text-[#4A5D52] hover:text-[#141D18] text-center transition-colors flex items-center justify-center"
                   >
                     {tab.label}
                   </Link>
@@ -69,42 +103,33 @@ export function AuthShell({
               })}
             </nav>
 
-            <section className="mb-6">
-              <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
+            {/* Centered Greeting */}
+            <div className="flex flex-col gap-1 text-center">
+              <h1 className="text-2xl font-bold text-[#141D18] tracking-tight">
                 {title}
               </h1>
-              <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">
+              <p className="text-xs text-[#4A5D52] leading-relaxed">
                 {subtitle}
               </p>
-            </section>
+            </div>
 
             {children}
-          </div>
+          </section>
 
-          <footer className="pt-8 space-y-4">
-            <p className="text-center text-xs text-slate-500">
+          {/* Ajakan Daftar / Masuk & Tombol Google Sejajar dengan Lebar Box */}
+          <div className="w-full flex flex-col gap-3 pt-1">
+            <p className="text-center text-xs text-[#4A5D52]">
               {footerPrompt.text}{" "}
               <Link
                 href={footerPrompt.linkHref}
-                className="font-bold text-[#0284C7] hover:text-[#00658D] hover:underline"
+                className="font-bold text-[#00543A] hover:underline ml-0.5"
               >
                 {footerPrompt.linkLabel}
               </Link>
             </p>
 
-            <div className="p-3 bg-white/70 border border-slate-200/70 rounded-xl flex items-center gap-2.5 shadow-2xs">
-              <div className="p-1.5 bg-[#F0FAFF] text-[#0284C7] rounded-lg shrink-0">
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <p className="text-[11px] text-slate-500 leading-tight">
-                Terenkripsi standar perbankan{" "}
-                <strong className="text-slate-700 font-semibold">
-                  TLS 1.3
-                </strong>{" "}
-                &amp; pusat data lokal ISO 27001.
-              </p>
-            </div>
-          </footer>
+            {afterCard}
+          </div>
         </main>
       </div>
     </div>

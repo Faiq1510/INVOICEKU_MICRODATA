@@ -3,11 +3,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AtSign, Lock, Eye, EyeOff, ArrowRight } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { AuthApi } from "@/lib/api";
 
 /**
- * Form login akun bisnis InvoiceKu dengan toggle kata sandi dan validasi dasar.
+ * Form login akun bisnis dengan tampilan Glass Crystal, toggle kata sandi, dan validasi dasar.
  */
 export function LoginForm() {
   const router = useRouter();
@@ -56,58 +56,42 @@ export function LoginForm() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {notice && (
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+          className={`rounded-md border px-3 py-2 text-xs font-medium ${
             notice.type === "error"
               ? "border-rose-200 bg-rose-50 text-rose-700"
-              : "border-sky-200 bg-sky-50 text-[#00658D]"
+              : "border-[#00543A]/20 bg-[#EBF7F0] text-[#00543A]"
           }`}
         >
           {notice.text}
         </div>
       )}
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <div className="space-y-1.5">
-          <label
-            className="block text-xs font-bold text-slate-700 uppercase tracking-wider"
-            htmlFor="business-email"
-          >
-            Email Bisnis
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-              <AtSign className="w-4 h-4" aria-hidden="true" />
-            </div>
-            <input
-              id="business-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@perusahaan.com"
-              className="w-full min-h-[48px] pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00AEF0] focus:ring-2 focus:ring-[#00AEF0]/20 font-medium shadow-2xs transition-all"
-            />
-          </div>
-        </div>
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+        <label className="flex flex-col gap-1" htmlFor="business-email">
+          <span className="text-xs font-semibold text-[#141D18]">Email</span>
+          <input
+            id="business-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nama@perusahaan.com"
+            className="w-full min-h-11 rounded-md px-3.5 py-2 bg-white/95 border border-[#00543A]/15 text-sm text-[#141D18] placeholder:text-[#4A5D52]/55 focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 transition-all"
+          />
+        </label>
 
-        <div className="space-y-1.5">
-          <label
-            className="block text-xs font-bold text-slate-700 uppercase tracking-wider"
-            htmlFor="business-password"
-          >
+        <label className="flex flex-col gap-1" htmlFor="business-password">
+          <span className="text-xs font-semibold text-[#141D18]">
             Kata Sandi
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-              <Lock className="w-4 h-4" aria-hidden="true" />
-            </div>
+          </span>
+          <div className="relative flex items-center">
             <input
               id="business-password"
               name="password"
@@ -116,8 +100,8 @@ export function LoginForm() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••••••"
-              className="w-full min-h-[48px] pl-10 pr-12 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00AEF0] focus:ring-2 focus:ring-[#00AEF0]/20 font-medium tracking-wider shadow-2xs transition-all"
+              placeholder="Masukkan kata sandi"
+              className="w-full min-h-11 rounded-md pl-3.5 pr-10 py-2 bg-white/95 border border-[#00543A]/15 text-sm text-[#141D18] placeholder:text-[#4A5D52]/55 focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 transition-all"
             />
             <button
               type="button"
@@ -126,7 +110,7 @@ export function LoginForm() {
                 showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"
               }
               aria-pressed={showPassword}
-              className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-[#00658D] cursor-pointer"
+              className="absolute right-2 w-8 h-8 rounded-full flex items-center justify-center text-[#4A5D52] hover:text-[#141D18] cursor-pointer"
             >
               {showPassword ? (
                 <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -135,17 +119,17 @@ export function LoginForm() {
               )}
             </button>
           </div>
-        </div>
+        </label>
 
-        <div className="flex items-center justify-between pt-1">
-          <label className="flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+        <div className="flex items-center justify-between text-xs">
+          <label className="flex items-center gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-300 accent-[#00AEF0] focus:ring-[#00AEF0] cursor-pointer"
+              className="w-3.5 h-3.5 rounded border-[#00543A]/30 accent-[#00543A] cursor-pointer"
             />
-            <span className="text-xs text-slate-600 font-medium">
+            <span className="text-[#4A5D52] font-medium">
               Ingat perangkat ini
             </span>
           </label>
@@ -156,7 +140,7 @@ export function LoginForm() {
                 "Fitur reset kata sandi akan tersedia setelah integrasi layanan email aktif.",
               )
             }
-            className="text-xs font-semibold text-[#0284C7] hover:text-[#00658D] hover:underline transition cursor-pointer py-1"
+            className="font-semibold text-[#00543A] hover:underline cursor-pointer"
           >
             Lupa kata sandi?
           </button>
@@ -165,53 +149,61 @@ export function LoginForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full mt-2 h-12 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white font-bold text-sm tracking-wide shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full min-h-11 mt-1 rounded-md px-5 py-2.5 text-sm font-semibold text-white flex items-center justify-center transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          style={{
+            background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+            border: "1px solid rgba(198, 232, 212, 0.28)",
+            boxShadow:
+              "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
+          }}
         >
-          <span>{isSubmitting ? "Memproses..." : "Masuk ke Akun"}</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          {isSubmitting ? "Memproses..." : "Masuk"}
         </button>
       </form>
-
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-slate-200" />
-        </div>
-        <div className="relative flex justify-center text-[11px] uppercase">
-          <span className="bg-[#F8F9FF] px-3 font-semibold text-slate-400 tracking-wider">
-            atau masuk dengan
-          </span>
-        </div>
-      </div>
-
-      <button
-        type="button"
-        onClick={() =>
-          handleInfoNotice(
-            "Login Google Workspace SSO akan dihubungkan pada tahap autentikasi backend.",
-          )
-        }
-        className="w-full h-11 bg-white border border-slate-200 hover:border-slate-300 rounded-xl px-4 flex items-center justify-center gap-3 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition active:scale-[0.99] cursor-pointer"
-      >
-        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3.03h3.88c2.27-2.09 3.66-5.17 3.66-9.12z"
-            fill="#4285F4"
-          />
-          <path
-            d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.03c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.13C3.26 21.36 7.36 24 12 24z"
-            fill="#34A853"
-          />
-          <path
-            d="M5.28 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.58H1.25C.45 8.18 0 10.03 0 12s.45 3.82 1.25 5.42l4.03-3.13z"
-            fill="#FBBC05"
-          />
-          <path
-            d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.13c.95-2.83 3.6-4.96 6.72-4.96z"
-            fill="#EA4335"
-          />
-        </svg>
-        <span>Masuk dengan Google Workspace</span>
-      </button>
     </div>
+  );
+}
+
+/**
+ * Tombol Masuk dengan Google untuk dipasang di prop `afterCard` pada AuthShell.
+ */
+export function GoogleLoginButton({ onNotice }) {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        onNotice?.(
+          "Login Google Workspace SSO akan dihubungkan pada tahap autentikasi backend.",
+        )
+      }
+      aria-label="Masuk dengan Google Workspace"
+      className="w-full min-h-11 rounded-full px-5 py-2.5 flex items-center justify-center gap-2.5 text-sm font-semibold text-[#141D18] border border-[#00543A]/15 transition-transform active:scale-[0.99] cursor-pointer"
+      style={{
+        background:
+          "linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(235, 247, 240, 0.88) 100%)",
+        boxShadow:
+          "inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 3px 8px -2px rgba(0, 84, 58, 0.08)",
+      }}
+    >
+      <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          fill="#4285F4"
+          d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+        />
+        <path
+          fill="#34A853"
+          d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.03 21.15 7.21 24 12 24Z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M5.03 14.02c-.25-.73-.39-1.51-.39-2.32s.14-1.59.39-2.32V6.24H1.02A11.98 11.98 0 0 0 0 11.7c0 1.93.46 3.76 1.02 5.46l4.01-3.14Z"
+        />
+        <path
+          fill="#EA4335"
+          d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.02 6.58l4.01 3.14c.95-2.83 3.6-4.96 6.72-4.96Z"
+        />
+      </svg>
+      <span>Masuk dengan Google</span>
+    </button>
   );
 }

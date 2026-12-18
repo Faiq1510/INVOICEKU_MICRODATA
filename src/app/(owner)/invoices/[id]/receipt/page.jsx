@@ -4,14 +4,29 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import {
-  ArrowLeft,
-  BadgeCheck,
-  FileDown,
-  Printer,
-} from "lucide-react";
+import { ArrowLeft, CheckCheck, FileDown, Printer } from "lucide-react";
 import { InvoiceApi } from "@/lib/api";
 import { formatRupiah, formatTanggal } from "@/lib/format";
+
+const cardStyle = {
+  background:
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.46) 52%, rgba(222, 247, 233, 0.56) 100%)",
+  backdropFilter: "blur(22px) saturate(190%) contrast(1.03)",
+  WebkitBackdropFilter: "blur(22px) saturate(190%) contrast(1.03)",
+  border: "1px solid rgba(255, 255, 255, 0.94)",
+  boxShadow:
+    "inset 0 2px 1px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(0, 84, 58, 0.08), inset 1px 0 2px rgba(255, 255, 255, 0.76), 0 10px 28px -10px rgba(0, 84, 58, 0.14)",
+};
+
+const crystalPillBtnStyle = {
+  background:
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.58) 55%, rgba(226, 248, 236, 0.62) 100%)",
+  backdropFilter: "blur(14px) saturate(175%)",
+  WebkitBackdropFilter: "blur(14px) saturate(175%)",
+  border: "1px solid rgba(219, 229, 221, 0.95)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.06), 0 2px 8px -2px rgba(0, 84, 58, 0.08)",
+};
 
 function InvoiceReceiptContent() {
   const params = useParams();
@@ -33,7 +48,9 @@ function InvoiceReceiptContent() {
       })
       .catch((err) => {
         if (active) {
-          setLoadError(err instanceof Error ? err.message : "Kuitansi tidak ditemukan.");
+          setLoadError(
+            err instanceof Error ? err.message : "Kuitansi tidak ditemukan.",
+          );
         }
       })
       .finally(() => {
@@ -46,7 +63,10 @@ function InvoiceReceiptContent() {
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl bg-white border border-slate-200/70 p-8 text-center text-xs text-slate-500">
+      <div
+        className="h-44 animate-pulse rounded-[22px] p-8 text-center text-xs font-medium text-[#505E56]"
+        style={cardStyle}
+      >
         Menyiapkan kuitansi pembayaran resmi...
       </div>
     );
@@ -54,13 +74,19 @@ function InvoiceReceiptContent() {
 
   if (loadError || !invoice) {
     return (
-      <div className="rounded-2xl bg-white border border-rose-200 p-6 text-center space-y-3">
-        <p className="text-sm font-bold text-rose-700">{loadError || "Invoice tidak ditemukan"}</p>
+      <div
+        className="rounded-[22px] p-6 text-center space-y-3"
+        style={cardStyle}
+      >
+        <p className="text-sm font-bold text-rose-700">
+          {loadError || "Invoice tidak ditemukan"}
+        </p>
         <Link
           href="/invoices"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-100 text-xs font-bold text-slate-700"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#151D19] transition-transform active:translate-y-[1px]"
+          style={crystalPillBtnStyle}
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5 text-[#00543A]" />
           Kembali
         </Link>
       </div>
@@ -70,151 +96,206 @@ function InvoiceReceiptContent() {
   const verifiedPayments = (invoice.payments || []).filter(
     (p) => p.verificationStatus === "VERIFIED",
   );
+  const latestPayment = verifiedPayments[0] || null;
   const totalAmount = Number(invoice.totalAmount) || 0;
   const paidAmount = Number(invoice.paidAmount) || 0;
   const isFullPaid = invoice.status === "PAID" || paidAmount >= totalAmount;
+  const receiptNumber =
+    invoice.receiptNumber ||
+    String(invoice.invoiceNumber || "").replace(/^INV/i, "KWT");
+  const clientName =
+    invoice.client?.companyName || invoice.client?.name || "Klien";
 
   return (
     <div className="flex flex-col w-full gap-4 pb-6">
+      {/* Top Contextual Bar */}
       <div className="flex items-center justify-between gap-2 print:hidden">
         <Link
           href={`/invoices/${invoice.id}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#0a2540]"
+          aria-label="Kembali ke Rincian"
+          className="w-9 h-9 rounded-full flex items-center justify-center text-[#151D19] shrink-0 transition-transform active:translate-y-[1px]"
+          style={crystalPillBtnStyle}
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Kembali ke Rincian</span>
         </Link>
 
-        <div className="flex items-center gap-2">
+        <h1 className="text-[15px] font-semibold text-[#151D19] truncate">
+          Kuitansi Pembayaran
+        </h1>
+
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => window.print()}
-            className="h-9 px-3 rounded-full bg-white border border-slate-200 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer"
+            aria-label="Cetak kuitansi"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[#151D19] shrink-0 cursor-pointer transition-transform active:translate-y-[1px]"
+            style={crystalPillBtnStyle}
           >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Cetak</span>
+            <Printer className="w-4 h-4 text-[#00543A]" />
           </button>
+
           <a
             href={`/api/invoices/${invoice.id}/pdf?type=receipt`}
             target="_blank"
             rel="noopener noreferrer"
-            className="h-9 px-3.5 rounded-full bg-[#00AEF0] hover:bg-[#0090cc] text-white text-xs font-bold flex items-center gap-1.5"
+            aria-label="Unduh PDF"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-[#151D19] shrink-0 transition-transform active:translate-y-[1px]"
+            style={crystalPillBtnStyle}
           >
-            <FileDown className="w-3.5 h-3.5" />
-            <span>Unduh PDF</span>
+            <FileDown className="w-4 h-4 text-[#00543A]" />
           </a>
         </div>
       </div>
 
-      {/* Kartu Kuitansi Resmi */}
-      <div className="rounded-3xl bg-white border border-slate-200/80 shadow-[0_8px_28px_rgba(10,37,64,0.06)] overflow-hidden">
-        <div className="bg-[#0a2540] text-white p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-widest text-sky-200 font-bold">
-              Kuitansi Pembayaran Resmi
-            </p>
-            <h1 className="text-lg font-extrabold mt-0.5">{invoice.tenant?.name}</h1>
-            {invoice.tenant?.address && (
-              <p className="text-[11px] text-sky-100/80 mt-0.5">{invoice.tenant.address}</p>
-            )}
+      {/* Main Confirmation Receipt Card (Glass Crystal) */}
+      <section
+        className="rounded-[22px] p-6 flex flex-col items-center gap-5 print:shadow-none print:bg-white print:border print:border-slate-200"
+        style={cardStyle}
+      >
+        {/* Glowing Double-Check Seal */}
+        <div
+          aria-hidden="true"
+          className="w-20 h-20 rounded-full bg-[#C6E8D4]/70 flex items-center justify-center shadow-sm print:shadow-none print:bg-[#D1FAE5] print:border print:border-[#00543A]/30"
+        >
+          <div className="w-14 h-14 rounded-full bg-[#00543A] text-white flex items-center justify-center shadow-md print:shadow-none print:bg-white print:text-[#00543A] print:border-2 print:border-[#00543A]">
+            <CheckCheck className="w-7 h-7" />
           </div>
-          <span
-            className={`px-3 py-1 rounded-full text-[11px] font-extrabold flex items-center gap-1 shrink-0 ${
-              isFullPaid
-                ? "bg-emerald-500 text-white"
-                : "bg-sky-500 text-white"
-            }`}
-          >
-            <BadgeCheck className="w-3.5 h-3.5" />
-            {isFullPaid ? "LUNAS" : "SEBAGIAN"}
-          </span>
         </div>
 
-        <div className="p-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3 text-xs bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
-            <div>
-              <span className="text-slate-400 text-[10px] uppercase font-bold block">
+        {/* Confirmation Headline & Subtitle */}
+        <div className="flex flex-col items-center gap-1 text-center">
+          <h2 className="text-[22px] font-bold tracking-tight text-[#151D19]">
+            {isFullPaid ? "Pembayaran Lunas!" : "Pembayaran Diterima"}
+          </h2>
+          <p className="text-xs text-[#505E56]">
+            {isFullPaid
+              ? "Kuitansi pembayaran resmi telah terverifikasi"
+              : `Dari total tagihan ${formatRupiah(totalAmount)}`}
+          </p>
+        </div>
+
+        {/* Key-Value Summary Box */}
+        <div className="w-full rounded-2xl bg-white/70 border border-[#DBE5DD]/80 p-4 flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-[#505E56] shrink-0">
+                Nomor Kuitansi
+              </span>
+              <span className="text-[13px] font-semibold text-[#151D19] tabular-nums text-right">
+                {receiptNumber}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-[#505E56] shrink-0">
                 Nomor Referensi
               </span>
-              <span className="font-mono font-bold text-[#111C2D]">
+              <span className="text-[13px] font-semibold text-[#151D19] tabular-nums text-right">
                 {invoice.invoiceNumber}
               </span>
             </div>
-            <div className="text-right">
-              <span className="text-slate-400 text-[10px] uppercase font-bold block">
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-[#505E56] shrink-0">
                 Diterima Dari
               </span>
-              <span className="font-bold text-[#111C2D]">
-                {invoice.client?.companyName || invoice.client?.name}
+              <span className="text-[13px] font-semibold text-[#151D19] text-right">
+                {clientName}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-[#505E56] shrink-0">Penerbit</span>
+              <span className="text-[13px] font-semibold text-[#151D19] text-right">
+                {invoice.tenant?.name || "Lunasin"}
+              </span>
+            </div>
+
+            {invoice.items?.map((it, idx) => (
+              <div
+                key={it.id}
+                className="flex items-center justify-between gap-3"
+              >
+                <span className="text-xs text-[#505E56] shrink-0">
+                  {idx === 0 ? "Rincian Item" : "Item Tambahan"}
+                </span>
+                <span className="text-[13px] font-semibold text-[#151D19] text-right">
+                  {it.title} ({Number(it.quantity)} {it.unit})
+                </span>
+              </div>
+            ))}
+
+            {latestPayment && (
+              <>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-[#505E56] shrink-0">
+                    Metode Pembayaran
+                  </span>
+                  <span className="text-[13px] font-semibold text-[#151D19] text-right">
+                    {latestPayment.senderBankName || "Transfer"} ·{" "}
+                    {latestPayment.senderAccountName || "Klien"}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-[#505E56] shrink-0">
+                    Tanggal Verifikasi
+                  </span>
+                  <span className="text-[13px] font-semibold text-[#151D19] tabular-nums text-right">
+                    {formatTanggal(
+                      latestPayment.verifiedAt || latestPayment.paymentDate,
+                    )}
+                  </span>
+                </div>
+              </>
+            )}
+
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-[#505E56] shrink-0">Status</span>
+              <span className="text-[13px] font-semibold text-[#00543A] text-right">
+                {isFullPaid ? "Lunas Terverifikasi" : "Terbayar Sebagian"}
               </span>
             </div>
           </div>
 
-          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 text-center space-y-1">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 block">
-              Total Pembayaran Diterima
-            </span>
-            <p className="text-2xl font-extrabold text-emerald-700 tabular-nums">
-              {formatRupiah(paidAmount)}
-            </p>
-            {!isFullPaid && (
-              <p className="text-[11px] text-slate-600">
-                Dari total tagihan {formatRupiah(totalAmount)}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-              Rincian Item
-            </h2>
-            <div className="divide-y divide-slate-100 text-xs">
-              {invoice.items?.map((it) => (
-                <div key={it.id} className="py-2 flex justify-between gap-2">
-                  <span className="text-slate-700">
-                    {it.title} ({Number(it.quantity)} {it.unit})
+          {verifiedPayments.length > 1 && (
+            <div className="pt-3 border-t border-[#DBE5DD] space-y-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#505E56] block">
+                Riwayat Pembayaran Terverifikasi
+              </span>
+              {verifiedPayments.map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between gap-3 text-xs"
+                >
+                  <span className="text-[#505E56]">
+                    {p.senderBankName || "Transfer"} ·{" "}
+                    {formatTanggal(p.verifiedAt || p.paymentDate)}
                   </span>
-                  <span className="font-bold text-[#111C2D] tabular-nums shrink-0">
-                    {formatRupiah(it.amount)}
+                  <span className="font-semibold text-[#00543A] tabular-nums shrink-0">
+                    {formatRupiah(p.amount)}
                   </span>
                 </div>
               ))}
             </div>
-          </div>
-
-          {verifiedPayments.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Riwayat Pembayaran Terverifikasi
-              </h2>
-              <div className="space-y-1.5">
-                {verifiedPayments.map((p) => (
-                  <div
-                    key={p.id}
-                    className="rounded-xl bg-slate-50 px-3 py-2 flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <p className="font-semibold text-[#111C2D]">
-                        {p.senderBankName || "Transfer"} · {p.senderAccountName || "Klien"}
-                      </p>
-                      <p className="text-[10.5px] text-slate-500">
-                        {formatTanggal(p.verifiedAt || p.paymentDate)}
-                      </p>
-                    </div>
-                    <span className="font-bold text-emerald-700 tabular-nums">
-                      {formatRupiah(p.amount)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
           )}
 
-          <p className="text-[11px] text-center text-slate-400 pt-2 border-t border-slate-100">
-            Kuitansi digital sah diterbitkan oleh {invoice.tenant?.name} via InvoiceKu.
-          </p>
+          <div className="border-t border-dashed border-[#DBE5DD] pt-3 flex items-center justify-between gap-3">
+            <span className="text-[15px] font-semibold text-[#151D19]">
+              Total Diterima
+            </span>
+            <span className="text-lg font-bold text-[#00543A] tabular-nums">
+              {formatRupiah(paidAmount)}
+            </span>
+          </div>
         </div>
-      </div>
+
+        {/* Official Digital Receipt Footer */}
+        <p className="text-xs text-[#505E56] text-center">
+          Kuitansi digital sah diterbitkan oleh {invoice.tenant?.name || "kami"}{" "}
+          via Lunasin.
+        </p>
+      </section>
     </div>
   );
 }
@@ -223,7 +304,10 @@ export default function InvoiceReceiptPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-2xl bg-white border border-slate-200/70 p-8 text-center text-xs text-slate-500">
+        <div
+          className="h-44 animate-pulse rounded-[22px] p-8 text-center text-xs font-medium text-[#505E56]"
+          style={cardStyle}
+        >
           Menyiapkan kuitansi pembayaran resmi...
         </div>
       }

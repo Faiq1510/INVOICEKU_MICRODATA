@@ -26,29 +26,32 @@ import { formatRupiah, formatTanggal, formatTanggalPendek } from "@/lib/format";
 
 const cardStyle = {
   background:
-    "linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.46) 52%, rgba(222, 247, 233, 0.56) 100%)",
+  backdropFilter: "blur(22px) saturate(190%) contrast(1.03)",
+  WebkitBackdropFilter: "blur(22px) saturate(190%) contrast(1.03)",
+  border: "1px solid rgba(255, 255, 255, 0.94)",
   boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
+    "inset 0 2px 1px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(0, 84, 58, 0.08), inset 1px 0 2px rgba(255, 255, 255, 0.76), 0 10px 28px -10px rgba(0, 84, 58, 0.14)",
 };
 
-const heroStyle = {
+const crystalInsetStyle = {
   background:
-    "linear-gradient(155deg, #09684A 0%, #00543A 55%, #00422D 100%)",
+    "linear-gradient(135deg, rgba(220, 252, 231, 0.56) 0%, rgba(255, 255, 255, 0.72) 100%)",
+  backdropFilter: "blur(12px) saturate(165%)",
+  WebkitBackdropFilter: "blur(12px) saturate(165%)",
+  border: "1px solid rgba(167, 243, 208, 0.72)",
   boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 24, 16, 0.25), 0 5px 0 #003322, 0 16px 32px -10px rgba(0, 56, 38, 0.36)",
+    "inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px -4px rgba(0, 84, 58, 0.08)",
 };
 
-const primaryBtnStyle = {
-  background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
-  boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
-};
-
-const pillBtnStyle = {
+const crystalPillBtnStyle = {
   background:
-    "linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 242, 0.84) 100%)",
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.58) 55%, rgba(226, 248, 236, 0.62) 100%)",
+  backdropFilter: "blur(14px) saturate(175%)",
+  WebkitBackdropFilter: "blur(14px) saturate(175%)",
+  border: "1px solid rgba(219, 229, 221, 0.95)",
   boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 2px 0 rgba(206, 224, 213, 0.85), 0 6px 12px -6px rgba(0, 84, 58, 0.12)",
+    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.06), 0 2px 8px -2px rgba(0, 84, 58, 0.08)",
 };
 
 function normalizeWaPhone(raw) {
@@ -114,7 +117,10 @@ function InvoiceDetailContent() {
 
   if (isLoading) {
     return (
-      <div className="h-44 animate-pulse rounded-[22px] border border-white/90 bg-[#E5F2EA]/60 p-8 text-center text-xs font-medium text-[#466555]">
+      <div
+        className="h-44 animate-pulse rounded-[22px] p-8 text-center text-xs font-medium text-[#505E56]"
+        style={cardStyle}
+      >
         Memuat rincian tagihan...
       </div>
     );
@@ -123,7 +129,7 @@ function InvoiceDetailContent() {
   if (loadError || !invoice) {
     return (
       <div
-        className="rounded-[22px] border border-rose-200 p-6 text-center space-y-3"
+        className="rounded-[22px] p-6 text-center space-y-3"
         style={cardStyle}
       >
         <p className="text-sm font-bold text-rose-700">
@@ -131,10 +137,10 @@ function InvoiceDetailContent() {
         </p>
         <Link
           href="/invoices"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-[#DBE5DD] text-xs font-bold text-[#172820]"
-          style={pillBtnStyle}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#151D19] transition-transform active:translate-y-[1px]"
+          style={crystalPillBtnStyle}
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-3.5 h-3.5 text-[#00543A]" />
           Kembali ke Daftar
         </Link>
       </div>
@@ -149,6 +155,7 @@ function InvoiceDetailContent() {
   const waPhone = normalizeWaPhone(invoice.client?.phone);
   const clientLabel =
     invoice.client?.companyName || invoice.client?.name || "Klien";
+  const isPayDisabled = invoice.status === "VOID" || remainingAmount <= 0;
 
   async function handleCopyLink() {
     try {
@@ -199,37 +206,30 @@ function InvoiceDetailContent() {
 
   return (
     <div className="flex flex-col w-full gap-4 pb-6">
-      {/* Header Emerald (serasi dengan Ringkasan Kas & Buat) */}
+      {/* Top Invoice Summary Card (Clean Glass Crystal) */}
       <section
-        className="relative overflow-hidden rounded-[22px] border border-emerald-200/20 p-4 text-white space-y-3.5"
-        style={heroStyle}
+        className="rounded-[22px] p-4 text-[#151D19] space-y-3.5"
+        style={cardStyle}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-8 -left-6 -right-6 h-28 blur-xl"
-          style={{
-            background:
-              "radial-gradient(65% 85% at 22% 70%, rgba(198, 232, 212, 0.25) 0%, transparent 70%), radial-gradient(60% 85% at 82% 65%, rgba(37, 160, 119, 0.32) 0%, transparent 72%)",
-          }}
-        />
-
-        <div className="relative z-10 flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link
               href="/invoices"
               aria-label="Kembali ke daftar invoice"
-              className="w-9 h-9 rounded-full bg-white/14 border border-white/20 flex items-center justify-center text-white hover:bg-white/22 shrink-0 transition-colors active:scale-95"
+              className="w-9 h-9 rounded-full flex items-center justify-center text-[#151D19] shrink-0 transition-transform active:translate-y-[1px]"
+              style={crystalPillBtnStyle}
             >
               <ArrowLeft className="w-4 h-4" />
             </Link>
+
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="font-mono text-sm font-bold text-white truncate">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-[15px] font-bold tracking-tight text-[#151D19] tabular-nums truncate">
                   {invoice.invoiceNumber}
                 </h1>
                 <StatusBadge status={invoice.status} size="sm" />
               </div>
-              <p className="text-[11px] text-emerald-100/85 truncate mt-0.5">
+              <p className="text-xs text-[#505E56] truncate mt-0.5">
                 {clientLabel}
               </p>
             </div>
@@ -239,44 +239,37 @@ function InvoiceDetailContent() {
             href={`/api/invoices/${invoice.id}/pdf`}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[36px] px-3 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-[11px] font-semibold text-white flex items-center gap-1.5 shrink-0 transition-colors active:scale-95"
+            className="min-h-[34px] px-3 rounded-full text-[11px] font-semibold text-[#151D19] flex items-center gap-1 shrink-0 transition-transform active:translate-y-[1px]"
+            style={crystalPillBtnStyle}
           >
-            <FileDown className="w-3.5 h-3.5 text-emerald-200" />
+            <FileDown className="w-3.5 h-3.5 text-[#00543A]" />
             <span>PDF</span>
           </a>
         </div>
 
-        {/* Ringkasan Saldo Invoice */}
-        <div
-          className="relative z-10 rounded-2xl border border-white/25 p-3.5 backdrop-blur-md grid grid-cols-3 gap-2 text-center"
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(198, 232, 212, 0.08) 55%, rgba(13, 110, 78, 0.22) 100%)",
-            boxShadow:
-              "inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 33, 20, 0.18)",
-          }}
-        >
-          <div>
-            <span className="text-[10px] text-emerald-100/80 uppercase font-semibold block">
-              Total
+        {/* 3-Column Financial Totals */}
+        <div className="rounded-2xl bg-white/65 border border-[#DBE5DD]/80 px-2 py-3 grid grid-cols-3 divide-x divide-[#DBE5DD] text-center">
+          <div className="px-1 flex flex-col gap-0.5">
+            <span className="text-[10px] text-[#505E56] uppercase font-semibold tracking-wider block">
+              TOTAL
             </span>
-            <span className="text-xs sm:text-sm font-bold text-white tabular-nums">
+            <span className="text-xs sm:text-sm font-bold text-[#151D19] tabular-nums">
               {formatRupiah(totalAmount)}
             </span>
           </div>
-          <div className="border-x border-white/20">
-            <span className="text-[10px] text-emerald-100/80 uppercase font-semibold block">
-              Terbayar
+          <div className="px-1 flex flex-col gap-0.5">
+            <span className="text-[10px] text-[#505E56] uppercase font-semibold tracking-wider block">
+              TERBAYAR
             </span>
-            <span className="text-xs sm:text-sm font-bold text-emerald-200 tabular-nums">
+            <span className="text-xs sm:text-sm font-bold text-[#00543A] tabular-nums">
               {formatRupiah(paidAmount)}
             </span>
           </div>
-          <div>
-            <span className="text-[10px] text-emerald-100/80 uppercase font-semibold block">
-              Sisa
+          <div className="px-1 flex flex-col gap-0.5">
+            <span className="text-[10px] text-[#505E56] uppercase font-semibold tracking-wider block">
+              SISA
             </span>
-            <span className="text-xs sm:text-sm font-bold text-amber-200 tabular-nums">
+            <span className="text-xs sm:text-sm font-bold text-[#151D19] tabular-nums">
               {formatRupiah(remainingAmount)}
             </span>
           </div>
@@ -321,26 +314,23 @@ function InvoiceDetailContent() {
         </Link>
       )}
 
-      {/* Aksi Pengiriman (Siklus 2) */}
-      <section
-        className="rounded-[22px] border border-white/90 p-4 backdrop-blur-md space-y-3"
-        style={cardStyle}
-      >
-        <div className="flex items-center justify-between">
-          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#466555]">
+      {/* Kirim & Bagikan Tagihan Card */}
+      <section className="rounded-[22px] p-4 space-y-3" style={cardStyle}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#00543A]">
             Kirim &amp; Bagikan Tagihan
           </h2>
           <Link
             href={`/i/${invoice.publicToken}`}
             target="_blank"
-            className="text-[11px] font-bold text-[#00543A] flex items-center gap-1 hover:underline"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#00543A] hover:underline shrink-0"
           >
             <span>Portal Klien</span>
             <ExternalLink className="w-3 h-3" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           {waPhone && (
             <a
               href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
@@ -351,9 +341,10 @@ function InvoiceDetailContent() {
               onClick={() => {
                 if (invoice.status === "DRAFT") handleStatusChange("SENT");
               }}
-              className="min-h-[42px] rounded-full bg-[#25d366] hover:opacity-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-transform active:translate-y-[1px]"
+              className="min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold text-[#151D19] flex items-center justify-center gap-1.5 transition-transform active:translate-y-[1px]"
+              style={crystalPillBtnStyle}
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4 text-[#00543A] shrink-0" />
               <span>Kirim WhatsApp</span>
             </a>
           )}
@@ -362,33 +353,34 @@ function InvoiceDetailContent() {
             type="button"
             disabled={isSendingEmail}
             onClick={handleSendEmail}
-            className="min-h-[42px] rounded-full border border-emerald-200/30 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-transform active:translate-y-[1px]"
-            style={primaryBtnStyle}
+            className="min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold text-[#151D19] flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed transition-transform active:translate-y-[1px]"
+            style={crystalPillBtnStyle}
           >
-            <Mail className="w-4 h-4" />
+            <Mail className="w-4 h-4 text-[#00543A] shrink-0" />
             <span>{isSendingEmail ? "Mengirim..." : "Kirim Email + PDF"}</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopyLink}
-            className="min-h-[42px] rounded-full border border-[#DBE5DD] text-[#172820] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-transform active:translate-y-[1px]"
-            style={pillBtnStyle}
+            className="min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold text-[#151D19] flex items-center justify-center gap-1.5 cursor-pointer transition-transform active:translate-y-[1px]"
+            style={crystalPillBtnStyle}
           >
             {copied ? (
-              <Check className="w-4 h-4 text-[#00543A]" />
+              <Check className="w-4 h-4 text-[#00543A] shrink-0" />
             ) : (
-              <Copy className="w-4 h-4 text-[#466555]" />
+              <Copy className="w-4 h-4 text-[#00543A] shrink-0" />
             )}
-            <span>{copied ? "Tautan Disalin" : "Salin Tautan"}</span>
+            <span>{copied ? "Tersalin" : "Salin Tautan"}</span>
           </button>
 
           {invoice.status === "PAID" || invoice.status === "PARTIAL" ? (
             <Link
               href={`/invoices/${invoice.id}/receipt`}
-              className="min-h-[42px] rounded-full bg-[#ECFDF5] border border-[#BCE8D1] text-[#00543A] hover:bg-[#D1FAE5] text-xs font-bold flex items-center justify-center gap-1.5 transition-transform active:translate-y-[1px]"
+              className="min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold text-[#151D19] flex items-center justify-center gap-1.5 transition-transform active:translate-y-[1px]"
+              style={crystalPillBtnStyle}
             >
-              <Receipt className="w-4 h-4" />
+              <Receipt className="w-4 h-4 text-[#00543A] shrink-0" />
               <span>Lihat Kuitansi</span>
             </Link>
           ) : (
@@ -398,19 +390,20 @@ function InvoiceDetailContent() {
                   ? "/payments"
                   : `/payments?tab=manual&invoiceId=${encodeURIComponent(invoice.id)}`
               }
-              aria-disabled={invoice.status === "VOID" || remainingAmount <= 0}
-              tabIndex={
-                invoice.status === "VOID" || remainingAmount <= 0
-                  ? -1
-                  : undefined
-              }
-              className={`min-h-[42px] rounded-full bg-[#E5F2EA] border border-[#BCE8D1] text-[#00543A] hover:bg-[#D1FAE5] text-xs font-bold flex items-center justify-center gap-1.5 transition-transform active:translate-y-[1px] ${
-                invoice.status === "VOID" || remainingAmount <= 0
-                  ? "pointer-events-none opacity-50"
-                  : ""
+              aria-disabled={isPayDisabled}
+              tabIndex={isPayDisabled ? -1 : undefined}
+              className={`min-h-[44px] rounded-full px-3 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 transition-transform active:translate-y-[1px] ${
+                isPayDisabled
+                  ? "pointer-events-none opacity-60 cursor-not-allowed text-[#151D19]/55"
+                  : "text-[#151D19]"
               }`}
+              style={crystalPillBtnStyle}
             >
-              <PlusCircle className="w-4 h-4" />
+              <PlusCircle
+                className={`w-4 h-4 shrink-0 ${
+                  isPayDisabled ? "text-[#00543A]/60" : "text-[#00543A]"
+                }`}
+              />
               <span>
                 {invoice.status === "PENDING_VERIFICATION"
                   ? "Lihat Pembayaran"
@@ -421,13 +414,13 @@ function InvoiceDetailContent() {
         </div>
 
         {invoice.status !== "PAID" && invoice.status !== "VOID" && (
-          <div className="flex items-center gap-2 pt-2.5 border-t border-[#DBE5DD]">
+          <div className="flex items-center gap-2 pt-2.5 border-t border-[#E1EAE4]">
             {invoice.status === "DRAFT" && (
               <button
                 type="button"
                 disabled={isUpdatingStatus}
                 onClick={() => handleStatusChange("SENT")}
-                className="flex-1 min-h-[38px] rounded-full border border-[#BCE8D1] bg-[#ECFDF5] text-[#00543A] hover:bg-[#D1FAE5] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                className="flex-1 min-h-[38px] rounded-full border border-[#BCE8D1] bg-[#ECFDF5]/90 text-[#00543A] hover:bg-[#D1FAE5] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Tandai Terkirim (SENT)</span>
@@ -437,7 +430,7 @@ function InvoiceDetailContent() {
               type="button"
               disabled={isUpdatingStatus}
               onClick={() => handleStatusChange("VOID")}
-              className="flex-1 min-h-[38px] rounded-full border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+              className="flex-1 min-h-[38px] rounded-full border border-rose-200 bg-rose-50/90 text-rose-700 hover:bg-rose-100 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
             >
               <XCircle className="w-3.5 h-3.5" />
               <span>Batalkan Invoice (VOID)</span>
@@ -446,21 +439,21 @@ function InvoiceDetailContent() {
         )}
       </section>
 
-      {/* Rincian Item */}
-      <section
-        className="rounded-[22px] border border-white/90 p-4 backdrop-blur-md space-y-3"
-        style={cardStyle}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[#172820]">Rincian Tagihan</h2>
-          <span className="text-[11px] text-[#466555] text-right">
+      {/* Rincian Tagihan Card */}
+      <section className="rounded-[22px] p-4 space-y-3" style={cardStyle}>
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <h2 className="text-sm font-bold text-[#151D19]">Rincian Tagihan</h2>
+          <span className="text-[11px] text-[#505E56] tabular-nums">
             Terbit {formatTanggalPendek(invoice.issueDate)} · Tempo{" "}
             {formatTanggalPendek(invoice.dueDate)}
           </span>
         </div>
 
         {invoice.projectName && (
-          <div className="rounded-xl bg-[#ECFDF5] border border-[#BCE8D1] px-3 py-2 text-xs text-[#00543A] font-semibold">
+          <div
+            className="rounded-full px-4 py-2 text-xs font-semibold text-[#00543A] tabular-nums"
+            style={crystalInsetStyle}
+          >
             Proyek: {invoice.projectName}
             {invoice.contractTotal
               ? ` (Nilai Kontrak: ${formatRupiah(invoice.contractTotal)})`
@@ -468,20 +461,20 @@ function InvoiceDetailContent() {
           </div>
         )}
 
-        <div className="divide-y divide-[#DBE5DD]">
+        <div className="divide-y divide-[#E1EAE4]">
           {invoice.items?.map((item) => (
             <div
               key={item.id}
               className="py-2.5 flex items-start justify-between gap-3"
             >
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[#172820]">{item.title}</p>
+                <p className="text-sm font-bold text-[#151D19]">{item.title}</p>
                 {item.description && (
-                  <p className="text-[11px] text-[#466555] mt-0.5">
+                  <p className="text-[11px] text-[#505E56] mt-0.5">
                     {item.description}
                   </p>
                 )}
-                <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                <p className="text-[11px] text-[#505E56] tabular-nums mt-0.5">
                   {Number(item.quantity)} {item.unit} ×{" "}
                   {formatRupiah(item.unitPrice)}
                   {Number(item.discountPercent) > 0
@@ -489,17 +482,17 @@ function InvoiceDetailContent() {
                     : ""}
                 </p>
               </div>
-              <p className="text-xs font-bold text-[#172820] tabular-nums shrink-0">
+              <p className="text-sm font-bold text-[#151D19] tabular-nums shrink-0">
                 {formatRupiah(item.amount)}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="pt-2.5 border-t border-[#DBE5DD] space-y-1 text-xs">
-          <div className="flex justify-between text-[#466555]">
+        <div className="pt-2.5 border-t border-[#DBE5DD] space-y-1.5 text-xs">
+          <div className="flex justify-between text-[#505E56]">
             <span>Subtotal</span>
-            <span className="tabular-nums font-medium text-[#172820]">
+            <span className="tabular-nums font-medium text-[#151D19]">
               {formatRupiah(invoice.subtotal)}
             </span>
           </div>
@@ -511,31 +504,37 @@ function InvoiceDetailContent() {
               </span>
             </div>
           )}
-          <div className="flex justify-between text-[#466555]">
-            <span>
-              Pajak ({invoice.taxEnabled ? `${Number(invoice.taxRate)}%` : "0%"})
+          <div className="flex justify-between text-[#505E56]">
+            <span className="tabular-nums">
+              Pajak ({invoice.taxEnabled ? `${Number(invoice.taxRate)}%` : "0%"}
+              )
             </span>
-            <span className="tabular-nums font-medium text-[#172820]">
+            <span className="tabular-nums font-medium text-[#151D19]">
               {formatRupiah(invoice.taxAmount)}
             </span>
           </div>
-          <div className="flex justify-between pt-2 border-t border-[#DBE5DD] text-sm font-bold text-[#172820]">
-            <span>Total Tagihan</span>
-            <span className="text-[#00543A] tabular-nums">
+          <div className="flex justify-between items-center pt-2 border-t border-[#DBE5DD]/70">
+            <span className="text-sm font-bold text-[#151D19]">
+              Total Tagihan
+            </span>
+            <span className="text-base font-bold text-[#00543A] tabular-nums">
               {formatRupiah(totalAmount)}
             </span>
           </div>
         </div>
 
         {invoice.bankAccount && (
-          <div className="rounded-xl bg-[#F7FAF5] border border-[#DBE5DD] p-3 flex items-center gap-2.5 text-xs">
+          <div
+            className="rounded-2xl p-3 flex items-center gap-2.5 text-xs"
+            style={crystalInsetStyle}
+          >
             <CreditCard className="w-4 h-4 text-[#00543A] shrink-0" />
             <div>
-              <p className="font-bold text-[#172820]">
+              <p className="font-bold text-[#151D19]">
                 {invoice.bankAccount.bankName} ·{" "}
                 {invoice.bankAccount.accountNumber}
               </p>
-              <p className="text-[11px] text-[#466555]">
+              <p className="text-[11px] text-[#505E56]">
                 a.n. {invoice.bankAccount.accountHolder}
               </p>
             </div>
@@ -543,47 +542,63 @@ function InvoiceDetailContent() {
         )}
       </section>
 
-      {/* Linimasa Aktivitas Audit (SRS FR-20 & NFR-07) */}
-      <section
-        className="rounded-[22px] border border-white/90 p-4 backdrop-blur-md space-y-3"
-        style={cardStyle}
-      >
+      {/* Linimasa Status & Audit Card */}
+      <section className="rounded-[22px] p-4 space-y-3" style={cardStyle}>
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-[#00543A]" />
-          <h2 className="text-sm font-bold text-[#172820]">
+          <h2 className="text-sm font-bold text-[#151D19]">
             Linimasa Status &amp; Audit
           </h2>
         </div>
 
-        <div className="space-y-3 pl-2 border-l-2 border-[#BCE8D1]">
+        <ol className="relative flex flex-col gap-3 pl-5">
+          <span
+            aria-hidden="true"
+            className="absolute left-1 top-2 bottom-2 w-px bg-[#DBE5DD]"
+          />
+
           {invoice.auditLogs && invoice.auditLogs.length > 0 ? (
-            invoice.auditLogs.map((log) => (
-              <div key={log.id} className="relative pl-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#00543A] border-2 border-white absolute -left-[7px] top-1" />
-                <p className="text-xs font-semibold text-[#172820]">
-                  {log.description}
-                </p>
-                <p className="text-[10.5px] text-[#466555]">
-                  {formatTanggal(log.createdAt)} ·{" "}
-                  {new Date(log.createdAt).toLocaleTimeString("id-ID", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </p>
-              </div>
-            ))
+            invoice.auditLogs.map((log, index) => {
+              const isLast = index === invoice.auditLogs.length - 1;
+              const isCancelledLog =
+                log.description?.includes("CANCELLED") ||
+                log.description?.includes("VOID");
+              return (
+                <li key={log.id} className="relative flex flex-col gap-0.5">
+                  <span
+                    aria-hidden="true"
+                    className={`absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-white/80 ${
+                      isLast && isCancelledLog ? "bg-[#4E5A53]" : "bg-[#00543A]"
+                    }`}
+                  />
+                  <p className="text-xs font-semibold text-[#151D19]">
+                    {log.description}
+                  </p>
+                  <p className="text-[11px] text-[#505E56] tabular-nums">
+                    {formatTanggal(log.createdAt)} ·{" "}
+                    {new Date(log.createdAt).toLocaleTimeString("id-ID", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </li>
+              );
+            })
           ) : (
-            <div className="relative pl-3">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#00543A] border-2 border-white absolute -left-[7px] top-1" />
-              <p className="text-xs font-semibold text-[#172820]">
+            <li className="relative flex flex-col gap-0.5">
+              <span
+                aria-hidden="true"
+                className="absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-[#00543A] ring-4 ring-white/80"
+              />
+              <p className="text-xs font-semibold text-[#151D19]">
                 Invoice {invoice.invoiceNumber} dibuat ({invoice.status})
               </p>
-              <p className="text-[10.5px] text-[#466555]">
+              <p className="text-[11px] text-[#505E56] tabular-nums">
                 {formatTanggal(invoice.createdAt)}
               </p>
-            </div>
+            </li>
           )}
-        </div>
+        </ol>
       </section>
     </div>
   );
@@ -593,7 +608,10 @@ export default function InvoiceDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-44 animate-pulse rounded-[22px] border border-white/90 bg-[#E5F2EA]/60 p-8 text-center text-xs font-medium text-[#466555]">
+        <div
+          className="h-44 animate-pulse rounded-[22px] p-8 text-center text-xs font-medium text-[#505E56]"
+          style={cardStyle}
+        >
           Memuat rincian tagihan...
         </div>
       }

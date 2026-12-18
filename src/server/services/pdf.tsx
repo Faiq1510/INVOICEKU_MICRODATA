@@ -69,137 +69,160 @@ const styles = StyleSheet.create({
     padding: 36,
     fontSize: 10,
     fontFamily: "Helvetica",
-    color: "#111C2D",
+    color: "#151D19",
     backgroundColor: "#FFFFFF",
   },
   header: {
-    backgroundColor: "#0a2540",
-    color: "#FFFFFF",
-    padding: 20,
-    borderRadius: 8,
+    backgroundColor: "#F7FAF5",
+    borderWidth: 1,
+    borderColor: "#DBE5DD",
+    padding: 18,
+    borderRadius: 10,
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 20,
+    alignItems: "center",
+    marginBottom: 18,
   },
   brandTitle: {
     fontSize: 18,
     fontFamily: "Helvetica-Bold",
-    marginBottom: 4,
+    color: "#151D19",
+    marginBottom: 3,
   },
   brandSub: {
     fontSize: 9,
-    color: "#BAE6FD",
+    color: "#466555",
     marginBottom: 2,
   },
   docBadge: {
-    backgroundColor: "#00AEF0",
-    color: "#FFFFFF",
-    paddingHorizontal: 10,
+    backgroundColor: "#C6E8D4",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    color: "#00543A",
+    paddingHorizontal: 12,
     paddingVertical: 5,
-    borderRadius: 6,
-    fontSize: 10,
+    borderRadius: 999,
+    fontSize: 9,
     fontFamily: "Helvetica-Bold",
   },
   receiptBadge: {
-    backgroundColor: "#059669",
-    color: "#FFFFFF",
-    paddingHorizontal: 10,
+    backgroundColor: "#DCFCE7",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    color: "#15803D",
+    paddingHorizontal: 12,
     paddingVertical: 5,
-    borderRadius: 6,
-    fontSize: 10,
+    borderRadius: 999,
+    fontSize: 9,
     fontFamily: "Helvetica-Bold",
   },
   metaRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    gap: 16,
-    marginBottom: 18,
+    gap: 14,
+    marginBottom: 16,
   },
   metaCard: {
     flex: 1,
-    padding: 12,
-    borderRadius: 6,
-    backgroundColor: "#F8F9FF",
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: "#F7FAF5",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DBE5DD",
   },
   label: {
     fontSize: 8,
-    color: "#64748B",
+    color: "#00543A",
     fontFamily: "Helvetica-Bold",
-    marginBottom: 4,
+    marginBottom: 5,
     textTransform: "uppercase",
+    letterSpacing: 0.5,
   },
   strongText: {
     fontSize: 11,
     fontFamily: "Helvetica-Bold",
-    marginBottom: 2,
+    color: "#151D19",
+    marginBottom: 3,
   },
   mutedText: {
     fontSize: 9,
-    color: "#475569",
+    color: "#466555",
     marginBottom: 2,
   },
   tableHeader: {
     flexDirection: "row",
-    backgroundColor: "#0a2540",
-    color: "#FFFFFF",
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+    backgroundColor: "#E8F6EE",
+    color: "#00543A",
+    borderWidth: 1,
+    borderColor: "#DBE5DD",
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
     fontSize: 9,
     fontFamily: "Helvetica-Bold",
   },
   tableRow: {
     flexDirection: "row",
-    paddingVertical: 8,
-    paddingHorizontal: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DBE5DD",
+    backgroundColor: "#FFFFFF",
   },
   colItem: { flex: 4, paddingRight: 8 },
-  colQty: { flex: 1.5, textAlign: "right" },
-  colPrice: { flex: 2, textAlign: "right" },
-  colAmount: { flex: 2, textAlign: "right" },
+  colQty: { flex: 1.5, textAlign: "right", color: "#466555" },
+  colPrice: { flex: 2, textAlign: "right", color: "#466555" },
+  colAmount: {
+    flex: 2,
+    textAlign: "right",
+    fontFamily: "Helvetica-Bold",
+    color: "#151D19",
+  },
   summaryBox: {
-    marginTop: 14,
+    marginTop: 16,
     alignSelf: "flex-end",
     width: 240,
-    padding: 12,
-    borderRadius: 6,
-    backgroundColor: "#F8F9FF",
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: "#F7FAF5",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: "#DBE5DD",
   },
   summaryLine: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 4,
     fontSize: 9,
+    color: "#466555",
+  },
+  summaryValue: {
+    color: "#151D19",
+  },
+  paidValue: {
+    color: "#00543A",
+    fontFamily: "Helvetica-Bold",
   },
   totalLine: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: 6,
-    paddingTop: 6,
+    paddingTop: 7,
     borderTopWidth: 1,
-    borderTopColor: "#CBD5E1",
+    borderTopColor: "#DBE5DD",
     fontSize: 12,
     fontFamily: "Helvetica-Bold",
-    color: "#00658D",
+    color: "#00543A",
   },
   bankBox: {
     marginTop: 18,
-    padding: 12,
-    borderRadius: 6,
-    backgroundColor: "#F0FAFF",
+    padding: 14,
+    borderRadius: 10,
+    backgroundColor: "#ECFDF5",
     borderWidth: 1,
-    borderColor: "#BAE6FD",
+    borderColor: "#A7F3D0",
   },
   footer: {
     position: "absolute",
@@ -207,16 +230,18 @@ const styles = StyleSheet.create({
     left: 36,
     right: 36,
     borderTopWidth: 1,
-    borderTopColor: "#E2E8F0",
+    borderTopColor: "#DBE5DD",
     paddingTop: 8,
     flexDirection: "row",
     justifyContent: "space-between",
     fontSize: 8,
-    color: "#64748B",
+    color: "#466555",
   },
 });
 
-function toNum(value: number | string | { toNumber: () => number } | null | undefined): number {
+function toNum(
+  value: number | string | { toNumber: () => number } | null | undefined,
+): number {
   if (value === null || value === undefined) return 0;
   if (typeof value === "object" && "toNumber" in value) return value.toNumber();
   return Number(value) || 0;
@@ -249,7 +274,9 @@ function InvoicePdfDocument({
               <Text style={styles.brandSub}>{invoice.tenant.address}</Text>
             )}
             {invoice.tenant.phone && (
-              <Text style={styles.brandSub}>Telp/WA: {invoice.tenant.phone}</Text>
+              <Text style={styles.brandSub}>
+                Telp/WA: {invoice.tenant.phone}
+              </Text>
             )}
           </View>
           <View style={isReceipt ? styles.receiptBadge : styles.docBadge}>
@@ -301,9 +328,11 @@ function InvoicePdfDocument({
         {invoice.items.map((item, idx) => (
           <View key={idx} style={styles.tableRow}>
             <View style={styles.colItem}>
-              <Text style={{ fontFamily: "Helvetica-Bold" }}>{item.title}</Text>
+              <Text style={{ fontFamily: "Helvetica-Bold", color: "#151D19" }}>
+                {item.title}
+              </Text>
               {item.description && (
-                <Text style={{ fontSize: 8, color: "#64748B", marginTop: 2 }}>
+                <Text style={{ fontSize: 8, color: "#466555", marginTop: 2 }}>
                   {item.description}
                 </Text>
               )}
@@ -319,17 +348,21 @@ function InvoicePdfDocument({
         <View style={styles.summaryBox}>
           <View style={styles.summaryLine}>
             <Text>Subtotal</Text>
-            <Text>{formatRupiah(invoice.subtotal)}</Text>
+            <Text style={styles.summaryValue}>
+              {formatRupiah(invoice.subtotal)}
+            </Text>
           </View>
           {discount > 0 && (
             <View style={styles.summaryLine}>
               <Text>Diskon</Text>
-              <Text>- {formatRupiah(discount)}</Text>
+              <Text style={styles.summaryValue}>
+                - {formatRupiah(discount)}
+              </Text>
             </View>
           )}
           <View style={styles.summaryLine}>
             <Text>Pajak ({invoice.taxEnabled ? `${taxRate}%` : "0%"})</Text>
-            <Text>{formatRupiah(taxAmount)}</Text>
+            <Text style={styles.summaryValue}>{formatRupiah(taxAmount)}</Text>
           </View>
           <View style={styles.totalLine}>
             <Text>Total Tagihan</Text>
@@ -337,11 +370,11 @@ function InvoicePdfDocument({
           </View>
           <View style={[styles.summaryLine, { marginTop: 6 }]}>
             <Text>Sudah Dibayar</Text>
-            <Text>{formatRupiah(paid)}</Text>
+            <Text style={styles.paidValue}>{formatRupiah(paid)}</Text>
           </View>
           <View style={styles.summaryLine}>
             <Text>Sisa Tagihan</Text>
-            <Text>{formatRupiah(remaining)}</Text>
+            <Text style={styles.summaryValue}>{formatRupiah(remaining)}</Text>
           </View>
         </View>
 
@@ -361,7 +394,9 @@ function InvoicePdfDocument({
         {!isReceipt && invoice.bankAccount && (
           <View style={styles.bankBox}>
             <Text style={styles.label}>Instruksi Transfer Bank Manual</Text>
-            <Text style={styles.strongText}>{invoice.bankAccount.bankName}</Text>
+            <Text style={styles.strongText}>
+              {invoice.bankAccount.bankName}
+            </Text>
             <Text style={styles.mutedText}>
               No. Rekening: {invoice.bankAccount.accountNumber}
             </Text>
@@ -384,7 +419,9 @@ export async function generateInvoicePdfBuffer(
   invoice: PdfInvoiceData,
   type: "invoice" | "receipt" = "invoice",
 ): Promise<Buffer> {
-  const doc = <InvoicePdfDocument invoice={invoice} isReceipt={type === "receipt"} />;
+  const doc = (
+    <InvoicePdfDocument invoice={invoice} isReceipt={type === "receipt"} />
+  );
   const buffer = await renderToBuffer(doc);
   return Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
 }
@@ -395,7 +432,11 @@ export async function generateInvoicePdfBuffer(
 export async function generateAndStoreInvoicePdf(
   invoiceId: string,
   type: "invoice" | "receipt" = "invoice",
-): Promise<{ buffer: Buffer; minioPath: string; invoiceNumber: string } | null> {
+): Promise<{
+  buffer: Buffer;
+  minioPath: string;
+  invoiceNumber: string;
+} | null> {
   const invoice = await prisma.invoice.findUnique({
     where: { id: invoiceId },
     include: {

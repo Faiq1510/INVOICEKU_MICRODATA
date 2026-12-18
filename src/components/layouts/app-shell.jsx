@@ -26,12 +26,12 @@ export function AppShell({ children }) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-200/70 text-[#111C2D] flex justify-center antialiased">
+    <div className="min-h-screen bg-slate-200/70 text-[#111C2D] flex justify-center antialiased print:min-h-0 print:bg-white">
       <div
         data-app-shell
-        className="w-full max-w-[480px] min-h-screen bg-[#F8F9FF] shadow-2xl border-x border-slate-200/80 flex flex-col relative rounded-t-[24px]"
+        className="w-full max-w-[480px] min-h-screen bg-[#F8F9FF] shadow-2xl border-x border-slate-200/80 flex flex-col relative rounded-t-[24px] print:min-h-0 print:bg-white print:shadow-none print:border-0 print:rounded-none"
       >
-        <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200/80 px-4 py-3">
+        <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200/80 px-4 py-3 print:hidden">
           <div className="max-w-[480px] mx-auto flex items-center justify-between gap-3">
             {/* Kiri: Lingkaran Ikon Hijau + Nama Brand & Nama Bisnis Tenant */}
             <Link href="/" className="flex items-center gap-3 min-w-0">
@@ -61,13 +61,15 @@ export function AppShell({ children }) {
           </div>
         </header>
 
-        <main className="flex-1 px-4 pt-3 pb-[88px] space-y-4">
+        <main className="flex-1 px-4 pt-3 pb-[88px] space-y-4 print:p-0">
           {children}
         </main>
 
-        <Suspense fallback={<div className="h-[68px]" />}>
-          <BottomNav />
-        </Suspense>
+        <div className="print:hidden">
+          <Suspense fallback={<div className="h-[68px]" />}>
+            <BottomNav />
+          </Suspense>
+        </div>
       </div>
     </div>
   );

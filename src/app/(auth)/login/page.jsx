@@ -12,6 +12,7 @@ export default function LoginPage() {
   return (
     <AuthShell
       activeTab="login"
+      heroImageSrc="/ilustrasi_invoice_login.jpeg"
       title={
         <>
           Selamat Datang{" "}

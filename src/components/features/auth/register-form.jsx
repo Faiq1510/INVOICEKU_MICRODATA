@@ -13,8 +13,7 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ShieldAlert,
-  ArrowRight,
+  ShieldCheck,
 } from "lucide-react";
 
 const BUSINESS_TYPES = [
@@ -26,13 +25,12 @@ const BUSINESS_TYPES = [
   { value: "konsultan", label: "Konsultan" },
 ];
 
-const LABEL_CLASS =
-  "block text-xs font-bold text-slate-700 uppercase tracking-wider";
+const LABEL_CLASS = "text-xs font-semibold text-[#141D18]";
 const INPUT_CLASS =
-  "w-full min-h-[48px] pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00AEF0] focus:ring-2 focus:ring-[#00AEF0]/20 font-medium shadow-2xs transition-all";
+  "w-full min-h-11 pl-10 pr-3.5 py-2 bg-white/95 border border-[#00543A]/15 rounded-md text-sm text-[#141D18] placeholder:text-[#4A5D52]/55 focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 transition-all";
 
 /**
- * Form pendaftaran akun bisnis (tenant) baru InvoiceKu dengan gaya selaras halaman Login.
+ * Form pendaftaran akun bisnis (tenant) baru dengan tema Glass Crystal selaras halaman Login.
  */
 export function RegisterForm() {
   const router = useRouter();
@@ -110,30 +108,28 @@ export function RegisterForm() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {notice && (
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+          className={`rounded-md border px-3 py-2 text-xs font-medium ${
             notice.type === "error"
               ? "border-rose-200 bg-rose-50 text-rose-700"
-              : "border-sky-200 bg-sky-50 text-[#00658D]"
+              : "border-[#00543A]/20 bg-[#EBF7F0] text-[#00543A]"
           }`}
         >
           {notice.text}
         </div>
       )}
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <div className="space-y-1.5">
-          <label className={LABEL_CLASS} htmlFor="company-name">
-            Nama Usaha / Perusahaan
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+      <form className="flex flex-col gap-3.5" onSubmit={handleSubmit}>
+        <label className="flex flex-col gap-1" htmlFor="company-name">
+          <span className={LABEL_CLASS}>Nama Usaha / Perusahaan</span>
+          <div className="relative flex items-center">
+            <span className="absolute left-3.5 pointer-events-none text-[#4A5D52]/70">
               <Building2 className="w-4 h-4" aria-hidden="true" />
-            </div>
+            </span>
             <input
               id="company-name"
               name="company_name"
@@ -146,16 +142,14 @@ export function RegisterForm() {
               className={INPUT_CLASS}
             />
           </div>
-        </div>
+        </label>
 
-        <div className="space-y-1.5">
-          <label className={LABEL_CLASS} htmlFor="owner-name">
-            Nama Lengkap Pemilik
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+        <label className="flex flex-col gap-1" htmlFor="owner-name">
+          <span className={LABEL_CLASS}>Nama Lengkap Pemilik</span>
+          <div className="relative flex items-center">
+            <span className="absolute left-3.5 pointer-events-none text-[#4A5D52]/70">
               <User className="w-4 h-4" aria-hidden="true" />
-            </div>
+            </span>
             <input
               id="owner-name"
               name="owner_name"
@@ -168,24 +162,22 @@ export function RegisterForm() {
               className={INPUT_CLASS}
             />
           </div>
-        </div>
+        </label>
 
-        <div className="space-y-1.5">
-          <label className={LABEL_CLASS} htmlFor="business-type">
-            Jenis Usaha
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+        <label className="flex flex-col gap-1" htmlFor="business-type">
+          <span className={LABEL_CLASS}>Jenis Usaha</span>
+          <div className="relative flex items-center">
+            <span className="absolute left-3.5 pointer-events-none text-[#4A5D52]/70">
               <Briefcase className="w-4 h-4" aria-hidden="true" />
-            </div>
+            </span>
             <select
               id="business-type"
               name="business_type"
               required
               value={businessType}
               onChange={(e) => setBusinessType(e.target.value)}
-              className={`w-full min-h-[48px] pl-10 pr-10 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-[#00AEF0] focus:ring-2 focus:ring-[#00AEF0]/20 font-medium shadow-2xs transition-all appearance-none cursor-pointer ${
-                businessType ? "text-slate-800" : "text-slate-400"
+              className={`w-full min-h-11 pl-10 pr-10 py-2 bg-white/95 border border-[#00543A]/15 rounded-md text-sm focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 transition-all appearance-none cursor-pointer ${
+                businessType ? "text-[#141D18]" : "text-[#4A5D52]/55"
               }`}
             >
               <option value="" disabled>
@@ -195,26 +187,24 @@ export function RegisterForm() {
                 <option
                   key={type.value}
                   value={type.value}
-                  className="text-slate-800"
+                  className="text-[#141D18]"
                 >
                   {type.label}
                 </option>
               ))}
             </select>
-            <span className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+            <span className="absolute right-3.5 pointer-events-none text-[#4A5D52]/70">
               <ChevronDown className="w-4 h-4" aria-hidden="true" />
             </span>
           </div>
-        </div>
+        </label>
 
-        <div className="space-y-1.5">
-          <label className={LABEL_CLASS} htmlFor="business-email">
-            Email Bisnis
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+        <label className="flex flex-col gap-1" htmlFor="business-email">
+          <span className={LABEL_CLASS}>Email Bisnis</span>
+          <div className="relative flex items-center">
+            <span className="absolute left-3.5 pointer-events-none text-[#4A5D52]/70">
               <AtSign className="w-4 h-4" aria-hidden="true" />
-            </div>
+            </span>
             <input
               id="business-email"
               name="business_email"
@@ -227,16 +217,14 @@ export function RegisterForm() {
               className={INPUT_CLASS}
             />
           </div>
-        </div>
+        </label>
 
-        <div className="space-y-1.5">
-          <label className={LABEL_CLASS} htmlFor="register-password">
-            Kata Sandi
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+        <label className="flex flex-col gap-1" htmlFor="register-password">
+          <span className={LABEL_CLASS}>Kata Sandi</span>
+          <div className="relative flex items-center">
+            <span className="absolute left-3.5 pointer-events-none text-[#4A5D52]/70">
               <Lock className="w-4 h-4" aria-hidden="true" />
-            </div>
+            </span>
             <input
               id="register-password"
               name="password"
@@ -247,7 +235,7 @@ export function RegisterForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimal 8 karakter"
-              className="w-full min-h-[48px] pl-10 pr-12 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-[#00AEF0] focus:ring-2 focus:ring-[#00AEF0]/20 font-medium tracking-wider shadow-2xs transition-all"
+              className="w-full min-h-11 pl-10 pr-10 py-2 bg-white/95 border border-[#00543A]/15 rounded-md text-sm text-[#141D18] placeholder:text-[#4A5D52]/55 focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 transition-all"
             />
             <button
               type="button"
@@ -256,7 +244,7 @@ export function RegisterForm() {
                 showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"
               }
               aria-pressed={showPassword}
-              className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-slate-400 hover:text-slate-600 focus:outline-none focus-visible:text-[#00658D] cursor-pointer"
+              className="absolute right-2 w-8 h-8 rounded-full flex items-center justify-center text-[#4A5D52] hover:text-[#141D18] cursor-pointer"
             >
               {showPassword ? (
                 <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -265,37 +253,39 @@ export function RegisterForm() {
               )}
             </button>
           </div>
-        </div>
+        </label>
 
-        <div className="p-3 bg-[#F0FAFF] border border-[#00AEF0]/25 rounded-xl flex items-start gap-2.5">
-          <div className="mt-0.5 shrink-0 text-[#0284C7]">
-            <ShieldAlert className="w-4 h-4" aria-hidden="true" />
+        <div className="p-3 bg-[#EBF7F0]/90 border border-[#00543A]/15 rounded-md flex items-start gap-2.5">
+          <div className="mt-0.5 shrink-0 text-[#00543A]">
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
           </div>
-          <p className="text-[11px] leading-relaxed text-[#00658D]">
-            <strong className="font-bold text-slate-800">Peran Penting:</strong>{" "}
+          <p className="text-[11px] leading-relaxed text-[#2D4A3B]">
+            <strong className="font-semibold text-[#141D18]">
+              Peran Penting:
+            </strong>{" "}
             Anda otomatis menjadi Pemilik Usaha (Owner) dengan akses kendali
             penuh.
           </p>
         </div>
 
-        <div className="flex items-start gap-2.5 pt-1">
+        <div className="flex items-start gap-2.5 pt-0.5">
           <input
             id="terms-checkbox"
             type="checkbox"
             required
             checked={termsAccepted}
             onChange={(e) => setTermsAccepted(e.target.checked)}
-            className="w-4 h-4 mt-0.5 rounded border-slate-300 accent-[#00AEF0] focus:ring-[#00AEF0] cursor-pointer"
+            className="w-4 h-4 mt-0.5 rounded border-[#00543A]/30 accent-[#00543A] cursor-pointer"
           />
           <label
             htmlFor="terms-checkbox"
-            className="text-xs text-slate-600 leading-snug cursor-pointer"
+            className="text-xs text-[#4A5D52] leading-snug cursor-pointer"
           >
             Saya menyetujui{" "}
             <button
               type="button"
               onClick={() => handlePolicyNotice("Syarat & Ketentuan")}
-              className="font-semibold text-[#0284C7] hover:text-[#00658D] hover:underline cursor-pointer"
+              className="font-semibold text-[#00543A] hover:underline cursor-pointer"
             >
               Syarat &amp; Ketentuan
             </button>{" "}
@@ -303,7 +293,7 @@ export function RegisterForm() {
             <button
               type="button"
               onClick={() => handlePolicyNotice("Kebijakan Privasi")}
-              className="font-semibold text-[#0284C7] hover:text-[#00658D] hover:underline cursor-pointer"
+              className="font-semibold text-[#00543A] hover:underline cursor-pointer"
             >
               Kebijakan Privasi
             </button>{" "}
@@ -314,10 +304,15 @@ export function RegisterForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full mt-2 h-12 rounded-xl bg-gradient-to-r from-[#00AEF0] to-[#00658D] text-white font-bold text-sm tracking-wide shadow-[0_8px_20px_-3px_rgba(0,174,240,0.35)] hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full min-h-11 mt-1 rounded-md px-5 py-2.5 text-sm font-semibold text-white flex items-center justify-center transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+          style={{
+            background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+            border: "1px solid rgba(198, 232, 212, 0.28)",
+            boxShadow:
+              "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
+          }}
         >
-          <span>{isSubmitting ? "Memproses..." : "Daftar Sekarang"}</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          {isSubmitting ? "Memproses..." : "Daftar Sekarang"}
         </button>
       </form>
     </div>

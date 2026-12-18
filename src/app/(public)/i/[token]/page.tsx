@@ -13,11 +13,49 @@ import {
   FileDown,
   AlertTriangle,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { StatusBadge } from "@/components/ui/Badge";
 import { InvoiceApi, PaymentApi, type InvoiceRecord } from "@/lib/api";
 import { formatRupiah, formatTanggal } from "@/lib/format";
+
+const cardStyle: React.CSSProperties = {
+  background:
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.46) 52%, rgba(222, 247, 233, 0.56) 100%)",
+  backdropFilter: "blur(22px) saturate(190%) contrast(1.03)",
+  WebkitBackdropFilter: "blur(22px) saturate(190%) contrast(1.03)",
+  border: "1px solid rgba(255, 255, 255, 0.94)",
+  boxShadow:
+    "inset 0 2px 1px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(0, 84, 58, 0.08), inset 1px 0 2px rgba(255, 255, 255, 0.76), 0 10px 28px -10px rgba(0, 84, 58, 0.14)",
+};
+
+const crystalInsetStyle: React.CSSProperties = {
+  background:
+    "linear-gradient(135deg, rgba(220, 252, 231, 0.56) 0%, rgba(255, 255, 255, 0.72) 100%)",
+  backdropFilter: "blur(12px) saturate(165%)",
+  WebkitBackdropFilter: "blur(12px) saturate(165%)",
+  border: "1px solid rgba(167, 243, 208, 0.72)",
+  boxShadow:
+    "inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px -4px rgba(0, 84, 58, 0.08)",
+};
+
+const crystalPillBtnStyle: React.CSSProperties = {
+  background:
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.58) 55%, rgba(226, 248, 236, 0.62) 100%)",
+  backdropFilter: "blur(14px) saturate(175%)",
+  WebkitBackdropFilter: "blur(14px) saturate(175%)",
+  border: "1px solid rgba(219, 229, 221, 0.95)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.06), 0 2px 8px -2px rgba(0, 84, 58, 0.08)",
+};
+
+const primaryBtnStyle: React.CSSProperties = {
+  background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+  border: "1px solid rgba(198, 232, 212, 0.28)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
+};
+
+const inputClassName =
+  "w-full min-h-[44px] rounded-full bg-white/80 border border-[#DBE5DD] px-4 py-2 text-sm text-[#151D19] placeholder:text-[#505E56]/60 focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 transition-colors";
 
 function ClientPublicInvoiceContent() {
   const params = useParams();
@@ -56,7 +94,9 @@ function ClientPublicInvoiceContent() {
         if (!active) return;
         setInv(null);
         setLoadError(
-          err instanceof Error ? err.message : "Tautan invoice tidak ditemukan.",
+          err instanceof Error
+            ? err.message
+            : "Tautan invoice tidak ditemukan.",
         );
       })
       .finally(() => {
@@ -70,10 +110,15 @@ function ClientPublicInvoiceContent() {
 
   if (isLoading) {
     return (
-      <div className="min-h-dvh bg-[#F8F9FF] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-slate-200/80 text-center space-y-2 shadow-sm">
-          <div className="w-8 h-8 rounded-full border-2 border-[#00AEF0] border-t-transparent animate-spin mx-auto" />
-          <p className="text-xs font-medium text-slate-500">Memuat tagihan resmi...</p>
+      <div className="min-h-dvh bg-[#F7FAF5] flex items-center justify-center p-6">
+        <div
+          className="max-w-md w-full rounded-[22px] p-8 text-center space-y-2.5"
+          style={cardStyle}
+        >
+          <div className="w-8 h-8 rounded-full border-2 border-[#00543A] border-t-transparent animate-spin mx-auto" />
+          <p className="text-xs font-medium text-[#505E56]">
+            Memuat tagihan resmi...
+          </p>
         </div>
       </div>
     );
@@ -81,14 +126,18 @@ function ClientPublicInvoiceContent() {
 
   if (loadError || !inv) {
     return (
-      <div className="min-h-dvh bg-[#F8F9FF] flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-3xl p-8 border border-rose-200 text-center space-y-3 shadow-sm">
-          <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />
-          <h1 className="text-base font-bold text-[#111C2D]">
+      <div className="min-h-dvh bg-[#F7FAF5] flex items-center justify-center p-6">
+        <div
+          className="max-w-md w-full rounded-[22px] p-8 text-center space-y-3"
+          style={cardStyle}
+        >
+          <AlertTriangle className="w-10 h-10 text-rose-600 mx-auto" />
+          <h1 className="text-base font-bold text-[#151D19]">
             Invoice Tidak Ditemukan
           </h1>
-          <p className="text-xs text-slate-500">
-            {loadError || "Tautan tagihan sudah tidak valid atau telah dihapus."}
+          <p className="text-xs text-[#505E56]">
+            {loadError ||
+              "Tautan tagihan sudah tidak valid atau telah dihapus."}
           </p>
         </div>
       </div>
@@ -160,8 +209,15 @@ function ClientPublicInvoiceContent() {
         fields?: Record<string, string>;
         objectPath?: string;
       };
-      if (!urlRes.ok || !uploadData.uploadUrl || !uploadData.fields || !uploadData.objectPath) {
-        throw new Error(uploadData.message || "Gagal menyiapkan unggahan bukti.");
+      if (
+        !urlRes.ok ||
+        !uploadData.uploadUrl ||
+        !uploadData.fields ||
+        !uploadData.objectPath
+      ) {
+        throw new Error(
+          uploadData.message || "Gagal menyiapkan unggahan bukti.",
+        );
       }
 
       const uploadForm = new FormData();
@@ -189,7 +245,9 @@ function ClientPublicInvoiceContent() {
       });
 
       setSubmittedSuccess(true);
-      setInv((prev) => (prev ? { ...prev, status: "PENDING_VERIFICATION" } : prev));
+      setInv((prev) =>
+        prev ? { ...prev, status: "PENDING_VERIFICATION" } : prev,
+      );
     } catch (err) {
       setUploadError(
         err instanceof Error
@@ -202,257 +260,335 @@ function ClientPublicInvoiceContent() {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8F9FF] py-6 px-3 sm:px-6">
-      <div className="max-w-xl mx-auto space-y-5 animate-slide-up">
-        {/* Header Portal Resmi */}
-        <div className="rounded-3xl bg-white border border-slate-200/80 shadow-sm overflow-hidden">
-          <div className="bg-[#0a2540] text-white p-5 flex items-center justify-between gap-3">
+    <div className="min-h-dvh bg-[#F7FAF5] py-6 px-4 sm:px-6 text-[#151D19]">
+      <div className="max-w-md mx-auto flex flex-col gap-4">
+        {/* Card 1: Portal Header & Ringkasan Invoice */}
+        <section className="rounded-[22px] p-5 space-y-4" style={cardStyle}>
+          <div className="flex items-center justify-between gap-2 border-b border-[#DBE5DD] pb-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-[#00AEF0] flex items-center justify-center text-white font-extrabold text-base shrink-0">
+              <div className="w-10 h-10 rounded-full bg-[#00543A] flex items-center justify-center text-white font-bold text-sm shrink-0">
                 {(inv.tenant?.name || "IK").slice(0, 2).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <p className="font-bold text-base truncate">
+                <h1 className="font-semibold text-[15px] text-[#151D19] truncate">
                   {inv.tenant?.name || "InvoiceKu"}
+                </h1>
+                <p className="text-xs text-[#505E56] truncate">
+                  Portal Tagihan Resmi Klien
                 </p>
-                <p className="text-[11px] text-sky-200">Portal Tagihan Resmi Klien</p>
               </div>
             </div>
-            <StatusBadge status={inv.status} />
+            {inv.status !== "VIEWED" && <StatusBadge status={inv.status} />}
           </div>
 
-          <div className="p-5 space-y-4">
-            <div className="grid grid-cols-2 gap-4 text-xs">
-              <div>
-                <p className="text-slate-400">Nomor Tagihan</p>
-                <p className="font-mono font-bold text-sm text-[#111C2D] mt-0.5">
-                  {inv.invoiceNumber}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-slate-400">Jatuh Tempo</p>
-                <p className="font-semibold text-rose-600 mt-0.5">
-                  {formatTanggal(inv.dueDate)}
-                </p>
-              </div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-[#505E56]">Nomor Tagihan</p>
+              <p className="font-semibold text-[15px] text-[#151D19] tabular-nums truncate mt-0.5">
+                {inv.invoiceNumber}
+              </p>
             </div>
-
-            <div className="text-xs text-slate-600 bg-slate-50 border border-slate-200/70 p-3 rounded-2xl">
-              <span className="font-bold text-[#111C2D]">Ditujukan kepada: </span>
-              {inv.client.companyName
-                ? `${inv.client.companyName} (${inv.client.name})`
-                : inv.client.name}
-              {inv.client.address ? ` · ${inv.client.address}` : ""}
+            <div className="text-right shrink-0">
+              <p className="text-xs text-[#505E56]">Jatuh Tempo</p>
+              <p className="font-semibold text-[13px] text-[#793230] tabular-nums mt-0.5">
+                {formatTanggal(inv.dueDate)}
+              </p>
             </div>
+          </div>
 
-            <div className="flex items-center gap-2">
+          <div className="rounded-full bg-white/70 border border-[#DBE5DD]/80 px-4 py-2 text-xs text-[#505E56]">
+            <span className="font-semibold text-[#151D19]">
+              Ditujukan kepada:{" "}
+            </span>
+            {inv.client.companyName
+              ? `${inv.client.companyName} (${inv.client.name})`
+              : inv.client.name}
+            {inv.client.address ? ` · ${inv.client.address}` : ""}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <a
+              href={`/api/public/invoices/${token}/pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 min-h-[44px] rounded-full px-4 py-2 text-[13px] font-semibold text-[#151D19] flex items-center justify-center gap-2 transition-transform active:translate-y-[1px]"
+              style={crystalPillBtnStyle}
+            >
+              <FileDown className="w-4 h-4 text-[#00543A]" />
+              <span>Unduh PDF Invoice</span>
+            </a>
+            {inv.status === "PAID" && (
               <a
-                href={`/api/public/invoices/${token}/pdf`}
+                href={`/api/public/invoices/${token}/pdf?type=receipt`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 h-10 rounded-xl bg-sky-50 border border-sky-200 text-[#00658D] hover:bg-sky-100 text-xs font-bold flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[44px] rounded-full px-4 py-2 text-[13px] font-semibold text-[#00543A] flex items-center justify-center gap-2 transition-transform active:translate-y-[1px]"
+                style={crystalInsetStyle}
               >
                 <FileDown className="w-4 h-4" />
-                <span>Unduh PDF Invoice</span>
+                <span>Unduh Kuitansi</span>
               </a>
-              {inv.status === "PAID" && (
-                <a
-                  href={`/api/public/invoices/${token}/pdf?type=receipt`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex-1 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 text-xs font-bold flex items-center justify-center gap-1.5"
-                >
-                  <FileDown className="w-4 h-4" />
-                  <span>Unduh Kuitansi</span>
-                </a>
-              )}
-            </div>
+            )}
           </div>
-        </div>
+        </section>
 
-        {/* Rincian Tagihan */}
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
-          <h2 className="font-bold text-sm text-[#111C2D]">
+        {/* Card 2: Rincian Pembayaran */}
+        <section className="rounded-[22px] p-5 space-y-4" style={cardStyle}>
+          <h2 className="font-semibold text-[15px] text-[#151D19]">
             Rincian Pembayaran
           </h2>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-[#DBE5DD]/70">
             {inv.items.map((it) => (
               <div
                 key={it.id}
-                className="flex justify-between items-start gap-4 pb-3 border-b border-slate-100"
+                className="py-2.5 first:pt-0 last:pb-0 flex justify-between items-start gap-4"
               >
-                <div>
-                  <p className="text-sm font-semibold text-[#111C2D]">{it.title}</p>
+                <div className="min-w-0">
+                  <p className="text-[15px] font-semibold text-[#151D19]">
+                    {it.title}
+                  </p>
                   {it.description && (
-                    <p className="text-xs text-slate-500">{it.description}</p>
+                    <p className="text-xs text-[#505E56] mt-0.5">
+                      {it.description}
+                    </p>
                   )}
-                  <p className="text-xs text-slate-400 mt-1 font-mono">
-                    {Number(it.quantity)} {it.unit} × {formatRupiah(it.unitPrice)}
+                  <p className="text-xs text-[#505E56] mt-0.5 tabular-nums">
+                    {Number(it.quantity)} {it.unit} ×{" "}
+                    {formatRupiah(it.unitPrice)}
                     {Number(it.discountPercent) > 0
                       ? ` (-${Number(it.discountPercent)}%)`
                       : ""}
                   </p>
                 </div>
-                <div className="text-right font-bold text-sm text-[#111C2D] tabular-nums">
+                <div className="text-right font-semibold text-[15px] text-[#151D19] tabular-nums shrink-0">
                   {formatRupiah(it.amount)}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="pt-1 space-y-1.5 text-xs">
-            <div className="flex justify-between text-slate-600">
+          <div className="border-t border-[#DBE5DD] pt-3 space-y-2 text-sm">
+            <div className="flex justify-between text-[#505E56]">
               <span>Subtotal</span>
-              <span className="font-mono">{formatRupiah(inv.subtotal)}</span>
+              <span className="text-[#151D19] tabular-nums">
+                {formatRupiah(inv.subtotal)}
+              </span>
             </div>
             {discountAmount > 0 && (
               <div className="flex justify-between text-rose-600">
                 <span>Diskon</span>
-                <span className="font-mono">− {formatRupiah(discountAmount)}</span>
+                <span className="tabular-nums">
+                  − {formatRupiah(discountAmount)}
+                </span>
               </div>
             )}
-            <div className="flex justify-between text-slate-600">
-              <span>Pajak ({inv.taxEnabled ? `${taxRate}%` : "0%"})</span>
-              <span className="font-mono">{formatRupiah(taxAmount)}</span>
+            <div className="flex justify-between text-[#505E56]">
+              <span className="tabular-nums">
+                Pajak ({inv.taxEnabled ? `${taxRate}%` : "0%"})
+              </span>
+              <span className="text-[#151D19] tabular-nums">
+                {formatRupiah(taxAmount)}
+              </span>
             </div>
-            <div className="flex justify-between items-baseline pt-3 border-t border-slate-200">
-              <span className="font-bold text-base text-[#111C2D]">
+            <div className="flex justify-between items-center pt-2 border-t border-[#DBE5DD]/70">
+              <span className="font-semibold text-[15px] text-[#151D19]">
                 Total Tagihan
               </span>
-              <span className="font-extrabold text-2xl text-[#00658D] tabular-nums">
+              <span className="font-bold text-lg text-[#00543A] tabular-nums">
                 {formatRupiah(totalAmount)}
               </span>
             </div>
             {paidAmount > 0 && (
-              <div className="flex justify-between text-emerald-700 font-semibold pt-1">
-                <span>Sudah Dibayar ({remainingAmount > 0 ? `Sisa: ${formatRupiah(remainingAmount)}` : "Lunas"})</span>
-                <span className="font-mono">{formatRupiah(paidAmount)}</span>
+              <div className="flex justify-between text-xs text-[#00543A] font-semibold pt-1">
+                <span>
+                  Sudah Dibayar (
+                  {remainingAmount > 0
+                    ? `Sisa: ${formatRupiah(remainingAmount)}`
+                    : "Lunas"}
+                  )
+                </span>
+                <span className="tabular-nums">{formatRupiah(paidAmount)}</span>
               </div>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Instruksi Transfer Bank */}
+        {/* Card 3: Instruksi Pembayaran Manual */}
         {inv.bankAccount && !isPaidOrVoid && (
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3.5">
-            <div className="flex items-center gap-2 font-bold text-sm text-[#111C2D]">
-              <CreditCard size={18} className="text-[#00AEF0]" />
+          <section className="rounded-[22px] p-5 space-y-3.5" style={cardStyle}>
+            <div className="flex items-center gap-2 font-semibold text-[15px] text-[#151D19]">
+              <CreditCard size={18} className="text-[#00543A]" />
               <span>Instruksi Pembayaran Manual</span>
             </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-[#505E56] leading-relaxed">
               Silakan transfer sejumlah total tagihan ke rekening resmi berikut:
             </p>
 
-            <div className="bg-sky-50/70 rounded-2xl p-4 border border-sky-200 space-y-2.5">
+            <div
+              className="rounded-2xl p-4 space-y-2.5"
+              style={crystalInsetStyle}
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#00658D]">
+                <span className="text-[13px] font-semibold text-[#00543A]">
                   {inv.bankAccount.bankName}
                 </span>
-                <span className="text-[10px] bg-white text-[#00658D] border border-sky-200 font-semibold px-2.5 py-0.5 rounded-full">
+                <span className="text-[11px] bg-white/80 text-[#00543A] border border-[#DBE5DD] font-medium px-2.5 py-0.5 rounded-full">
                   Transfer Manual
                 </span>
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono font-extrabold text-xl text-[#111C2D] tracking-wider">
+                <span className="font-bold text-[22px] text-[#151D19] tabular-nums tracking-tight">
                   {inv.bankAccount.accountNumber}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopyAccount}
-                  className="flex items-center gap-1 px-3 py-1.5 bg-white border border-sky-200 rounded-xl text-xs font-semibold text-[#00658D] hover:bg-sky-50 active:scale-95 transition-all cursor-pointer"
+                  className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-medium text-[#151D19] transition-transform active:translate-y-[1px] cursor-pointer shrink-0"
+                  style={crystalPillBtnStyle}
                 >
-                  {copiedBank ? <Check size={13} /> : <Copy size={13} />}
-                  {copiedBank ? "Tersalin" : "Salin"}
+                  {copiedBank ? (
+                    <Check size={13} className="text-[#00543A]" />
+                  ) : (
+                    <Copy size={13} className="text-[#00543A]" />
+                  )}
+                  <span>{copiedBank ? "Tersalin" : "Salin"}</span>
                 </button>
               </div>
 
-              <p className="text-xs text-slate-600">
-                Atas Nama: <b className="text-[#111C2D]">{inv.bankAccount.accountHolder}</b>
+              <p className="text-xs text-[#505E56]">
+                Atas Nama:{" "}
+                <span className="font-semibold text-[#151D19]">
+                  {inv.bankAccount.accountHolder}
+                </span>
               </p>
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Unggah Bukti Transfer */}
+        {/* Card 4: Konfirmasi & Unggah Bukti Transfer */}
         {!isPaidOrVoid && (
-          <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 font-bold text-base text-[#111C2D]">
-              <UploadCloud size={20} className="text-[#00AEF0]" />
+          <section className="rounded-[22px] p-5 space-y-4" style={cardStyle}>
+            <div className="flex items-center gap-2 font-semibold text-[15px] text-[#151D19]">
+              <UploadCloud size={18} className="text-[#00543A]" />
               <span>Konfirmasi &amp; Unggah Bukti Transfer</span>
             </div>
 
-            {latestRejected && !submittedSuccess && inv.status !== "PENDING_VERIFICATION" && (
-              <div className="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-800 space-y-1">
-                <p className="font-bold">Bukti sebelumnya ditolak oleh pemilik usaha:</p>
-                <p>{latestRejected.rejectionReason || "Silakan unggah ulang bukti transfer yang valid."}</p>
-              </div>
-            )}
+            {latestRejected &&
+              !submittedSuccess &&
+              inv.status !== "PENDING_VERIFICATION" && (
+                <div className="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-800 space-y-1">
+                  <p className="font-bold">
+                    Bukti sebelumnya ditolak oleh pemilik usaha:
+                  </p>
+                  <p>
+                    {latestRejected.rejectionReason ||
+                      "Silakan unggah ulang bukti transfer yang valid."}
+                  </p>
+                </div>
+              )}
 
             {submittedSuccess || inv.status === "PENDING_VERIFICATION" ? (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-center space-y-3 animate-slide-up">
-                <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+              <div
+                className="rounded-2xl p-5 text-center space-y-3"
+                style={crystalInsetStyle}
+              >
+                <div className="w-12 h-12 rounded-full bg-[#C6E8D4] text-[#00543A] flex items-center justify-center mx-auto">
                   <CheckCircle2 size={24} />
                 </div>
-                <h3 className="font-bold text-base text-emerald-900">
+                <h3 className="font-bold text-base text-[#151D19]">
                   Bukti Transfer Sedang Diverifikasi
                 </h3>
-                <p className="text-xs text-emerald-700 leading-relaxed max-w-md mx-auto">
-                  Bukti transfer Anda telah diterima dan sedang dicek mutasinya oleh {inv.tenant?.name || "pemilik usaha"}.
+                <p className="text-xs text-[#505E56] leading-relaxed max-w-md mx-auto">
+                  Bukti transfer Anda telah diterima dan sedang dicek mutasinya
+                  oleh {inv.tenant?.name || "pemilik usaha"}.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSubmitProof} className="space-y-4">
-                <p className="text-xs text-slate-500">
-                  Setelah mentransfer, isi data berikut dan sertakan foto/PDF bukti pembayaran.
+                <p className="text-xs text-[#505E56]">
+                  Setelah mentransfer, isi data berikut dan sertakan foto/PDF
+                  bukti pembayaran.
                 </p>
                 {uploadError && (
-                  <p role="alert" className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                  <p
+                    role="alert"
+                    className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-2xl px-3.5 py-2.5"
+                  >
                     {uploadError}
                   </p>
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input
-                    label="Bank Pengirim"
+                <label className="flex flex-col gap-1">
+                  <span className="text-[13px] font-semibold text-[#151D19]">
+                    Bank Pengirim <span className="text-[#00543A]">*</span>
+                  </span>
+                  <input
+                    type="text"
                     placeholder="Cth: BCA, Mandiri, BRI"
                     value={senderBank}
                     onChange={(e) => setSenderBank(e.target.value)}
                     required
+                    className={inputClassName}
                   />
-                  <Input
-                    label="Nama Pemilik Rekening Pengirim"
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="text-[13px] font-semibold text-[#151D19]">
+                    Nama Pemilik Rekening Pengirim{" "}
+                    <span className="text-[#00543A]">*</span>
+                  </span>
+                  <input
+                    type="text"
                     placeholder="Cth: Ahmad Fauzi"
                     value={senderName}
                     onChange={(e) => setSenderName(e.target.value)}
                     required
+                    className={inputClassName}
                   />
-                </div>
+                </label>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input
-                    label="Nominal Ditransfer (Rp)"
-                    type="number"
-                    value={transferAmount}
-                    onChange={(e) => setTransferAmount(Number(e.target.value))}
-                    required
-                    prefix="Rp"
-                  />
-                  <Input
-                    label="Tanggal Transfer"
-                    type="date"
-                    value={transferDate}
-                    onChange={(e) => setTransferDate(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700">
-                    Foto / PDF Bukti Transfer (Maks 5 MB)
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[13px] font-semibold text-[#151D19]">
+                      Nominal (Rp) <span className="text-[#00543A]">*</span>
+                    </span>
+                    <div className="relative flex items-center">
+                      <span className="absolute left-3.5 text-xs font-medium text-[#505E56]">
+                        Rp
+                      </span>
+                      <input
+                        type="number"
+                        value={transferAmount}
+                        onChange={(e) =>
+                          setTransferAmount(Number(e.target.value))
+                        }
+                        required
+                        className={`${inputClassName} pl-9 pr-3 tabular-nums`}
+                      />
+                    </div>
                   </label>
-                  <div className="border-2 border-dashed border-slate-300 hover:border-[#00AEF0] rounded-2xl p-6 text-center cursor-pointer transition-colors bg-slate-50 relative">
+
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[13px] font-semibold text-[#151D19]">
+                      Tanggal Transfer <span className="text-[#00543A]">*</span>
+                    </span>
+                    <input
+                      type="date"
+                      value={transferDate}
+                      onChange={(e) => setTransferDate(e.target.value)}
+                      required
+                      className={`${inputClassName} px-3 text-xs tabular-nums`}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <span className="text-[13px] font-semibold text-[#151D19]">
+                    Foto / PDF Bukti Transfer (Maks 5 MB)
+                  </span>
+                  <label className="relative rounded-2xl border-2 border-dashed border-[#DBE5DD] hover:border-[#00543A] bg-white/60 p-6 flex flex-col items-center justify-center gap-2 text-center cursor-pointer transition-colors">
                     <input
                       type="file"
                       accept="image/png, image/jpeg, application/pdf"
@@ -460,46 +596,48 @@ function ClientPublicInvoiceContent() {
                       className="absolute inset-0 opacity-0 cursor-pointer"
                       required
                     />
-                    <div className="flex flex-col items-center gap-2">
-                      <div className="w-10 h-10 rounded-xl bg-sky-100 text-[#00658D] flex items-center justify-center">
-                        <FileCheck size={20} />
-                      </div>
-                      {fileUploaded ? (
-                        <p className="text-xs font-semibold text-[#00658D]">
-                          {fileUploaded.name} ({(fileUploaded.size / 1024).toFixed(0)} KB)
-                        </p>
-                      ) : (
-                        <>
-                          <p className="text-xs font-semibold text-[#111C2D]">
-                            Klik atau pilih screenshot bukti transfer
-                          </p>
-                          <p className="text-[11px] text-slate-400">
-                            Format JPG, PNG, atau PDF (maks. 5 MB)
-                          </p>
-                        </>
-                      )}
+                    <div className="w-11 h-11 rounded-full bg-[#C6E8D4]/70 text-[#00543A] flex items-center justify-center">
+                      <FileCheck size={20} />
                     </div>
-                  </div>
+                    {fileUploaded ? (
+                      <p className="text-xs font-semibold text-[#00543A]">
+                        {fileUploaded.name} (
+                        {(fileUploaded.size / 1024).toFixed(0)} KB)
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-[13px] font-semibold text-[#151D19]">
+                          Klik atau pilih screenshot bukti transfer
+                        </p>
+                        <p className="text-xs text-[#505E56]">
+                          Format JPG, PNG, atau PDF (maks. 5 MB)
+                        </p>
+                      </>
+                    )}
+                  </label>
                 </div>
 
-                <Button
+                <button
                   type="submit"
-                  variant="primary"
-                  fullWidth
-                  size="lg"
-                  loading={isSubmitting}
+                  disabled={isSubmitting}
+                  className="w-full min-h-[48px] rounded-full px-5 py-3 text-[13px] font-semibold text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-transform active:translate-y-[1px]"
+                  style={primaryBtnStyle}
                 >
-                  Konfirmasi &amp; Kirim Bukti Transfer
-                </Button>
+                  {isSubmitting
+                    ? "Mengirim Bukti..."
+                    : "Konfirmasi & Kirim Bukti Transfer"}
+                </button>
               </form>
             )}
-          </div>
+          </section>
         )}
 
-        <div className="text-center text-xs text-slate-400 flex items-center justify-center gap-1.5 py-4">
-          <ShieldCheck size={14} className="text-emerald-600" />
-          <span>Transaksi terenkripsi &amp; diproteksi oleh sistem InvoiceKu</span>
-        </div>
+        <footer className="pb-4 flex items-center justify-center gap-1.5 text-center text-xs text-[#505E56]">
+          <ShieldCheck size={14} className="text-[#00543A] shrink-0" />
+          <span>
+            Transaksi terenkripsi &amp; diproteksi oleh sistem InvoiceKu
+          </span>
+        </footer>
       </div>
     </div>
   );
@@ -509,7 +647,7 @@ export default function ClientPublicInvoicePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-dvh flex items-center justify-center text-sm text-slate-500">
+        <div className="min-h-dvh bg-[#F7FAF5] flex items-center justify-center text-sm text-[#505E56]">
           Memuat tagihan resmi...
         </div>
       }
