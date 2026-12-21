@@ -4,12 +4,10 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { BottomNav } from "./bottom-nav";
-import { Bell, Settings, CheckSquare } from "lucide-react";
-import { AuthApi, ReportsApi } from "@/lib/api";
+import { Bell, CheckSquare } from "lucide-react";
+import { AuthApi } from "@/lib/api";
 
 export function AppShell({ children }) {
-  const [alertCount, setAlertCount] = useState(0);
-  const [hasPendingVerify, setHasPendingVerify] = useState(false);
   const [tenantName, setTenantName] = useState("Bisnis Anda");
   useEffect(() => {
     let active = true;

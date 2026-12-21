@@ -90,10 +90,35 @@ export async function POST(request: Request) {
     }
 
     const tenantId = session.tenantId;
-    const client = await prisma.client.findFirst({
-      where: { id: clientId, tenantId },
-      select: { id: true, name: true },
-    });
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+
+    const [tenant, monthlyCount, client] = await Promise.all([
+      prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { subscriptionPlan: true, monthlyInvoiceQuota: true, isActive: true },
+      }),
+      prisma.invoice.count({
+        where: { tenantId, createdAt: { gte: startOfMonth } },
+      }),
+      prisma.client.findFirst({
+        where: { id: clientId, tenantId },
+        select: { id: true, name: true },
+      }),
+    ]);
+
+    if (!tenant || !tenant.isActive) {
+      return NextResponse.json({ message: "Akun tenant tidak aktif" }, { status: 403 });
+    }
+    if (tenant.monthlyInvoiceQuota > 0 && monthlyCount >= tenant.monthlyInvoiceQuota) {
+      return NextResponse.json(
+        {
+          message: `Kuota tagihan bulan ini (${tenant.monthlyInvoiceQuota} invoice pada paket ${tenant.subscriptionPlan}) telah tercapai. Hubungi Super Admin untuk upgrade paket.`,
+        },
+        { status: 403 },
+      );
+    }
     if (!client) {
       return NextResponse.json({ message: "Pelanggan tidak ditemukan" }, { status: 404 });
     }

@@ -37,6 +37,7 @@ invoiceku/
 │   ├── app/                            # Rute halaman dan API Next.js
 │   │   ├── (auth)/                     # Halaman login dan registrasi
 │   │   ├── (owner)/                    # Area pemilik usaha + layout aplikasi
+│   │   ├── (super-admin)/              # Portal khusus Super Admin (terpisah dari AppShell)
 │   │   ├── (public)/                   # Portal invoice publik
 │   │   ├── api/                        # Route Handlers HTTP
 │   │   ├── globals.css
@@ -46,7 +47,7 @@ invoiceku/
 │   │   ├── layouts/                    # Shell dan navigasi bersama
 │   │   └── ui/                         # Komponen visual generik
 │   ├── lib/                            # Utilitas lintas fitur
-│   ├── middleware.ts
+│   ├── proxy.ts                        # Middleware proteksi sesi JWT & isolasi rute/API Super Admin
 │   └── server/                         # Backend: actions, database, integrations
 │       ├── actions/
 │       ├── db/
@@ -223,7 +224,7 @@ Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **9 Desember 
 - **Fitur SRS Tahap 6:** `Prisma.Decimal`, penomoran invoice di server, PDF invoice/kuitansi, endpoint overdue, `AuditLog`, katalog, pembayaran manual, dan monitoring tenant tersedia.
 - **PWA:** AppShell hanya diterapkan pada grup route owner. Manifest memakai `start_url: "/"`; root layout memuat metadata manifest dan mendaftarkan Service Worker.
 - **Laporan:** Data dan filter terhubung ke API. Ekspor CSV dan PDF mengunduh berkas; PDF memakai data periode laporan dan filter daftar tagihan yang aktif.
-- **Super Admin:** Monitoring dan aktivasi/penangguhan tenant tersedia, tetapi sesi masih dapat membuka halaman owner `/clients` dan melihat piutang; akses ini belum sesuai SRS Bab 2.4.
+- **Super Admin:** Dipisahkan pada grup rute terpisah `src/app/(super-admin)/admin/page.jsx` dengan layout tersendiri (`(super-admin)/layout.jsx`, tanpa `AppShell` milik tenant). `src/proxy.ts` membatasi sesi `SUPER_ADMIN` agar hanya mengakses `/admin`, `/api/admin/*`, dan `/api/auth/*`, serta menolak akses ke halaman dan API bisnis tenant (`403 Forbidden`). Pengaturan paket langganan (`FREE`/`PRO`/`ENTERPRISE`) dan kuota invoice bulanan (`monthlyInvoiceQuota`) juga telah diterapkan bersama akun khusus `superadmin@microdata.id`.
 
 ### Progres Development (lokal)
 
@@ -231,15 +232,14 @@ Status implementasi berdasarkan pemeriksaan kode dan uji lokal per **9 Desember 
 
 - [x] Uji manual `POST /api/cron/overdue` berhasil merespons HTTP 200 di lingkungan lokal. Ini menguji endpoint, bukan jadwal otomatis.
 - [x] Audit source konfigurasi JWT, SMTP, dan MinIO/CORS. `JWT_SECRET` kini divalidasi minimal 32 byte; kode tidak dapat memastikan tingkat keacakannya. Temuan lain: SMTP dapat memakai mode simulasi; MinIO memiliki default development; konfigurasi CORS MinIO belum tersedia di repo. Nilai rahasia `.env` tidak diperiksa atau dicatat.
-- [x] Temukan gap sesi Super Admin: pada uji lokal, sesi tersebut masih dapat membuka `/clients` dan melihat piutang, tidak sesuai SRS Bab 2.4.
+- [x] Pisahkan halaman/layout Super Admin ke `src/app/(super-admin)/admin/` dan isolasi akses halaman serta API tenant bagi sesi `SUPER_ADMIN` di `src/proxy.ts` sesuai SRS Bab 2.4.
+- [x] Lengkapi fitur Super Admin untuk pengaturan paket langganan (`FREE` / `PRO` / `ENTERPRISE`) dan batas kuota invoice bulanan (`monthlyInvoiceQuota`) yang ditegakkan pada `POST /api/invoices`, beserta akun seed khusus `superadmin@microdata.id`.
 - [x] Implementasi unduhan PDF laporan menggunakan React PDF; lint, type-check, dan build berhasil.
 
 **Masih perlu dikerjakan sebelum staging**
 
-- [ ] Pisahkan sesi/rute Super Admin dan batasi aksesnya dari halaman serta API tenant, termasuk data keuangan.
 - [x] Validasi `JWT_SECRET` yang kosong/kurang dari 32 byte ditolak; isi dengan nilai acak hasil generator sebelum staging.
 - [ ] Tegaskan konfigurasi production: SMTP wajib tersedia (bukan simulasi) dan kredensial MinIO tidak memakai default development.
-- [ ] Lengkapi fitur Super Admin untuk pengaturan kuota atau paket langganan tenant.
 
 ### Checklist Staging (setelah aplikasi di-deploy)
 
