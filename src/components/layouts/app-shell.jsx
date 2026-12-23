@@ -172,7 +172,9 @@ export function AppShell({ children }) {
               </p>
             </Link>
 
-            <SettingsDropdown role={role} />
+            <Suspense fallback={<div className="w-10 h-10" />}>
+              <SettingsDropdown role={role} />
+            </Suspense>
           </header>
         </div>
 

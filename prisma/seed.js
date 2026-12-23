@@ -12,23 +12,53 @@ async function main() {
   await prisma.payment.deleteMany({});
   await prisma.invoiceItem.deleteMany({});
   await prisma.invoice.deleteMany({});
+  await prisma.project.deleteMany({});
   await prisma.bankAccount.deleteMany({});
   await prisma.client.deleteMany({});
   await prisma.user.deleteMany({});
   await prisma.tenant.deleteMany({});
 
-  // 2. Buat Tenant Utama (PT Microdata Indonesia - SRS Bab 1 & 7)
+  // 2. Buat Tenant Khusus Super Admin Platform (SRS Bab 2.4)
+  const platformTenant = await prisma.tenant.create({
+    data: {
+      id: "tenant-superadmin-001",
+      name: "PT Microdata Platform Admin",
+      slug: "platform-admin",
+      businessType: "Platform SaaS",
+      subscriptionPlan: "ENTERPRISE",
+      monthlyInvoiceQuota: 99999,
+      logoUrl: "/icon.svg",
+    },
+  });
+
+  const superAdminHash = await bcrypt.hash("superadmin123", 12);
+  const superAdminUser = await prisma.user.create({
+    data: {
+      id: "user-superadmin-001",
+      tenantId: platformTenant.id,
+      name: "Super Admin Microdata",
+      email: "superadmin@microdata.id",
+      passwordHash: superAdminHash,
+      role: "SUPER_ADMIN",
+    },
+  });
+  console.log("User Super Admin dibuat:", superAdminUser.email);
+
+  // 2b. Buat Tenant Utama (PT Microdata Indonesia - SRS Bab 1 & 7)
   const tenant = await prisma.tenant.create({
     data: {
       id: "tenant-microdata-001",
       name: "PT Microdata Indonesia",
       slug: "microdata",
+      businessType: "Digital Agency",
+      subscriptionPlan: "PRO",
+      monthlyInvoiceQuota: 250,
       logoUrl: "/icon.svg",
     },
   });
   console.log("Tenant dibuat:", tenant.name);
 
-  // 2b. Buat Akun Pengguna Utama (Admin/Owner)
+  // 2c. Buat Akun Pengguna Utama (Admin/Owner)
   const passwordHash = await bcrypt.hash("password123", 10);
   const defaultUser = await prisma.user.create({
     data: {

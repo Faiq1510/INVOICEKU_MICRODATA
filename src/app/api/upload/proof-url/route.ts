@@ -75,21 +75,22 @@ export async function POST(request: Request) {
       "application/pdf": "pdf",
     };
     const objectPath = `${invoice.tenantId}/proofs/${invoice.id}/${randomUUID()}.${extensions[contentType]}`;
-    const { postURL, formData } = await getPresignedUploadPolicy(
+    const { method, postURL, formData } = await getPresignedUploadPolicy(
       objectPath,
       contentType,
       size,
     );
 
     return NextResponse.json({
+      method,
       uploadUrl: postURL,
       fields: formData,
       objectPath,
     });
   } catch (error) {
-    console.error("[MINIO_UPLOAD_URL]", error);
+    console.error("[STORAGE_UPLOAD_URL]", error);
     return NextResponse.json(
-      { message: error instanceof Error ? error.message : "Gagal membuat URL unggah MinIO" },
+      { message: error instanceof Error ? error.message : "Gagal membuat URL unggah bukti pembayaran" },
       { status: 500 }
     );
   }

@@ -465,7 +465,7 @@ function VerifyInvoicePaymentContent() {
                         Pratinjau gambar tidak tersedia
                       </p>
                       <p className="text-[11px] text-[#466555] break-all">
-                        MinIO belum aktif atau berkas contoh (
+                        Storage bukti transfer belum aktif atau berkas contoh (
                         {payment.proofMinioPath}).
                       </p>
                     </div>

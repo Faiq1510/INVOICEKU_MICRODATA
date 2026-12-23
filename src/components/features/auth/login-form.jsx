@@ -32,12 +32,13 @@ export function LoginForm() {
 
     setIsSubmitting(true);
     try {
-      await AuthApi.login({
+      const res = await AuthApi.login({
         email: email.trim(),
         password,
         rememberMe,
       });
-      router.replace("/");
+      router.replace(res?.user?.role === "SUPER_ADMIN" ? "/admin" : "/");
+      router.refresh();
     } catch (error) {
       setNotice({
         type: "error",

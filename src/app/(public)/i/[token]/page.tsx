@@ -209,33 +209,42 @@ function ClientPublicInvoiceContent() {
       });
       const uploadData = (await urlRes.json()) as {
         message?: string;
+        method?: "PUT" | "POST";
         uploadUrl?: string;
         fields?: Record<string, string>;
         objectPath?: string;
       };
-      if (
-        !urlRes.ok ||
-        !uploadData.uploadUrl ||
-        !uploadData.fields ||
-        !uploadData.objectPath
-      ) {
+      if (!urlRes.ok || !uploadData.uploadUrl || !uploadData.objectPath) {
         throw new Error(
           uploadData.message || "Gagal menyiapkan unggahan bukti.",
         );
       }
 
-      const uploadForm = new FormData();
-      Object.entries(uploadData.fields).forEach(([key, value]) => {
-        uploadForm.append(key, String(value));
-      });
-      uploadForm.append("file", fileUploaded);
+      let uploadRes: Response;
+      if (uploadData.method === "PUT") {
+        uploadRes = await fetch(uploadData.uploadUrl, {
+          method: "PUT",
+          headers: { "Content-Type": fileUploaded.type },
+          body: fileUploaded,
+        });
+      } else {
+        if (!uploadData.fields) {
+          throw new Error("Parameter form unggahan storage tidak lengkap.");
+        }
+        const uploadForm = new FormData();
+        Object.entries(uploadData.fields).forEach(([key, value]) => {
+          uploadForm.append(key, String(value));
+        });
+        uploadForm.append("file", fileUploaded);
 
-      const uploadRes = await fetch(uploadData.uploadUrl, {
-        method: "POST",
-        body: uploadForm,
-      });
+        uploadRes = await fetch(uploadData.uploadUrl, {
+          method: "POST",
+          body: uploadForm,
+        });
+      }
+
       if (!uploadRes.ok) {
-        throw new Error("MinIO menolak unggahan bukti pembayaran.");
+        throw new Error("Storage menolak unggahan bukti pembayaran.");
       }
 
       await PaymentApi.submitProof({

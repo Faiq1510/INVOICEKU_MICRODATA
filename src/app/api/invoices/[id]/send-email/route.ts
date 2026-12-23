@@ -9,6 +9,22 @@ import {
 } from "@/server/services/invoice-helpers";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
+function resolvePublicOrigin(request: Request): string {
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  const requestOrigin = forwardedHost
+    ? `${forwardedProto}://${forwardedHost}`
+    : new URL(request.url).origin;
+
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  const isLocalOrPrivateEnv =
+    !envUrl ||
+    /localhost|127\.0\.0\.1|192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\./i.test(envUrl);
+
+  const chosen = isLocalOrPrivateEnv ? requestOrigin : envUrl;
+  return chosen.replace(/\/+$/, "");
+}
+
 // POST /api/invoices/[id]/send-email - Kirim Tagihan + PDF via Email Resmi (SRS FR-14 & FR-17)
 export async function POST(
   request: Request,
@@ -63,10 +79,7 @@ export async function POST(
       }
     }
 
-    const requestOrigin = new URL(request.url).origin;
-    const envUrl = process.env.NEXT_PUBLIC_APP_URL;
-    const baseOrigin = (envUrl && !envUrl.includes("localhost") ? envUrl : requestOrigin).replace(/\/+$/, "");
-    const publicUrl = `${baseOrigin}/i/${invoice.publicToken}`;
+    const publicUrl = `${resolvePublicOrigin(request)}/i/${invoice.publicToken}`;
 
     let pdfAttachment: { filename: string; content: Buffer; contentType: string }[] | undefined;
     try {

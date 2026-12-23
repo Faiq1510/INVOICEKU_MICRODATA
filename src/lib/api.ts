@@ -537,25 +537,66 @@ export const ReportsApi = {
     apiClient<ReportsResponse>("/reports", { params }),
 };
 
+export interface AdminTenantUserSummary {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface AdminTenantRecord {
+  id: string;
+  name: string;
+  slug: string;
+  businessType: string | null;
+  phone: string | null;
+  address: string | null;
+  isActive: boolean;
+  isPlatformAdmin: boolean;
+  createdAt: string;
+  lastActivityAt: string;
+  users: AdminTenantUserSummary[];
+  _count: { users: number; clients: number; invoices: number };
+  invoiceStats: {
+    draft: number;
+    activeSent: number;
+    overdue: number;
+    paid: number;
+    void: number;
+    pendingVerifications: number;
+  };
+  needsAttention: boolean;
+}
+
+export interface AdminActivityRecord {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  tenantSlug: string;
+  action: string;
+  label: string;
+  invoiceNumber: string | null;
+  isWarning: boolean;
+  createdAt: string;
+}
+
+export interface AdminMonitoringResponse {
+  tenants: AdminTenantRecord[];
+  recentActivities: AdminActivityRecord[];
+}
+
 export const AdminApi = {
-  listTenants: () =>
-    apiClient<
-      Array<{
-        id: string;
-        name: string;
-        slug: string;
-        businessType: string | null;
-        isActive: boolean;
-        createdAt: string;
-        _count: { users: number; clients: number; invoices: number };
-      }>
-    >("/admin/tenants"),
-  toggleTenant: (tenantId: string, isActive: boolean) =>
-    apiClient<{ id: string; name: string; slug: string; isActive: boolean }>(
-      "/admin/tenants",
-      {
-        method: "PATCH",
-        body: JSON.stringify({ tenantId, isActive }),
-      },
-    ),
+  getMonitoring: () => apiClient<AdminMonitoringResponse>("/admin/tenants"),
+  toggleTenantStatus: (tenantId: string, isActive: boolean) =>
+    apiClient<{
+      id: string;
+      name: string;
+      slug: string;
+      isActive: boolean;
+    }>("/admin/tenants", {
+      method: "PATCH",
+      body: JSON.stringify({ tenantId, isActive }),
+    }),
 };

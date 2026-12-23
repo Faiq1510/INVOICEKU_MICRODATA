@@ -58,6 +58,31 @@ export async function proxy(request: NextRequest) {
   requestHeaders.set("x-user-name", session.name);
   requestHeaders.set("x-user-role", session.role);
 
+  if (isApi) {
+    const isAdminApi = pathname.startsWith("/api/admin");
+    const isAuthApi = pathname.startsWith("/api/auth");
+    if (session.role === "SUPER_ADMIN" && !isAdminApi && !isAuthApi) {
+      return NextResponse.json(
+        { error: "Forbidden: Super Admin tidak dapat mengakses data bisnis tenant" },
+        { status: 403 },
+      );
+    }
+    if (session.role !== "SUPER_ADMIN" && isAdminApi) {
+      return NextResponse.json(
+        { error: "Forbidden: Super Admin only" },
+        { status: 403 },
+      );
+    }
+  } else {
+    const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+    if (session.role === "SUPER_ADMIN" && !isAdminRoute) {
+      return NextResponse.redirect(new URL("/admin", request.url));
+    }
+    if (session.role !== "SUPER_ADMIN" && isAdminRoute) {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+  }
+
   return NextResponse.next({ request: { headers: requestHeaders } });
 }
 

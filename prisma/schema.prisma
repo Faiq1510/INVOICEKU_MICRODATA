@@ -4,21 +4,24 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // 1. Model Tenant (Multi-Tenant SaaS - SRS Bab 1 & 7)
 model Tenant {
-  id            String        @id @default(uuid())
-  name          String
-  slug          String        @unique
-  logoUrl       String?
-  businessType  String?       // Freelancer, Digital Agency, UMKM, Kontraktor, Supplier, Konsultan
-  address       String?
-  phone         String?
-  invoicePrefix String        @default("INV")
-  isActive      Boolean       @default(true)
+  id                  String        @id @default(uuid())
+  name                String
+  slug                String        @unique
+  logoUrl             String?
+  businessType        String?       // Freelancer, Digital Agency, UMKM, Kontraktor, Supplier, Konsultan
+  address             String?
+  phone               String?
+  invoicePrefix       String        @default("INV")
+  subscriptionPlan    String        @default("FREE") // FREE | PRO | ENTERPRISE
+  monthlyInvoiceQuota Int           @default(25)
+  isActive            Boolean       @default(true)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
