@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   FileDown,
   AlertTriangle,
+  QrCode,
 } from "lucide-react";
 import { StatusBadge } from "@/components/ui/Badge";
 import { InvoiceApi, PaymentApi, type InvoiceRecord } from "@/lib/api";
@@ -154,6 +155,9 @@ function ClientPublicInvoiceContent() {
     (p) => p.verificationStatus === "REJECTED",
   );
   const isPaidOrVoid = inv.status === "PAID" || inv.status === "VOID";
+  const qrisImageUrl =
+    (inv.bankAccount as { qrisImageUrl?: string | null } | null)
+      ?.qrisImageUrl || null;
 
   const handleCopyAccount = () => {
     if (!inv.bankAccount?.accountNumber) return;
@@ -414,7 +418,7 @@ function ClientPublicInvoiceContent() {
           </div>
         </section>
 
-        {/* Card 3: Instruksi Pembayaran Manual */}
+        {/* Card 3: Instruksi Pembayaran Manual & QRIS Statis */}
         {inv.bankAccount && !isPaidOrVoid && (
           <section className="rounded-[22px] p-5 space-y-3.5" style={cardStyle}>
             <div className="flex items-center gap-2 font-semibold text-[15px] text-[#151D19]">
@@ -422,7 +426,9 @@ function ClientPublicInvoiceContent() {
               <span>Instruksi Pembayaran Manual</span>
             </div>
             <p className="text-xs text-[#505E56] leading-relaxed">
-              Silakan transfer sejumlah total tagihan ke rekening resmi berikut:
+              {qrisImageUrl
+                ? "Silakan transfer sejumlah total tagihan ke rekening resmi berikut atau pindai kode QRIS di bawah:"
+                : "Silakan transfer sejumlah total tagihan ke rekening resmi berikut:"}
             </p>
 
             <div
@@ -464,6 +470,44 @@ function ClientPublicInvoiceContent() {
                 </span>
               </p>
             </div>
+
+            {qrisImageUrl && (
+              <div
+                className="rounded-2xl p-3.5 space-y-2.5 text-center"
+                style={crystalInsetStyle}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#00543A]">
+                    <QrCode size={15} />
+                    <span>Pembayaran via QRIS</span>
+                  </span>
+                  <span className="text-[11px] bg-white/80 text-[#00543A] border border-[#DBE5DD] font-medium px-2.5 py-0.5 rounded-full">
+                    Scan QRIS
+                  </span>
+                </div>
+
+                {qrisImageUrl === "BUILTIN_SAMPLE_QRIS" ? (
+                  <div className="w-full rounded-xl border border-[#DBE5DD] bg-white py-6 flex flex-col items-center justify-center gap-2 text-[#00543A]">
+                    <QrCode className="w-44 h-44 stroke-[1.4]" />
+                    <span className="text-[11px] font-bold tracking-widest uppercase text-[#505E56]">
+                      QRIS Contoh Tenant
+                    </span>
+                  </div>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={qrisImageUrl}
+                    alt={`QRIS ${inv.bankAccount.accountHolder || inv.bankAccount.bankName}`}
+                    className="w-full h-auto max-h-[65vh] rounded-xl bg-white object-contain shadow-xs"
+                  />
+                )}
+
+                <p className="text-[11px] text-[#505E56] leading-relaxed">
+                  Pindai kode QRIS di atas melalui m-Banking atau e-Wallet
+                  sesuai nominal tagihan.
+                </p>
+              </div>
+            )}
           </section>
         )}
 

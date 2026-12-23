@@ -501,22 +501,28 @@ export function BankAccountsClient() {
       {/* Floating Glass Modal: Tambah / Edit / Pratinjau QRIS */}
       {modalMode && (
         <div
-          className="fixed inset-0 z-[60] bg-[#151D19]/35 backdrop-blur-sm flex items-center justify-center p-4 pb-[calc(76px+env(safe-area-inset-bottom))]"
+          className="fixed inset-0 z-[60] bg-[#151D19]/35 backdrop-blur-sm flex items-center justify-center p-3 pb-[calc(76px+env(safe-area-inset-bottom))]"
           role="dialog"
           aria-modal="true"
           onClick={() => setModalMode(null)}
         >
           <div
-            className="w-full max-w-[440px] rounded-[26px] border border-white/80 bg-[linear-gradient(145deg,rgba(255,255,255,0.68)_0%,rgba(232,243,237,0.52)_55%,rgba(216,236,225,0.58)_100%)] backdrop-blur-2xl p-5 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.92),inset_0_-1px_2px_rgba(0,84,58,0.08),0_20px_50px_-12px_rgba(0,38,25,0.34)] max-h-[85vh] overflow-y-auto"
+            className={`w-full ${
+              modalMode === "qris" ? "max-w-[464px] p-3.5" : "max-w-[440px] p-5"
+            } rounded-[26px] border border-white/80 bg-[linear-gradient(145deg,rgba(255,255,255,0.68)_0%,rgba(232,243,237,0.52)_55%,rgba(216,236,225,0.58)_100%)] backdrop-blur-2xl shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.92),inset_0_-1px_2px_rgba(0,84,58,0.08),0_20px_50px_-12px_rgba(0,38,25,0.34)] max-h-[85vh] overflow-y-auto`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div
+              className={`flex items-center justify-between ${
+                modalMode === "qris" ? "mb-3 px-1" : "mb-4"
+              }`}
+            >
               <h3 className="text-[18px] font-bold text-[#151D19] tracking-tight">
                 {modalMode === "create"
                   ? "Tambah Rekening Bank"
                   : modalMode === "edit"
                     ? "Ubah Rekening Bank"
-                    : `QRIS Statis — ${selectedAccount?.bankName}`}
+                    : `QRIS Statis `}
               </h3>
               <button
                 type="button"
@@ -529,27 +535,25 @@ export function BankAccountsClient() {
             </div>
 
             {modalMode === "qris" && selectedAccount ? (
-              <div className="space-y-4 text-center">
-                <div className="mx-auto w-56 h-56 rounded-[20px] border border-[#DBE5DD] bg-white p-4 flex items-center justify-center overflow-hidden shadow-xs">
-                  {selectedAccount.qrisImageUrl === "BUILTIN_SAMPLE_QRIS" ? (
-                    <div className="flex flex-col items-center gap-2 text-[#00543A]">
-                      <QrCode
-                        className="w-36 h-36 stroke-[1.4]"
-                        aria-hidden="true"
-                      />
-                      <span className="text-[10px] font-bold tracking-widest uppercase text-[#466555]">
-                        QRIS Contoh Tenant
-                      </span>
-                    </div>
-                  ) : (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={selectedAccount.qrisImageUrl}
-                      alt={`QRIS ${selectedAccount.accountHolder}`}
-                      className="w-full h-full object-contain"
+              <div className="space-y-3 text-center">
+                {selectedAccount.qrisImageUrl === "BUILTIN_SAMPLE_QRIS" ? (
+                  <div className="w-full rounded-[18px] border border-[#DBE5DD] bg-white py-8 flex flex-col items-center justify-center gap-2 text-[#00543A] shadow-xs">
+                    <QrCode
+                      className="w-56 h-56 stroke-[1.4]"
+                      aria-hidden="true"
                     />
-                  )}
-                </div>
+                    <span className="text-[11px] font-bold tracking-widest uppercase text-[#466555]">
+                      QRIS Contoh Tenant
+                    </span>
+                  </div>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={selectedAccount.qrisImageUrl}
+                    alt={`QRIS ${selectedAccount.accountHolder}`}
+                    className="w-full h-auto max-h-[66vh] rounded-[18px] bg-white object-contain shadow-xs"
+                  />
+                )}
                 <div>
                   <p className="text-sm font-bold text-[#151D19]">
                     {selectedAccount.accountHolder}

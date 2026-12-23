@@ -49,25 +49,59 @@ const INVOICE_MODES = [
     label: "Jasa",
     icon: Briefcase,
     defaultUnit: "paket",
+    sectionTitle: "Daftar Jasa",
+    addButtonLabel: "Tambah Jasa",
+    rowLabel: "Jasa",
+    titleLabel: "Nama Jasa",
     titlePlaceholder: "contoh: Pembuatan Website Company Profile",
+    descPlaceholder: "Rincian lingkup jasa (opsional)",
+    qtyLabel: "Durasi / Jml",
+    priceLabel: "Tarif / Harga Jasa",
+    pricePlaceholder: "2500000",
+    unitOptions: ["paket", "jam", "hari", "bulan"],
+    showDiscount: false,
+    catalogPlaceholder: "Sisipkan Jasa dari Katalog",
+    emptyCatalogText: "Belum ada jasa tersimpan di katalog.",
   },
   {
     id: "product",
     label: "Produk",
     icon: Package,
     defaultUnit: "pcs",
+    sectionTitle: "Daftar Produk",
+    addButtonLabel: "Tambah Produk",
+    rowLabel: "Produk",
+    titleLabel: "Nama Produk",
     titlePlaceholder: "contoh: Hardbox Packaging Custom 500 Pcs",
+    descPlaceholder: "SKU / spesifikasi produk (opsional)",
+    qtyLabel: "Qty",
+    priceLabel: "Harga Satuan",
+    pricePlaceholder: "150000",
+    unitOptions: ["pcs", "box", "kg", "lusin", "unit"],
+    showDiscount: true,
+    catalogPlaceholder: "Sisipkan Produk dari Katalog",
+    emptyCatalogText: "Belum ada produk tersimpan di katalog.",
   },
   {
     id: "project_milestone",
     label: "Proyek / Termin",
     icon: Layers,
     defaultUnit: "termin",
+    sectionTitle: "Daftar Termin Proyek",
+    addButtonLabel: "Tambah Termin",
+    rowLabel: "Termin",
+    titleLabel: "Nama Tahap / Termin",
     titlePlaceholder: "contoh: Termin 1 — Down Payment (DP 30%)",
+    descPlaceholder: "Deliverable / catatan termin (opsional)",
+    qtyLabel: "Jumlah",
+    priceLabel: "Nominal Termin",
+    pricePlaceholder: "18000000",
+    unitOptions: ["termin", "%", "paket"],
+    showDiscount: false,
+    catalogPlaceholder: "Sisipkan Paket Proyek dari Katalog",
+    emptyCatalogText: "Belum ada paket proyek tersimpan di katalog.",
   },
 ];
-
-const UNIT_OPTIONS = ["paket", "jam", "pcs", "box", "termin", "%"];
 
 const TEMPO_PRESETS = [
   { label: "Hari Ini", days: 0 },
@@ -171,9 +205,34 @@ const primaryBtnStyle = {
 
 const LABEL_CLASS =
   "block text-[11px] font-semibold uppercase tracking-wider text-[#00543A]";
-
 const INPUT_CLASS =
   "w-full min-h-[42px] px-4 py-2 border rounded-full text-sm text-[#151D19] placeholder-slate-400 focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 font-medium tabular-nums transition-all";
+
+function resolveCatalogInvoiceMode(item) {
+  const explicit = String(
+    item?.invoiceMode || item?.type || item?.category || "",
+  ).toLowerCase();
+
+  if (explicit === "product" || explicit === "produk") return "product";
+  if (
+    explicit === "project_milestone" ||
+    explicit === "project" ||
+    explicit === "proyek"
+  ) {
+    return "project_milestone";
+  }
+
+  // Fallback untuk item lama yang terlanjur tersimpan dari Settings sebelum sinkronisasi invoiceMode
+  const unit = String(item?.unit || "").toLowerCase();
+  if (unit.includes("termin") || unit.includes("milestone")) {
+    return "project_milestone";
+  }
+  if (["pcs", "unit", "box", "lisensi", "buah", "kg", "lusin"].includes(unit)) {
+    return "product";
+  }
+
+  return "service";
+}
 
 function CrystalSelect({
   id,
@@ -190,11 +249,9 @@ function CrystalSelect({
   const [hoveredValue, setHoveredValue] = useState(null);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 200 });
   const [pillPos, setPillPos] = useState({ top: 0, height: 0, opacity: 0 });
-
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
   const optionRefs = useRef({});
-
   const selectedOption = options.find((opt) => opt.value === value) || null;
   const activeValue =
     hoveredValue !== null ? hoveredValue : (selectedOption?.value ?? null);
@@ -214,7 +271,6 @@ function CrystalSelect({
   useEffect(() => {
     if (!open) return;
     updateMenuPosition();
-
     function handleOutside(e) {
       if (
         !triggerRef.current?.contains(e.target) &&
@@ -458,8 +514,20 @@ export function InvoiceForm() {
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [projectName, setProjectName] = useState("");
   const [contractTotal, setContractTotal] = useState("");
-  // Line items dinamis
-  const [items, setItems] = useState([createEmptyItem("paket", "item-1")]);
+  // Line items terpisah per segmen agar data tidak tercampur saat pindah tab
+  const [itemsByMode, setItemsByMode] = useState({
+    service: [createEmptyItem("paket", "service-1")],
+    product: [createEmptyItem("pcs", "product-1")],
+    project_milestone: [createEmptyItem("termin", "project-1")],
+  });
+  const items = itemsByMode[invoiceMode];
+  function updateActiveItems(updater) {
+    setItemsByMode((prev) => ({
+      ...prev,
+      [invoiceMode]:
+        typeof updater === "function" ? updater(prev[invoiceMode]) : updater,
+    }));
+  }
   const [savingCatalogId, setSavingCatalogId] = useState(null);
   // Diskon & Pajak On/Off
   const [discountAmount, setDiscountAmount] = useState("");
@@ -473,6 +541,9 @@ export function InvoiceForm() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [deliveryMethod, setDeliveryMethod] = useState("whatsapp");
+  const deliveryMethodIndex = ["whatsapp", "email", "link"].indexOf(
+    deliveryMethod,
+  );
   const [deliveryFeedback, setDeliveryFeedback] = useState(null);
 
   useEffect(() => {
@@ -571,7 +642,8 @@ export function InvoiceForm() {
           setProjectLoadError("Gagal memuat daftar proyek. Coba muat ulang.");
         })
         .finally(() => {
-          if (active) setIsLoadingProjects(false);
+          if (!active) return;
+          setIsLoadingProjects(false);
         });
     });
     return () => {
@@ -585,7 +657,11 @@ export function InvoiceForm() {
     0,
     INVOICE_MODES.findIndex((m) => m.id === invoiceMode),
   );
-
+  const filteredCatalogItems = useMemo(
+    () =>
+      catalogItems.filter((c) => resolveCatalogInvoiceMode(c) === invoiceMode),
+    [catalogItems, invoiceMode],
+  );
   const selectedClient = useMemo(() => {
     if (clientMode === "adhoc") {
       return {
@@ -614,12 +690,10 @@ export function InvoiceForm() {
     adhocPhone,
     adhocEmail,
   ]);
-
   const selectedBankObj = useMemo(
     () => banks.find((b) => b.id === bankAccountId) || null,
     [banks, bankAccountId],
   );
-
   const selectedProjectObj = useMemo(
     () =>
       projectSelectionMode === "existing"
@@ -672,15 +746,6 @@ export function InvoiceForm() {
 
   function handleModeChange(newMode) {
     setInvoiceMode(newMode);
-    const nextMeta =
-      INVOICE_MODES.find((m) => m.id === newMode) || INVOICE_MODES[0];
-    setItems((prev) =>
-      prev.map((item) =>
-        !item.title.trim() && !item.unitPrice
-          ? { ...item, unit: nextMeta.defaultUnit }
-          : item,
-      ),
-    );
   }
 
   function handleSelectExistingProject(projId) {
@@ -709,36 +774,80 @@ export function InvoiceForm() {
   }
 
   function handleItemChange(id, field, value) {
-    setItems((prev) =>
+    updateActiveItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
     );
   }
 
   function handleAddItem() {
     itemSeq += 1;
-    setItems((prev) => [
+    updateActiveItems((prev) => [
       ...prev,
-      createEmptyItem(activeModeMeta.defaultUnit, `item-${itemSeq}`),
+      createEmptyItem(activeModeMeta.defaultUnit, `${invoiceMode}-${itemSeq}`),
     ]);
   }
 
   function handleDuplicateItem(item) {
     itemSeq += 1;
-    setItems((prev) => [
+    updateActiveItems((prev) => [
       ...prev,
       {
         ...item,
-        id: `item-${itemSeq}`,
+        id: `${invoiceMode}-${itemSeq}`,
       },
     ]);
   }
 
   function handlePickCatalogItem(catalogId) {
-    const picked = catalogItems.find((c) => c.id === catalogId);
+    const picked = filteredCatalogItems.find((c) => c.id === catalogId);
     if (!picked) return;
+
+    // Khusus segmen Proyek: isi Nama Proyek, Nilai Kontrak, & Termin #1 otomatis dari template
+    if (invoiceMode === "project_milestone") {
+      const totalContract = Number(picked.unitPrice) || 0;
+      const terminMatch = String(picked.unit || "").match(/^(\d+)\s*termin/i);
+      const terminCount = terminMatch ? Math.max(1, Number(terminMatch[1])) : 1;
+      const firstTerminAmount =
+        terminCount > 1
+          ? Math.round(totalContract / terminCount)
+          : totalContract;
+
+      setProjectSelectionMode("new");
+      setSelectedProjectId("");
+      setProjectName(picked.title);
+      setContractTotal(String(totalContract));
+
+      itemSeq += 1;
+      const firstRow = {
+        id: `${invoiceMode}-${itemSeq}`,
+        title:
+          terminCount > 1
+            ? `Termin 1 dari ${terminCount} — ${picked.title}`
+            : picked.title,
+        description: picked.description || "",
+        quantity: "1",
+        unit: "termin",
+        unitPrice: String(firstTerminAmount),
+        discountPercent: "0",
+      };
+
+      updateActiveItems((prev) => {
+        if (prev.length === 1 && !prev[0].title.trim() && !prev[0].unitPrice) {
+          return [{ ...firstRow, id: prev[0].id }];
+        }
+        return [firstRow, ...prev];
+      });
+
+      setNotice({
+        type: "info",
+        text: `Template proyek "${picked.title}" (${formatRupiah(totalContract)}) diterapkan. Gunakan tombol Isi cepat jika ingin menyesuaikan porsi DP/termin.`,
+      });
+      return;
+    }
+
     itemSeq += 1;
     const nextRow = {
-      id: `item-${itemSeq}`,
+      id: `${invoiceMode}-${itemSeq}`,
       title: picked.title,
       description: picked.description || "",
       quantity: "1",
@@ -746,7 +855,7 @@ export function InvoiceForm() {
       unitPrice: String(picked.unitPrice || 0),
       discountPercent: "0",
     };
-    setItems((prev) => {
+    updateActiveItems((prev) => {
       if (prev.length === 1 && !prev[0].title.trim() && !prev[0].unitPrice) {
         return [{ ...nextRow, id: prev[0].id }];
       }
@@ -754,7 +863,7 @@ export function InvoiceForm() {
     });
     setNotice({
       type: "info",
-      text: `"${picked.title}" ditambahkan dari katalog.`,
+      text: `"${picked.title}" ditambahkan dari katalog ${activeModeMeta.label}.`,
     });
   }
 
@@ -793,7 +902,7 @@ export function InvoiceForm() {
 
   function handleRemoveItem(id) {
     if (items.length <= 1) return;
-    setItems((prev) => prev.filter((item) => item.id !== id));
+    updateActiveItems((prev) => prev.filter((item) => item.id !== id));
   }
 
   function handleApplyMilestonePreset(preset) {
@@ -820,7 +929,7 @@ export function InvoiceForm() {
       selectedProjectObj && preset.percent === 100
         ? selectedProjectObj.remainingContract
         : Math.round(totalNum * (preset.percent / 100));
-    setItems((prev) => {
+    updateActiveItems((prev) => {
       const [first, ...rest] = prev;
       return [
         {
@@ -836,7 +945,7 @@ export function InvoiceForm() {
     });
     setNotice({
       type: "info",
-      text: `Nilai ${preset.label} (${formatRupiah(calculatedPrice)}) diterapkan ke Item #1.`,
+      text: `Nilai ${preset.label} (${formatRupiah(calculatedPrice)}) diterapkan ke Termin #1.`,
     });
   }
 
@@ -856,7 +965,9 @@ export function InvoiceForm() {
       setProjectName("");
       setContractTotal("");
     }
-    setItems([createEmptyItem(activeModeMeta.defaultUnit, `item-${itemSeq}`)]);
+    updateActiveItems([
+      createEmptyItem(activeModeMeta.defaultUnit, `${invoiceMode}-${itemSeq}`),
+    ]);
     setDiscountAmount("");
     setTaxEnabled(false);
     setTaxRate("11");
@@ -1305,7 +1416,6 @@ export function InvoiceForm() {
               </button>
             </div>
           </div>
-
           <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
@@ -1328,7 +1438,6 @@ export function InvoiceForm() {
             </button>
           </div>
         </div>
-
         <div className="space-y-0.5">
           <span className="block text-[11px] font-medium text-[#466555]">
             Estimasi Total Tagihan
@@ -1337,7 +1446,6 @@ export function InvoiceForm() {
             {formatRupiah(totals.totalAmount)}
           </p>
         </div>
-
         <div
           className="rounded-[14px] border p-3 grid grid-cols-2 gap-3"
           style={crystalInsetStyle}
@@ -1388,7 +1496,6 @@ export function InvoiceForm() {
         style={crystalCardStyle}
       >
         <h2 className="text-sm font-bold text-[#151D19]">Pelanggan</h2>
-
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <label className={LABEL_CLASS} htmlFor="invoice-client">
@@ -1412,7 +1519,6 @@ export function InvoiceForm() {
               </button>
             )}
           </div>
-
           {/* Pelanggan Terdaftar vs Klien Baru Ad-hoc */}
           {clientMode === "registered" && clients.length > 0 ? (
             <div className="space-y-2">
@@ -1509,7 +1615,6 @@ export function InvoiceForm() {
 
         <div className="space-y-3 pt-1">
           <h3 className="text-sm font-bold text-[#151D19]">Detail Tagihan</h3>
-
           {/* Tanggal Terbit & Jatuh Tempo */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
@@ -1551,7 +1656,6 @@ export function InvoiceForm() {
               </div>
             </div>
           </div>
-
           {/* Inline Tempo Selector */}
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-xs font-medium text-[#466555] mr-1">
@@ -1575,7 +1679,6 @@ export function InvoiceForm() {
               );
             })}
           </div>
-
           {/* Rekening Tujuan Pembayaran */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
@@ -1626,179 +1729,6 @@ export function InvoiceForm() {
         </div>
       </section>
 
-      {/* Detail Proyek & Nilai Kontrak Card (Mode Proyek / Termin) */}
-      {showProjectStep && (
-        <section
-          className="relative rounded-[20px] border p-4 space-y-3"
-          style={crystalCardStyle}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-[#00543A]">
-              Detail Proyek &amp; Nilai Kontrak
-            </h2>
-            {contractTotalNum > 0 && (
-              <span
-                style={crystalActivePillStyle}
-                className="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold text-white tabular-nums shrink-0"
-              >
-                Setelah invoice: {contractProgressPct}%
-              </span>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className={LABEL_CLASS}>
-                PROYEK PELANGGAN ({clientProjects.length})
-              </span>
-              {clientMode === "registered" && clientProjects.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSelectExistingProject(
-                      projectSelectionMode === "existing"
-                        ? "__new__"
-                        : clientProjects[0].id,
-                    )
-                  }
-                  className="text-[11px] font-bold text-[#151D19] hover:text-[#00543A] cursor-pointer"
-                >
-                  {projectSelectionMode === "existing"
-                    ? "+ Proyek baru"
-                    : "Pilih proyek tersimpan"}
-                </button>
-              )}
-            </div>
-
-            {clientMode === "registered" &&
-              clientProjects.length > 0 &&
-              projectSelectionMode === "existing" && (
-                <CrystalSelect
-                  id="project-select"
-                  icon={FolderKanban}
-                  value={selectedProjectId}
-                  disabled={isLoadingProjects}
-                  onChange={(val) => handleSelectExistingProject(val)}
-                  options={[
-                    ...clientProjects.map((proj) => ({
-                      value: proj.id,
-                      label: `${proj.name} — Kontrak ${formatRupiah(proj.contractTotal)}`,
-                    })),
-                    { value: "__new__", label: "+ Buat Proyek Baru" },
-                  ]}
-                />
-              )}
-
-            {clientMode === "registered" && projectLoadError && (
-              <div
-                role="alert"
-                className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
-              >
-                <span>{projectLoadError}</span>
-                <button
-                  type="button"
-                  onClick={() => setProjectReloadKey((key) => key + 1)}
-                  className="shrink-0 font-bold underline"
-                >
-                  Coba lagi
-                </button>
-              </div>
-            )}
-
-            {selectedProjectObj && (
-              <div className="rounded-2xl border border-[#DBE5DD]/80 bg-[#DCFCE7]/50 px-4 py-2.5 flex flex-col gap-0.5 text-xs tabular-nums">
-                <span className="text-[#151D19]">
-                  Sudah ditagihkan:{" "}
-                  <strong>
-                    {formatRupiah(selectedProjectObj.invoicedAmount)}
-                  </strong>
-                </span>
-                <span className="text-[#00543A]">
-                  Sisa kontrak:{" "}
-                  <strong>
-                    {formatRupiah(selectedProjectObj.remainingContract)}
-                  </strong>
-                </span>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-1">
-            <label className={LABEL_CLASS} htmlFor="project-name">
-              NAMA PROYEK / PEKERJAAN <span className="text-rose-500">*</span>
-            </label>
-            <input
-              id="project-name"
-              type="text"
-              value={projectName}
-              readOnly={projectSelectionMode === "existing"}
-              onChange={(e) => setProjectName(e.target.value)}
-              placeholder="Sistem ERP"
-              style={crystalPillStyle}
-              className={`${INPUT_CLASS} ${
-                projectSelectionMode === "existing"
-                  ? "text-[#466555] cursor-not-allowed"
-                  : ""
-              }`}
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className={LABEL_CLASS} htmlFor="contract-total">
-              TOTAL NILAI KONTRAK <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-xs font-bold text-[#00543A] pointer-events-none z-10">
-                Rp
-              </span>
-              <input
-                id="contract-total"
-                type="number"
-                min="0"
-                value={contractTotal}
-                readOnly={projectSelectionMode === "existing"}
-                onChange={(e) => setContractTotal(e.target.value)}
-                placeholder="50000000"
-                style={crystalPillStyle}
-                className={`${INPUT_CLASS} pl-10 ${
-                  projectSelectionMode === "existing"
-                    ? "text-[#466555] cursor-not-allowed"
-                    : ""
-                }`}
-              />
-            </div>
-          </div>
-
-          {contractTotalNum > 0 && (
-            <>
-              <div className="w-full h-1.5 rounded-full bg-[#DBE5DD] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#0D6E4E] to-[#00543A] transition-all duration-300"
-                  style={{ width: `${contractProgressPct}%` }}
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-medium text-[#466555] mr-1">
-                  Isi cepat:
-                </span>
-                {MILESTONE_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => handleApplyMilestonePreset(preset)}
-                    style={crystalPillStyle}
-                    className="py-1 px-3 rounded-full border text-[11px] font-semibold text-[#151D19] hover:border-[#00543A] transition-colors cursor-pointer truncate"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </section>
-      )}
-
       {/* Item Tagihan, Diskon & Pajak Card */}
       <section
         className="relative rounded-[20px] border p-4 space-y-3.5"
@@ -1806,7 +1736,7 @@ export function InvoiceForm() {
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[#151D19]">
-            Item Tagihan{" "}
+            {activeModeMeta.sectionTitle}{" "}
             <span className="text-[#00543A] tabular-nums">
               ({items.length})
             </span>
@@ -1818,7 +1748,7 @@ export function InvoiceForm() {
             className="px-3 py-1 rounded-full border text-[#00543A] text-[11px] font-bold flex items-center gap-1 transition-transform active:translate-y-[1px] cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Tambah Baris</span>
+            <span>{activeModeMeta.addButtonLabel}</span>
           </button>
         </div>
 
@@ -1870,21 +1800,212 @@ export function InvoiceForm() {
           })}
         </div>
 
-        {catalogItems.length > 0 && (
+        {/* Sub-panel Detail Proyek & Nilai Kontrak (hanya tampil di segmen Proyek) */}
+        {showProjectStep && (
+          <div
+            className="rounded-[16px] border p-3.5 space-y-3"
+            style={crystalInsetStyle}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-[#00543A]">
+                Detail Proyek &amp; Nilai Kontrak
+              </h3>
+              {contractTotalNum > 0 && (
+                <span
+                  style={crystalActivePillStyle}
+                  className="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold text-white tabular-nums shrink-0"
+                >
+                  Setelah invoice: {contractProgressPct}%
+                </span>
+              )}
+            </div>
+
+            {clientMode === "registered" && projectLoadError && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+              >
+                <span>{projectLoadError}</span>
+                <button
+                  type="button"
+                  onClick={() => setProjectReloadKey((key) => key + 1)}
+                  className="shrink-0 font-bold underline cursor-pointer"
+                >
+                  Coba lagi
+                </button>
+              </div>
+            )}
+
+            {clientMode === "registered" && isLoadingProjects ? (
+              <div
+                style={crystalPillStyle}
+                className="rounded-2xl border px-4 py-3 text-xs font-medium text-[#466555]"
+              >
+                Memuat daftar proyek pelanggan...
+              </div>
+            ) : clientMode === "registered" &&
+              clientProjects.length > 0 &&
+              projectSelectionMode === "existing" ? (
+              /* KONDISI 1: Pelanggan sudah punya proyek terdaftar -> tampilkan dropdown & ringkasan hanya jika sudah ada tagihan */
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className={LABEL_CLASS} htmlFor="project-select">
+                    PROYEK PELANGGAN ({clientProjects.length})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectExistingProject("__new__")}
+                    className="text-[11px] font-bold text-[#00543A] hover:underline cursor-pointer"
+                  >
+                    + Proyek baru
+                  </button>
+                </div>
+                <CrystalSelect
+                  id="project-select"
+                  icon={FolderKanban}
+                  value={selectedProjectId}
+                  disabled={isLoadingProjects}
+                  onChange={(val) => handleSelectExistingProject(val)}
+                  options={[
+                    ...clientProjects.map((proj) => ({
+                      value: proj.id,
+                      label: `${proj.name} — Kontrak ${formatRupiah(proj.contractTotal)}`,
+                    })),
+                    { value: "__new__", label: "+ Buat Proyek Baru" },
+                  ]}
+                />
+                {selectedProjectObj &&
+                  (Number(selectedProjectObj.invoicedAmount) || 0) > 0 && (
+                    <div className="rounded-2xl border border-[#DBE5DD]/80 bg-[#DCFCE7]/50 px-4 py-2.5 flex flex-col gap-0.5 text-xs tabular-nums">
+                      <span className="text-[#151D19]">
+                        Sudah ditagihkan:{" "}
+                        <strong>
+                          {formatRupiah(selectedProjectObj.invoicedAmount)}
+                        </strong>
+                      </span>
+                      <span className="text-[#00543A]">
+                        Sisa kontrak:{" "}
+                        <strong>
+                          {formatRupiah(selectedProjectObj.remainingContract)}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+              </div>
+            ) : (
+              /* KONDISI 2: Dropdown kosong / proyek tidak ditemukan / user klik "+ Proyek baru" */
+              <div className="space-y-3">
+                {clientMode === "registered" && clientProjects.length > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[#466555]">
+                      Membuat proyek baru
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSelectExistingProject(clientProjects[0].id)
+                      }
+                      className="text-[11px] font-bold text-[#00543A] hover:underline cursor-pointer"
+                    >
+                      Pilih proyek tersimpan ({clientProjects.length})
+                    </button>
+                  </div>
+                )}
+                <div className="space-y-1">
+                  <label className={LABEL_CLASS} htmlFor="project-name">
+                    NAMA PROYEK / PEKERJAAN{" "}
+                    <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="project-name"
+                    type="text"
+                    value={projectName}
+                    onChange={(e) => setProjectName(e.target.value)}
+                    placeholder="Sistem ERP"
+                    style={crystalPillStyle}
+                    className={INPUT_CLASS}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className={LABEL_CLASS} htmlFor="contract-total">
+                    TOTAL NILAI KONTRAK <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-xs font-bold text-[#00543A] pointer-events-none z-10">
+                      Rp
+                    </span>
+                    <input
+                      id="contract-total"
+                      type="number"
+                      min="0"
+                      value={contractTotal}
+                      onChange={(e) => setContractTotal(e.target.value)}
+                      placeholder="50000000"
+                      style={crystalPillStyle}
+                      className={`${INPUT_CLASS} pl-10`}
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {contractTotalNum > 0 && (
+              <>
+                <div className="w-full h-1.5 rounded-full bg-[#DBE5DD] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#0D6E4E] to-[#00543A] transition-all duration-300"
+                    style={{ width: `${contractProgressPct}%` }}
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="text-xs font-medium text-[#466555] mr-1">
+                    Isi cepat:
+                  </span>
+                  {MILESTONE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => handleApplyMilestonePreset(preset)}
+                      style={crystalPillStyle}
+                      className="py-1 px-3 rounded-full border text-[11px] font-semibold text-[#151D19] hover:border-[#00543A] transition-colors cursor-pointer truncate"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {filteredCatalogItems.length > 0 ? (
           <CrystalSelect
             icon={BookOpen}
             value=""
-            placeholder={`Sisipkan dari Katalog (${catalogItems.length})`}
-            ariaLabel="Pilih dari katalog tersimpan"
+            placeholder={`${activeModeMeta.catalogPlaceholder} (${filteredCatalogItems.length})`}
+            ariaLabel={`Pilih ${activeModeMeta.rowLabel.toLowerCase()} dari katalog`}
             compact
             onChange={(val) => {
               if (val) handlePickCatalogItem(val);
             }}
-            options={catalogItems.map((c) => ({
+            options={filteredCatalogItems.map((c) => ({
               value: c.id,
               label: `${c.title} — ${formatRupiah(c.unitPrice)}/${c.unit}`,
             }))}
           />
+        ) : (
+          <div
+            style={crystalInsetStyle}
+            className="rounded-full border px-3.5 py-2 text-[11px] text-[#505E56] flex items-center justify-between gap-2"
+          >
+            <span>{activeModeMeta.emptyCatalogText}</span>
+            <Link
+              href="/settings"
+              className="font-bold text-[#00543A] hover:underline shrink-0"
+            >
+              Kelola di Pengaturan
+            </Link>
+          </div>
         )}
 
         {/* Daftar Item */}
@@ -1900,7 +2021,7 @@ export function InvoiceForm() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-[#151D19]">
-                    Item #{idx + 1}
+                    {activeModeMeta.rowLabel} #{idx + 1}
                   </span>
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-bold text-[#00543A] tabular-nums mr-1">
@@ -1909,8 +2030,8 @@ export function InvoiceForm() {
                     <button
                       type="button"
                       disabled={isSavingCatalog}
-                      title="Simpan item ke katalog"
-                      aria-label={`Simpan item ${idx + 1} ke katalog`}
+                      title={`Simpan ${activeModeMeta.rowLabel.toLowerCase()} ke katalog`}
+                      aria-label={`Simpan ${activeModeMeta.rowLabel.toLowerCase()} ${idx + 1} ke katalog`}
                       onClick={() => handleSaveToCatalog(item)}
                       className="w-8 h-8 rounded-full bg-[#DCFCE7] text-[#00543A] hover:bg-[#C6E8D4] flex items-center justify-center cursor-pointer disabled:opacity-50"
                     >
@@ -1921,8 +2042,8 @@ export function InvoiceForm() {
                     </button>
                     <button
                       type="button"
-                      title="Duplikat baris item"
-                      aria-label={`Duplikat item ${idx + 1}`}
+                      title={`Duplikat baris ${activeModeMeta.rowLabel.toLowerCase()}`}
+                      aria-label={`Duplikat ${activeModeMeta.rowLabel.toLowerCase()} ${idx + 1}`}
                       onClick={() => handleDuplicateItem(item)}
                       style={crystalPillStyle}
                       className="w-8 h-8 rounded-full border text-[#466555] hover:text-[#151D19] flex items-center justify-center cursor-pointer"
@@ -1932,7 +2053,7 @@ export function InvoiceForm() {
                     {items.length > 1 && (
                       <button
                         type="button"
-                        aria-label={`Hapus item ${idx + 1}`}
+                        aria-label={`Hapus ${activeModeMeta.rowLabel.toLowerCase()} ${idx + 1}`}
                         onClick={() => handleRemoveItem(item.id)}
                         className="w-8 h-8 rounded-full bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center cursor-pointer"
                       >
@@ -1941,35 +2062,41 @@ export function InvoiceForm() {
                     )}
                   </div>
                 </div>
-
-                <input
-                  type="text"
-                  value={item.title}
-                  onChange={(e) =>
-                    handleItemChange(item.id, "title", e.target.value)
-                  }
-                  placeholder={activeModeMeta.titlePlaceholder}
-                  aria-label={`Nama item ${idx + 1}`}
-                  style={crystalPillStyle}
-                  className={INPUT_CLASS}
-                />
-
+                <div>
+                  <span className="text-[11px] font-medium text-[#466555] block mb-1">
+                    {activeModeMeta.titleLabel}
+                  </span>
+                  <input
+                    type="text"
+                    value={item.title}
+                    onChange={(e) =>
+                      handleItemChange(item.id, "title", e.target.value)
+                    }
+                    placeholder={activeModeMeta.titlePlaceholder}
+                    aria-label={`${activeModeMeta.titleLabel} ${idx + 1}`}
+                    style={crystalPillStyle}
+                    className={INPUT_CLASS}
+                  />
+                </div>
                 <input
                   type="text"
                   value={item.description}
                   onChange={(e) =>
                     handleItemChange(item.id, "description", e.target.value)
                   }
-                  placeholder="Catatan rincian pekerjaan (opsional)"
-                  aria-label={`Deskripsi item ${idx + 1}`}
+                  placeholder={activeModeMeta.descPlaceholder}
+                  aria-label={`Deskripsi ${activeModeMeta.rowLabel.toLowerCase()} ${idx + 1}`}
                   style={crystalPillStyle}
                   className={`${INPUT_CLASS} min-h-[38px] text-xs`}
                 />
-
-                <div className="grid grid-cols-3 gap-2">
+                <div
+                  className={`grid gap-2 ${
+                    activeModeMeta.showDiscount ? "grid-cols-3" : "grid-cols-2"
+                  }`}
+                >
                   <div>
                     <span className="text-[11px] font-medium text-[#466555] block mb-1">
-                      Qty
+                      {activeModeMeta.qtyLabel}
                     </span>
                     <input
                       type="number"
@@ -1990,39 +2117,44 @@ export function InvoiceForm() {
                     <CrystalSelect
                       value={item.unit}
                       compact
-                      ariaLabel={`Satuan item ${idx + 1}`}
+                      ariaLabel={`Satuan ${activeModeMeta.rowLabel.toLowerCase()} ${idx + 1}`}
                       onChange={(val) => handleItemChange(item.id, "unit", val)}
-                      options={UNIT_OPTIONS.map((unit) => ({
+                      options={(item.unit &&
+                      !activeModeMeta.unitOptions.includes(item.unit)
+                        ? [item.unit, ...activeModeMeta.unitOptions]
+                        : activeModeMeta.unitOptions
+                      ).map((unit) => ({
                         value: unit,
                         label: unit,
                       }))}
                     />
                   </div>
-                  <div>
-                    <span className="text-[11px] font-medium text-[#466555] block mb-1">
-                      Diskon (%)
-                    </span>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={item.discountPercent}
-                      onChange={(e) =>
-                        handleItemChange(
-                          item.id,
-                          "discountPercent",
-                          e.target.value,
-                        )
-                      }
-                      style={crystalPillStyle}
-                      className={`${INPUT_CLASS} px-3 text-xs`}
-                    />
-                  </div>
+                  {activeModeMeta.showDiscount && (
+                    <div>
+                      <span className="text-[11px] font-medium text-[#466555] block mb-1">
+                        Diskon (%)
+                      </span>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={item.discountPercent}
+                        onChange={(e) =>
+                          handleItemChange(
+                            item.id,
+                            "discountPercent",
+                            e.target.value,
+                          )
+                        }
+                        style={crystalPillStyle}
+                        className={`${INPUT_CLASS} px-3 text-xs`}
+                      />
+                    </div>
+                  )}
                 </div>
-
                 <div>
                   <span className="text-[11px] font-medium text-[#466555] block mb-1">
-                    Harga Satuan
+                    {activeModeMeta.priceLabel}
                   </span>
                   <div className="relative">
                     <span className="absolute inset-y-0 left-0 pl-4 flex items-center text-xs font-bold text-[#00543A] pointer-events-none z-10">
@@ -2035,7 +2167,7 @@ export function InvoiceForm() {
                       onChange={(e) =>
                         handleItemChange(item.id, "unitPrice", e.target.value)
                       }
-                      placeholder="2500000"
+                      placeholder={activeModeMeta.pricePlaceholder}
                       style={crystalPillStyle}
                       className={`${INPUT_CLASS} pl-10`}
                     />
@@ -2099,7 +2231,6 @@ export function InvoiceForm() {
                 />
               </button>
             </div>
-
             {taxEnabled && (
               <div
                 className="space-y-2 rounded-2xl border p-2.5"
@@ -2193,12 +2324,24 @@ export function InvoiceForm() {
             Pilih cara mengirim tagihan kepada pelanggan.
           </p>
         </div>
-
         <div
           role="group"
           aria-label="Pilih kanal pengiriman"
-          className="grid grid-cols-3 gap-2"
+          className="relative grid grid-cols-3 gap-1 rounded-full border p-1"
+          style={crystalInsetStyle}
         >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border"
+            style={{
+              ...crystalMintIndicatorStyle,
+              width: "calc((100% - 16px) / 3)",
+              transform: `translateX(calc(${
+                deliveryMethodIndex * 100
+              }% + ${deliveryMethodIndex * 4}px))`,
+              transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          />
           {[
             { id: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
             { id: "email", label: "Email", Icon: Mail },
@@ -2211,8 +2354,7 @@ export function InvoiceForm() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setDeliveryMethod(id)}
-                style={active ? crystalGreenTintPillStyle : crystalPillStyle}
-                className={`min-h-[42px] rounded-full border px-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`relative z-10 min-h-[42px] rounded-full px-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   active ? "text-[#00543A]" : "text-[#151D19]"
                 }`}
               >
@@ -2222,7 +2364,6 @@ export function InvoiceForm() {
             );
           })}
         </div>
-
         <div className="px-1 text-xs flex items-center justify-between gap-2">
           <span className="font-semibold text-[#466555] shrink-0">
             {deliveryMethod === "whatsapp"
@@ -2242,7 +2383,6 @@ export function InvoiceForm() {
                 : "Dibuat setelah tersimpan"}
           </span>
         </div>
-
         <div className="grid grid-cols-5 gap-2">
           <button
             type="button"
@@ -2332,7 +2472,6 @@ export function InvoiceForm() {
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
-
             {submittedResult ? (
               <div className="space-y-3">
                 <div className="rounded-2xl bg-[#ECFDF5] border border-[#BCE8D1] p-4 flex items-start gap-3">
@@ -2355,7 +2494,6 @@ export function InvoiceForm() {
                     </p>
                   </div>
                 </div>
-
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -2383,7 +2521,6 @@ export function InvoiceForm() {
                     <span>Portal Klien</span>
                   </Link>
                 </div>
-
                 {submittedResult.client.email &&
                   submittedResult.deliveredVia !== "email" && (
                     <button
@@ -2399,7 +2536,6 @@ export function InvoiceForm() {
                       </span>
                     </button>
                   )}
-
                 {deliveryFeedback && (
                   <p
                     role={
@@ -2414,7 +2550,6 @@ export function InvoiceForm() {
                     {deliveryFeedback.text}
                   </p>
                 )}
-
                 <div className="flex items-center gap-2 pt-1">
                   {normalizeWaPhone(submittedResult.client.phone) &&
                     submittedResult.deliveredVia !== "whatsapp" && (
@@ -2464,7 +2599,6 @@ export function InvoiceForm() {
                     {activeModeMeta.label}
                   </span>
                 </div>
-
                 <div className="rounded-2xl border border-[#DBE5DD] bg-[#F7FAF5] p-3 flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <span className="text-[10px] uppercase tracking-wider font-bold text-[#466555] block">
@@ -2484,7 +2618,6 @@ export function InvoiceForm() {
                     </span>
                   )}
                 </div>
-
                 <div className="rounded-2xl border border-[#DBE5DD] bg-white p-3 space-y-2.5">
                   <span className="text-[10px] uppercase tracking-wider font-bold text-[#466555] block">
                     Rincian Item ({items.length})
@@ -2518,7 +2651,6 @@ export function InvoiceForm() {
                       </div>
                     ))}
                   </div>
-
                   <div className="pt-2.5 border-t border-[#DBE5DD] space-y-1 text-[11px] text-[#466555]">
                     <div className="flex justify-between">
                       <span>Subtotal</span>
@@ -2551,7 +2683,6 @@ export function InvoiceForm() {
                     </div>
                   </div>
                 </div>
-
                 {selectedBankObj && (
                   <div className="rounded-xl border border-[#DBE5DD] bg-[#F7FAF5] px-3 py-2.5 flex items-center gap-2.5 text-[11px]">
                     <Landmark
@@ -2569,7 +2700,6 @@ export function InvoiceForm() {
                     </div>
                   </div>
                 )}
-
                 <div className="flex items-center gap-2 pt-1">
                   <button
                     type="button"

@@ -1,14 +1,18 @@
 import React from "react";
+import fs from "fs/promises";
+import path from "path";
 import {
   Document,
   Page,
   Text,
   View,
+  Image,
   StyleSheet,
   renderToBuffer,
 } from "@react-pdf/renderer";
+import { Client as MinioClient } from "minio";
 import { prisma } from "@/server/db/prisma";
-import { uploadBufferToMinio } from "@/server/services/minio";
+import * as minioService from "@/server/services/minio";
 import { formatRupiah, formatTanggal } from "@/lib/format";
 
 export interface PdfInvoiceData {
@@ -32,6 +36,7 @@ export interface PdfInvoiceData {
     name: string;
     address?: string | null;
     phone?: string | null;
+    qrisImageUrl?: string | null;
   };
   client: {
     name: string;
@@ -67,6 +72,7 @@ export interface PdfInvoiceData {
 const styles = StyleSheet.create({
   page: {
     padding: 36,
+    paddingBottom: 52,
     fontSize: 10,
     fontFamily: "Helvetica",
     color: "#151D19",
@@ -224,6 +230,36 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#A7F3D0",
   },
+  paymentRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 16,
+  },
+  paymentInfo: {
+    flex: 1,
+  },
+  qrisCard: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#A7F3D0",
+    borderRadius: 8,
+    padding: 6,
+  },
+  qrisImage: {
+    width: 96,
+    height: 112,
+    objectFit: "contain",
+  },
+  qrisCaption: {
+    fontSize: 7,
+    fontFamily: "Helvetica-Bold",
+    color: "#00543A",
+    marginTop: 4,
+    letterSpacing: 0.4,
+  },
   footer: {
     position: "absolute",
     bottom: 24,
@@ -247,12 +283,140 @@ function toNum(
   return Number(value) || 0;
 }
 
+function getMimeFromPath(filePath: string): string {
+  const clean = filePath.split("?")[0].toLowerCase();
+  if (clean.endsWith(".jpg") || clean.endsWith(".jpeg")) return "image/jpeg";
+  return "image/png";
+}
+
+async function readFromMinioObject(objectKey: string): Promise<Buffer | null> {
+  const svc = minioService as Record<string, unknown>;
+  const bucketName =
+    (typeof svc.MINIO_BUCKET === "string" && svc.MINIO_BUCKET) ||
+    process.env.MINIO_BUCKET ||
+    process.env.MINIO_BUCKET_NAME ||
+    "invoiceku";
+
+  // 1. Gunakan helper download jika tersedia di src/server/services/minio.ts
+  for (const fnName of [
+    "downloadBufferFromMinio",
+    "getBufferFromMinio",
+    "getFileBufferFromMinio",
+    "getObjectBuffer",
+  ]) {
+    if (typeof svc[fnName] === "function") {
+      const res = await (svc[fnName] as (key: string) => Promise<Buffer>)(
+        objectKey,
+      );
+      if (res) return res;
+    }
+  }
+
+  // 2. Gunakan instance minioClient yang ada atau buat dari env
+  const client =
+    (svc.minioClient as MinioClient | undefined) ||
+    (svc.client as MinioClient | undefined) ||
+    new MinioClient({
+      endPoint: process.env.MINIO_ENDPOINT || "localhost",
+      port: Number(process.env.MINIO_PORT || 9000),
+      useSSL: process.env.MINIO_USE_SSL === "true",
+      accessKey:
+        process.env.MINIO_ACCESS_KEY ||
+        process.env.MINIO_ROOT_USER ||
+        "minioadmin",
+      secretKey:
+        process.env.MINIO_SECRET_KEY ||
+        process.env.MINIO_ROOT_PASSWORD ||
+        "minioadmin",
+    });
+
+  const stream = await client.getObject(bucketName, objectKey);
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
+/**
+ * Mengambil gambar QRIS milik owner dari MinIO, folder public/, atau URL
+ * lalu mengubahnya ke Base64 Data URL untuk @react-pdf/renderer.
+ */
+async function resolveQrisDataUrl(
+  qrisImageUrl?: string | null,
+): Promise<string | undefined> {
+  if (!qrisImageUrl) {
+    console.warn("[PDF_QRIS] tenant.qrisImageUrl kosong / null");
+    return undefined;
+  }
+
+  if (qrisImageUrl.startsWith("data:image/")) return qrisImageUrl;
+
+  try {
+    // 1. Jika berupa URL penuh (http/https)
+    if (
+      qrisImageUrl.startsWith("http://") ||
+      qrisImageUrl.startsWith("https://")
+    ) {
+      const response = await fetch(qrisImageUrl);
+      if (response.ok) {
+        const contentType =
+          response.headers.get("content-type") || getMimeFromPath(qrisImageUrl);
+        if (
+          contentType.includes("png") ||
+          contentType.includes("jpeg") ||
+          contentType.includes("jpg")
+        ) {
+          const arrayBuffer = await response.arrayBuffer();
+          const base64 = Buffer.from(arrayBuffer).toString("base64");
+          return `data:${contentType};base64,${base64}`;
+        }
+      }
+
+      // Fallback jika URL mengarah ke bucket MinIO private (401/403)
+      const parsed = new URL(qrisImageUrl);
+      const pathParts = parsed.pathname.replace(/^\/+/, "").split("/");
+      if (pathParts.length > 1) {
+        const objectKey = pathParts.slice(1).join("/");
+        const buf = await readFromMinioObject(objectKey);
+        if (buf && buf.length > 0) {
+          return `data:${getMimeFromPath(objectKey)};base64,${buf.toString("base64")}`;
+        }
+      }
+      return undefined;
+    }
+
+    // 2. Cek apakah file tersimpan di folder lokal public/ (misal: /uploads/qris/...)
+    if (qrisImageUrl.startsWith("/uploads/")) {
+      const localPath = path.join(process.cwd(), "public", qrisImageUrl);
+      const fileBuf = await fs.readFile(localPath);
+      return `data:${getMimeFromPath(localPath)};base64,${fileBuf.toString("base64")}`;
+    }
+
+    // 3. Ambil langsung dari MinIO berdasarkan object key (mengabaikan prefix /api/files/ dll.)
+    const objectKey = qrisImageUrl
+      .replace(/^\/?api\/(public\/)?(files|uploads|storage)\//, "")
+      .replace(/^\/+/, "");
+
+    const buffer = await readFromMinioObject(objectKey);
+    if (!buffer || buffer.length === 0) return undefined;
+
+    const mime = getMimeFromPath(objectKey);
+    return `data:${mime};base64,${buffer.toString("base64")}`;
+  } catch (err) {
+    console.error("[PDF_QRIS_LOAD_ERROR]", { qrisImageUrl, err });
+    return undefined;
+  }
+}
+
 function InvoicePdfDocument({
   invoice,
   isReceipt,
+  qrisDataUrl,
 }: {
   invoice: PdfInvoiceData;
   isReceipt: boolean;
+  qrisDataUrl?: string;
 }) {
   const total = toNum(invoice.totalAmount);
   const paid = toNum(invoice.paidAmount);
@@ -383,7 +547,7 @@ function InvoicePdfDocument({
             <Text style={styles.label}>Riwayat Pembayaran Terverifikasi</Text>
             {verifiedPayments.map((p, idx) => (
               <Text key={idx} style={styles.mutedText}>
-                • {formatTanggal(p.paymentDate)} — {formatRupiah(p.amount)} (
+                - {formatTanggal(p.paymentDate)} — {formatRupiah(p.amount)} (
                 {p.senderBankName || "Transfer"}{" "}
                 {p.senderAccountName ? `a.n. ${p.senderAccountName}` : ""})
               </Text>
@@ -391,18 +555,49 @@ function InvoicePdfDocument({
           </View>
         )}
 
-        {!isReceipt && invoice.bankAccount && (
+        {!isReceipt && (invoice.bankAccount || qrisDataUrl) && (
           <View style={styles.bankBox}>
-            <Text style={styles.label}>Instruksi Transfer Bank Manual</Text>
-            <Text style={styles.strongText}>
-              {invoice.bankAccount.bankName}
-            </Text>
-            <Text style={styles.mutedText}>
-              No. Rekening: {invoice.bankAccount.accountNumber}
-            </Text>
-            <Text style={styles.mutedText}>
-              Atas Nama: {invoice.bankAccount.accountHolder}
-            </Text>
+            <View style={styles.paymentRow}>
+              <View style={styles.paymentInfo}>
+                <Text style={styles.label}>
+                  {invoice.bankAccount
+                    ? "Instruksi Transfer Bank Manual"
+                    : "Pembayaran QRIS"}
+                </Text>
+                {invoice.bankAccount && (
+                  <>
+                    <Text style={styles.strongText}>
+                      {invoice.bankAccount.bankName}
+                    </Text>
+                    <Text style={styles.mutedText}>
+                      No. Rekening: {invoice.bankAccount.accountNumber}
+                    </Text>
+                    <Text style={styles.mutedText}>
+                      Atas Nama: {invoice.bankAccount.accountHolder}
+                    </Text>
+                  </>
+                )}
+                {qrisDataUrl && (
+                  <Text
+                    style={[
+                      styles.mutedText,
+                      { marginTop: invoice.bankAccount ? 6 : 0 },
+                    ]}
+                  >
+                    {invoice.bankAccount
+                      ? "Atau pindai kode QRIS di samping untuk pembayaran instan."
+                      : "Pindai kode QRIS di samping menggunakan aplikasi m-Banking atau e-Wallet Anda."}
+                  </Text>
+                )}
+              </View>
+
+              {qrisDataUrl && (
+                <View style={styles.qrisCard}>
+                  <Image src={qrisDataUrl} style={styles.qrisImage} />
+                  <Text style={styles.qrisCaption}>SCAN QRIS</Text>
+                </View>
+              )}
+            </View>
           </View>
         )}
 
@@ -419,8 +614,26 @@ export async function generateInvoicePdfBuffer(
   invoice: PdfInvoiceData,
   type: "invoice" | "receipt" = "invoice",
 ): Promise<Buffer> {
+  const tenantRecord = invoice.tenant as Record<string, unknown>;
+  const rawQris =
+    invoice.tenant.qrisImageUrl ??
+    (typeof tenantRecord.qrisUrl === "string" ? tenantRecord.qrisUrl : null) ??
+    (typeof tenantRecord.qrisPath === "string"
+      ? tenantRecord.qrisPath
+      : null) ??
+    (typeof tenantRecord.qrisMinioPath === "string"
+      ? tenantRecord.qrisMinioPath
+      : null);
+
+  const qrisDataUrl =
+    type === "invoice" ? await resolveQrisDataUrl(rawQris) : undefined;
+
   const doc = (
-    <InvoicePdfDocument invoice={invoice} isReceipt={type === "receipt"} />
+    <InvoicePdfDocument
+      invoice={invoice}
+      isReceipt={type === "receipt"}
+      qrisDataUrl={qrisDataUrl}
+    />
   );
   const buffer = await renderToBuffer(doc);
   return Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
@@ -456,7 +669,11 @@ export async function generateAndStoreInvoicePdf(
   const minioPath = `${invoice.tenantId}/${folder}/${safeNum}.pdf`;
 
   try {
-    await uploadBufferToMinio(minioPath, buffer, "application/pdf");
+    await minioService.uploadBufferToMinio(
+      minioPath,
+      buffer,
+      "application/pdf",
+    );
     if (type === "invoice" && invoice.pdfMinioPath !== minioPath) {
       await prisma.invoice.update({
         where: { id: invoice.id },

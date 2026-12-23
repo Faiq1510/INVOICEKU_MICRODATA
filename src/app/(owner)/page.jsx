@@ -74,6 +74,107 @@ function getReminderHref(invoice) {
   const message = `Halo ${invoice.clientName}, mengingatkan tagihan ${invoice.invoiceNumber} sebesar ${formatRupiah(invoice.amount)}. Terima kasih.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
+function EmptyActionsState() {
+  return (
+    <div
+      className="flex flex-col items-center justify-center gap-2.5 rounded-[20px] border border-white/90 px-4 py-6 text-center backdrop-blur-md"
+      style={{
+        background:
+          "linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
+        boxShadow:
+          "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
+      }}
+    >
+      <div className="flex h-28 w-28 items-center justify-center">
+        <svg
+          viewBox="0 0 160 160"
+          className="h-full w-full"
+          role="img"
+          aria-label="Ilustrasi tidak ada tagihan perlu tindakan"
+        >
+          <circle cx="80" cy="80" r="60" fill="#DFF5EA" />
+          <g transform="rotate(-8 82 76)">
+            <rect
+              x="42"
+              y="38"
+              width="74"
+              height="86"
+              rx="10"
+              fill="#EDF5F0"
+              stroke="#00543A"
+              strokeWidth="2"
+            />
+          </g>
+          <rect x="48" y="44" width="74" height="86" rx="10" fill="#00543A" />
+          <rect
+            x="48.75"
+            y="44.75"
+            width="72.5"
+            height="84.5"
+            rx="9.25"
+            fill="none"
+            stroke="#187D5B"
+            strokeWidth="1.5"
+          />
+          <rect x="60" y="59" width="34" height="5" rx="2.5" fill="#A7F3D0" />
+          <rect
+            x="60"
+            y="72"
+            width="46"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.55"
+          />
+          <rect
+            x="60"
+            y="82"
+            width="38"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.55"
+          />
+          <rect
+            x="60"
+            y="96"
+            width="26"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.8"
+          />
+          <circle
+            cx="112"
+            cy="106"
+            r="18"
+            fill="#A7F3D0"
+            stroke="#00543A"
+            strokeWidth="3"
+          />
+          <path
+            d="M104 106l5 5 10-10"
+            fill="none"
+            stroke="#00543A"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+
+      <div className="flex max-w-xs flex-col items-center gap-1">
+        <h3 className="text-sm font-bold text-[#172820] text-balance">
+          Semua tagihan aman
+        </h3>
+        <p className="max-w-xs text-xs leading-relaxed text-[#466555] text-pretty">
+          Tidak ada tagihan jatuh tempo atau pembayaran yang perlu
+          ditindaklanjuti saat ini.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default function HomePage() {
   const [profile, setProfile] = useState(null);
@@ -454,11 +555,15 @@ export default function HomePage() {
             >
               Perlu Tindakan
             </h2>
-            {actionInvoices.length > 0 && (
-              <span className="rounded-full bg-[#FEE2E2] px-2 py-0.5 font-mono text-xs font-semibold text-[#B91C1C]">
-                {actionInvoices.length}
-              </span>
-            )}
+            <span
+              className={`rounded-full px-2 py-0.5 font-mono text-xs font-semibold tabular-nums ${
+                actionInvoices.length > 0
+                  ? "bg-[#FEE2E2] text-[#B91C1C]"
+                  : "bg-[#DFF5EA] text-[#00543A]"
+              }`}
+            >
+              {actionInvoices.length}
+            </span>
           </div>
 
           <Link
@@ -469,7 +574,6 @@ export default function HomePage() {
             <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
-
         {loadError && (
           <p
             role="alert"
@@ -478,7 +582,6 @@ export default function HomePage() {
             {loadError}
           </p>
         )}
-
         {isLoading ? (
           <div className="h-28 animate-pulse rounded-[20px] bg-slate-100" />
         ) : actionInvoices.length > 0 ? (
@@ -605,23 +708,7 @@ export default function HomePage() {
             })}
           </div>
         ) : (
-          <div
-            className="rounded-[20px] border border-white/90 px-4 py-5 text-center backdrop-blur-md"
-            style={{
-              background:
-                "linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(245, 251, 247, 0.74) 55%, rgba(229, 242, 234, 0.68) 100%)",
-              boxShadow:
-                "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 5px 0 rgba(206, 224, 213, 0.85), 0 16px 32px -10px rgba(0, 84, 58, 0.15)",
-            }}
-          >
-            <CheckCircle2 className="mx-auto h-5 w-5 text-[#00543A]" />
-            <p className="mt-2 text-sm font-semibold text-[#172820]">
-              Tidak ada tindakan mendesak
-            </p>
-            <p className="mt-1 text-xs text-[#466555]">
-              Tagihan yang perlu ditindaklanjuti akan muncul di sini.
-            </p>
-          </div>
+          <EmptyActionsState />
         )}
       </section>
     </div>

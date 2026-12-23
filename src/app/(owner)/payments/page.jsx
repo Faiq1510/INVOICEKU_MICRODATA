@@ -8,7 +8,6 @@ import {
   ChevronRight,
   CreditCard,
   ImageIcon,
-  Receipt,
   Search,
   X,
 } from "lucide-react";
@@ -35,6 +34,33 @@ const pillStyle = {
     "linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 245, 242, 0.84) 100%)",
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 1), 0 2px 0 rgba(206, 224, 213, 0.85), 0 6px 12px -6px rgba(0, 84, 58, 0.12)",
+};
+
+const segmentedTrackStyle = {
+  background:
+    "linear-gradient(135deg, rgba(255, 255, 255, 0.7) 0%, rgba(226, 248, 236, 0.5) 100%)",
+  backdropFilter: "blur(14px) saturate(170%)",
+  WebkitBackdropFilter: "blur(14px) saturate(170%)",
+  border: "1px solid rgba(219, 229, 221, 0.95)",
+  boxShadow: "inset 0 1px 2px rgba(0, 84, 58, 0.06)",
+};
+
+const slidePillStyle = {
+  background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+  border: "1px solid rgba(198, 232, 212, 0.28)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 2px 0 #003322, 0 8px 16px -6px rgba(0, 84, 58, 0.35)",
+  transition: "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+};
+
+const crystalInputStyle = {
+  background:
+    "linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(226, 245, 234, 0.65) 58%, rgba(210, 238, 221, 0.52) 100%)",
+  backdropFilter: "blur(14px) saturate(175%)",
+  WebkitBackdropFilter: "blur(14px) saturate(175%)",
+  border: "1px solid rgba(172, 212, 188, 0.85)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), inset 0 2px 5px rgba(0, 84, 58, 0.05), 0 4px 10px -4px rgba(0, 84, 58, 0.1)",
 };
 
 function getTodayDateInput() {
@@ -114,7 +140,8 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
               Catat Pembayaran Manual
             </h2>
             <p className="mt-0.5 text-[11px] text-[#466555] font-mono">
-              {invoice.invoiceNumber} · {invoice.client?.companyName || invoice.client?.name}
+              {invoice.invoiceNumber} ·{" "}
+              {invoice.client?.companyName || invoice.client?.name}
             </p>
           </div>
           <button
@@ -162,7 +189,10 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
             </div>
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <p className="text-[11px] text-[#466555]">
-                Sisa tagihan: <strong className="text-[#172820]">{formatRupiah(remaining)}</strong>
+                Sisa tagihan:{" "}
+                <strong className="text-[#172820]">
+                  {formatRupiah(remaining)}
+                </strong>
               </p>
               <div className="flex items-center gap-1.5">
                 <button
@@ -273,6 +303,227 @@ function ManualPaymentDialog({ invoice, onClose, onSuccess }) {
         </form>
       </div>
     </div>
+  );
+}
+
+function EmptyReconcileState({ hasSearch, onGoManual }) {
+  return (
+    <section className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
+      <div className="flex h-40 w-40 items-center justify-center">
+        <svg
+          viewBox="0 0 180 180"
+          className="h-full w-full"
+          role="img"
+          aria-label="Ilustrasi rekonsiliasi pembayaran kosong"
+        >
+          <circle cx="90" cy="90" r="68" fill="#DFF5EA" />
+          <g transform="rotate(-10 92 84)">
+            <rect
+              x="46"
+              y="42"
+              width="84"
+              height="98"
+              rx="10"
+              fill="#EDF5F0"
+              stroke="#00543A"
+              strokeWidth="2"
+            />
+            <line
+              x1="60"
+              y1="62"
+              x2="104"
+              y2="62"
+              stroke="#00543A"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+            <line
+              x1="60"
+              y1="76"
+              x2="96"
+              y2="76"
+              stroke="#A7F3D0"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          </g>
+          <rect x="52" y="48" width="84" height="98" rx="10" fill="#00543A" />
+          <rect
+            x="52.75"
+            y="48.75"
+            width="82.5"
+            height="96.5"
+            rx="9.25"
+            fill="none"
+            stroke="#187D5B"
+            strokeWidth="1.5"
+          />
+          <rect x="65" y="64" width="36" height="6" rx="3" fill="#A7F3D0" />
+          <rect
+            x="65"
+            y="79"
+            width="54"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.55"
+          />
+          <rect
+            x="65"
+            y="89"
+            width="44"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.55"
+          />
+          <rect
+            x="65"
+            y="106"
+            width="28"
+            height="5"
+            rx="2.5"
+            fill="#A7F3D0"
+            fillOpacity="0.85"
+          />
+          <circle
+            cx="126"
+            cy="118"
+            r="20"
+            fill="#A7F3D0"
+            stroke="#00543A"
+            strokeWidth="3"
+          />
+          <path
+            d="M118 118l5.5 5.5 11-11"
+            fill="none"
+            stroke="#00543A"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
+
+      <div className="flex max-w-xs flex-col items-center gap-1.5">
+        <h2 className="text-[19px] font-bold tracking-tight text-[#172820] text-balance">
+          {hasSearch
+            ? "Bukti pembayaran tidak ditemukan"
+            : "Belum ada bukti menunggu"}
+        </h2>
+        <p className="text-xs leading-relaxed text-[#466555] text-pretty">
+          {hasSearch
+            ? "Coba ubah kata kunci pencarian nomor invoice atau nama pelanggan Anda."
+            : "Tidak ada bukti pembayaran yang menunggu verifikasi saat ini."}
+        </p>
+      </div>
+
+      {!hasSearch && (
+        <button
+          type="button"
+          onClick={onGoManual}
+          className="mt-1 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-emerald-200/30 px-6 text-xs font-semibold text-white transition-transform active:translate-y-[1px] cursor-pointer"
+          style={primaryStyle}
+        >
+          <CreditCard className="h-4 w-4" aria-hidden="true" />
+          Catat Pembayaran Manual
+        </button>
+      )}
+    </section>
+  );
+}
+
+function EmptyManualState({ hasSearch }) {
+  return (
+    <section className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
+      <div className="flex h-40 w-40 items-center justify-center">
+        <svg
+          viewBox="0 0 180 180"
+          className="h-full w-full"
+          role="img"
+          aria-label="Ilustrasi catat pembayaran manual kosong"
+        >
+          <circle cx="90" cy="90" r="68" fill="#DFF5EA" />
+          <g transform="rotate(8 94 86)">
+            <rect
+              x="48"
+              y="44"
+              width="84"
+              height="96"
+              rx="10"
+              fill="#EDF5F0"
+              stroke="#00543A"
+              strokeWidth="2"
+            />
+          </g>
+          <rect x="44" y="50" width="84" height="96" rx="10" fill="#00543A" />
+          <rect
+            x="44.75"
+            y="50.75"
+            width="82.5"
+            height="94.5"
+            rx="9.25"
+            fill="none"
+            stroke="#187D5B"
+            strokeWidth="1.5"
+          />
+          <rect x="57" y="65" width="42" height="6" rx="3" fill="#A7F3D0" />
+          <rect
+            x="57"
+            y="81"
+            width="56"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.55"
+          />
+          <rect
+            x="57"
+            y="92"
+            width="48"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.55"
+          />
+          <rect
+            x="57"
+            y="103"
+            width="38"
+            height="4"
+            rx="2"
+            fill="#A7F3D0"
+            fillOpacity="0.55"
+          />
+          <circle
+            cx="122"
+            cy="120"
+            r="20"
+            fill="#A7F3D0"
+            stroke="#00543A"
+            strokeWidth="3"
+          />
+          <path
+            d="M122 112v16M114 120h16"
+            fill="none"
+            stroke="#00543A"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </svg>
+      </div>
+
+      <div className="flex max-w-xs flex-col items-center gap-1.5">
+        <h2 className="text-[19px] font-bold tracking-tight text-[#172820] text-balance">
+          {hasSearch ? "Tagihan tidak ditemukan" : "Belum ada tagihan terbuka"}
+        </h2>
+        <p className="text-xs leading-relaxed text-[#466555] text-pretty">
+          {hasSearch
+            ? "Coba ubah kata kunci pencarian nomor invoice atau nama pelanggan Anda."
+            : "Tidak ada tagihan terbuka untuk dicatat pembayarannya secara manual saat ini."}
+        </p>
+      </div>
+    </section>
   );
 }
 
@@ -398,9 +649,7 @@ function PaymentsContent() {
     (invoice) => invoice.id === requestedInvoiceId,
   );
   const invalidInvoiceSelection =
-    Boolean(requestedInvoiceId) &&
-    !isLoadingInvoices &&
-    !selectedInvoice;
+    Boolean(requestedInvoiceId) && !isLoadingInvoices && !selectedInvoice;
 
   const isManualTab = activeTab === "MANUAL";
   const isLoading = isManualTab ? isLoadingInvoices : isLoadingPayments;
@@ -408,6 +657,7 @@ function PaymentsContent() {
   const resultCount = isManualTab
     ? filteredInvoices.length
     : filteredPayments.length;
+  const hasSearch = Boolean(searchQuery.trim());
 
   if (isLoading) {
     return <BayarSkeleton />;
@@ -433,11 +683,22 @@ function PaymentsContent() {
           </span>
         </div>
 
+        {/* Segmented Switcher dengan Slide Indicator */}
         <div
           role="tablist"
           aria-label="Jenis pembayaran"
-          className="grid grid-cols-2 gap-2"
+          className="relative grid grid-cols-2 items-center rounded-full p-1"
+          style={segmentedTrackStyle}
         >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1 bottom-1 left-1 z-0 w-[calc((100%-8px)/2)] rounded-full"
+            style={{
+              ...slidePillStyle,
+              transform: `translateX(${isManualTab ? "100%" : "0%"})`,
+            }}
+          />
+
           <button
             type="button"
             role="tab"
@@ -446,12 +707,11 @@ function PaymentsContent() {
               router.replace("/payments", { scroll: false });
               setSearchQuery("");
             }}
-            className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-transform active:translate-y-[1px] cursor-pointer ${
+            className={`relative z-10 min-h-10 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
               !isManualTab
-                ? "border-emerald-200/30 text-white"
-                : "border-[#DBE5DD] text-[#172820]"
+                ? "text-white"
+                : "text-[#466555] hover:text-[#172820]"
             }`}
-            style={!isManualTab ? primaryStyle : pillStyle}
           >
             Rekonsiliasi ({pendingPayments.length})
           </button>
@@ -463,29 +723,28 @@ function PaymentsContent() {
               router.replace("/payments?tab=manual", { scroll: false });
               setSearchQuery("");
             }}
-            className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-transform active:translate-y-[1px] cursor-pointer ${
-              isManualTab
-                ? "border-emerald-200/30 text-white"
-                : "border-[#DBE5DD] text-[#172820]"
+            className={`relative z-10 min-h-10 rounded-full px-3 text-xs font-semibold transition-colors cursor-pointer ${
+              isManualTab ? "text-white" : "text-[#466555] hover:text-[#172820]"
             }`}
-            style={isManualTab ? primaryStyle : pillStyle}
           >
             Catat Manual
           </button>
         </div>
 
-        <div className="relative">
+        {/* Search Input Glass Crystal */}
+        <div className="relative flex items-center">
           <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#466555]"
+            className="pointer-events-none absolute left-3.5 z-10 h-4 w-4 text-[#466555]"
             aria-hidden="true"
           />
           <input
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Cari nomor invoice atau nama pelanggan..."
+            placeholder="Cari nomor invoice atau pelanggan..."
             aria-label="Cari invoice atau pelanggan pada pembayaran"
-            className="h-10 w-full rounded-full border border-[#DBE5DD] bg-[#F7FAF5]/80 pl-10 pr-4 text-xs text-[#172820] placeholder:text-[#466555]/80 outline-none transition-colors focus:border-[#00543A] focus:bg-white"
+            style={crystalInputStyle}
+            className="min-h-11 w-full rounded-full pl-10 pr-4 text-xs text-[#172820] placeholder:text-[#466555]/75 outline-none transition-all focus:border-[#00543A] focus:ring-[3px] focus:ring-[#00543A]/15"
           />
         </div>
       </section>
@@ -523,15 +782,7 @@ function PaymentsContent() {
 
       {isManualTab ? (
         filteredInvoices.length === 0 ? (
-          <div
-            className="flex flex-col items-center gap-2.5 rounded-[20px] border border-white/90 p-8 text-center"
-            style={cardStyle}
-          >
-            <CreditCard className="h-6 w-6 text-[#00543A]" aria-hidden="true" />
-            <p className="text-xs font-semibold text-[#172820]">
-              Tidak ada tagihan terbuka untuk dicatat.
-            </p>
-          </div>
+          <EmptyManualState hasSearch={hasSearch} />
         ) : (
           <div className="flex flex-col gap-3">
             {filteredInvoices.map((invoice) => {
@@ -580,7 +831,7 @@ function PaymentsContent() {
                   <button
                     type="button"
                     onClick={() => startManualPayment(invoice)}
-                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-emerald-200/30 text-xs font-semibold text-white transition-transform active:translate-y-[1px]"
+                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-emerald-200/30 text-xs font-semibold text-white transition-transform active:translate-y-[1px] cursor-pointer"
                     style={primaryStyle}
                   >
                     <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
@@ -592,23 +843,13 @@ function PaymentsContent() {
           </div>
         )
       ) : filteredPayments.length === 0 ? (
-        <div
-          className="flex flex-col items-center gap-2.5 rounded-[20px] border border-white/90 p-8 text-center"
-          style={cardStyle}
-        >
-          <Receipt className="h-6 w-6 text-[#00543A]" aria-hidden="true" />
-          <p className="text-xs font-semibold text-[#172820]">
-            Tidak ada bukti pembayaran yang menunggu verifikasi.
-          </p>
-          <button
-            type="button"
-            onClick={() => router.replace("/payments?tab=manual", { scroll: false })}
-            className="min-h-11 rounded-full border border-emerald-200/30 px-4 text-xs font-semibold text-white"
-            style={primaryStyle}
-          >
-            Catat pembayaran manual
-          </button>
-        </div>
+        <EmptyReconcileState
+          hasSearch={hasSearch}
+          onGoManual={() => {
+            router.replace("/payments?tab=manual", { scroll: false });
+            setSearchQuery("");
+          }}
+        />
       ) : (
         <div className="flex flex-col gap-3">
           {filteredPayments.map((payment) => {
@@ -669,7 +910,10 @@ function PaymentsContent() {
                       style={pillStyle}
                     >
                       Rincian
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <ChevronRight
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      />
                     </Link>
                   </div>
                 </footer>
@@ -708,9 +952,7 @@ function PaymentsContent() {
 
 export default function PaymentsPage() {
   return (
-    <Suspense
-      fallback={<BayarSkeleton />}
-    >
+    <Suspense fallback={<BayarSkeleton />}>
       <PaymentsContent />
     </Suspense>
   );
