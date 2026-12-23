@@ -57,18 +57,16 @@ export function SettingsDropdown({ role: initialRole }) {
   const containerRef = useRef(null);
 
   const [open, setOpen] = useState(false);
-  const [role, setRole] = useState(initialRole || "OWNER");
+  const [fetchedRole, setFetchedRole] = useState(null);
+  const role = initialRole || fetchedRole || "OWNER";
 
   useEffect(() => {
-    if (initialRole) {
-      setRole(initialRole);
-      return;
-    }
+    if (initialRole) return;
     let active = true;
     SettingsApi.get()
       .then((settings) => {
         if (active && settings?.role) {
-          setRole(settings.role);
+          setFetchedRole(settings.role);
         }
       })
       .catch(() => {});
@@ -79,7 +77,8 @@ export function SettingsDropdown({ role: initialRole }) {
 
   // Tutup dropdown otomatis saat berpindah halaman
   useEffect(() => {
-    setOpen(false);
+    const frame = requestAnimationFrame(() => setOpen(false));
+    return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
   // Tutup dropdown saat klik di luar area menu atau menekan Escape

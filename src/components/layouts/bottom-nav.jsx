@@ -24,7 +24,8 @@ export function BottomNav() {
   );
 
   useEffect(() => {
-    setClickedIndex(null);
+    const frame = requestAnimationFrame(() => setClickedIndex(null));
+    return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
   const activeIdx = clickedIndex !== null ? clickedIndex : routeIndex;

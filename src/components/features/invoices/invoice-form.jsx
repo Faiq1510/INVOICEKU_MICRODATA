@@ -42,7 +42,6 @@ import {
   ProjectApi,
 } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
-
 const INVOICE_MODES = [
   {
     id: "service",
@@ -102,27 +101,23 @@ const INVOICE_MODES = [
     emptyCatalogText: "Belum ada paket proyek tersimpan di katalog.",
   },
 ];
-
 const TEMPO_PRESETS = [
   { label: "Hari Ini", days: 0 },
   { label: "+7 Hari", days: 7 },
   { label: "+14 Hari", days: 14 },
   { label: "+30 Hari", days: 30 },
 ];
-
 const MILESTONE_PRESETS = [
   { label: "DP 30%", percent: 30, title: "Termin 1 — Down Payment (30%)" },
   { label: "Termin 50%", percent: 50, title: "Termin Progres Pekerjaan (50%)" },
   { label: "Pelunasan 100%", percent: 100, title: "Pelunasan Kontrak (100%)" },
 ];
-
 const TAX_PRESETS = [
   { label: "PPN 11%", rate: 11 },
   { label: "PPN 12%", rate: 12 },
   { label: "PPh 23 (-2%)", rate: -2 },
   { label: "0%", rate: 0 },
 ];
-
 const crystalCardStyle = {
   background:
     "linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.44) 52%, rgba(222, 247, 233, 0.54) 100%)",
@@ -132,7 +127,6 @@ const crystalCardStyle = {
   boxShadow:
     "inset 0 2px 1px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(0, 84, 58, 0.08), inset 1px 0 2px rgba(255, 255, 255, 0.76), 0 10px 28px -10px rgba(0, 84, 58, 0.14)",
 };
-
 const crystalInsetStyle = {
   background:
     "linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(232, 248, 239, 0.52) 100%)",
@@ -142,7 +136,6 @@ const crystalInsetStyle = {
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.06)",
 };
-
 const crystalPillStyle = {
   background:
     "linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.5) 55%, rgba(226, 248, 236, 0.56) 100%)",
@@ -152,7 +145,6 @@ const crystalPillStyle = {
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.08), 0 2px 8px -2px rgba(0, 84, 58, 0.08)",
 };
-
 const crystalActivePillStyle = {
   backgroundColor: "#00543A",
   backgroundImage:
@@ -161,7 +153,6 @@ const crystalActivePillStyle = {
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 33, 20, 0.25), 0 4px 12px -4px rgba(0, 84, 58, 0.32)",
 };
-
 const crystalMintIndicatorStyle = {
   background:
     "linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(167, 243, 208, 0.46) 48%, rgba(198, 232, 212, 0.62) 100%)",
@@ -171,48 +162,43 @@ const crystalMintIndicatorStyle = {
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.12), 0 4px 12px -4px rgba(0, 84, 58, 0.16)",
 };
-
+const bottomNavSlidePillStyle = {
+  background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
+  borderColor: "rgba(198, 232, 212, 0.32)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 0.28), 0 2px 0 #003322, 0 6px 14px -4px rgba(0, 84, 58, 0.36)",
+  overflow: "hidden",
+};
+const bottomNavSlideSheenStyle = {
+  background:
+    "linear-gradient(115deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.06) 38%, transparent 56%, rgba(255, 255, 255, 0.18) 100%)",
+};
 const crystalDropdownMenuStyle = {
   background: "#ffffff",
   borderColor: "rgba(219, 229, 221, 0.95)",
   boxShadow:
     "0 20px 44px -10px rgba(0, 54, 37, 0.28), 0 6px 16px -4px rgba(21, 29, 25, 0.12)",
 };
-
-const crystalGreenTintPillStyle = {
-  background:
-    "linear-gradient(135deg, rgba(220, 252, 231, 0.78) 0%, rgba(198, 232, 212, 0.48) 100%)",
-  backdropFilter: "blur(14px) saturate(175%)",
-  WebkitBackdropFilter: "blur(14px) saturate(175%)",
-  borderColor: "#00543A",
-  boxShadow:
-    "inset 0 1.5px 0 rgba(255, 255, 255, 0.95), 0 2px 8px -2px rgba(0, 84, 58, 0.12)",
-};
-
 const heroStyle = {
   background: "linear-gradient(155deg, #09684A 0%, #00543A 55%, #00422D 100%)",
   border: "1px solid rgba(198, 232, 212, 0.22)",
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 24, 16, 0.25), 0 5px 0 #003322, 0 16px 32px -10px rgba(0, 56, 38, 0.36)",
 };
-
 const primaryBtnStyle = {
   backgroundColor: "#00543A",
   background: "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
   boxShadow:
     "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
 };
-
 const LABEL_CLASS =
   "block text-[11px] font-semibold uppercase tracking-wider text-[#00543A]";
 const INPUT_CLASS =
   "w-full min-h-[42px] px-4 py-2 border rounded-full text-sm text-[#151D19] placeholder-slate-400 focus:outline-none focus:border-[#00543A] focus:ring-2 focus:ring-[#00543A]/15 font-medium tabular-nums transition-all";
-
 function resolveCatalogInvoiceMode(item) {
   const explicit = String(
     item?.invoiceMode || item?.type || item?.category || "",
   ).toLowerCase();
-
   if (explicit === "product" || explicit === "produk") return "product";
   if (
     explicit === "project_milestone" ||
@@ -221,7 +207,6 @@ function resolveCatalogInvoiceMode(item) {
   ) {
     return "project_milestone";
   }
-
   // Fallback untuk item lama yang terlanjur tersimpan dari Settings sebelum sinkronisasi invoiceMode
   const unit = String(item?.unit || "").toLowerCase();
   if (unit.includes("termin") || unit.includes("milestone")) {
@@ -230,10 +215,8 @@ function resolveCatalogInvoiceMode(item) {
   if (["pcs", "unit", "box", "lisensi", "buah", "kg", "lusin"].includes(unit)) {
     return "product";
   }
-
   return "service";
 }
-
 function CrystalSelect({
   id,
   value,
@@ -255,7 +238,6 @@ function CrystalSelect({
   const selectedOption = options.find((opt) => opt.value === value) || null;
   const activeValue =
     hoveredValue !== null ? hoveredValue : (selectedOption?.value ?? null);
-
   function updateMenuPosition() {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
@@ -267,7 +249,6 @@ function CrystalSelect({
       width,
     });
   }
-
   useEffect(() => {
     if (!open) return;
     updateMenuPosition();
@@ -299,7 +280,6 @@ function CrystalSelect({
       document.removeEventListener("keydown", handleEsc);
     };
   }, [open]);
-
   useEffect(() => {
     if (!open) return;
     const targetEl =
@@ -314,7 +294,6 @@ function CrystalSelect({
       setPillPos((prev) => ({ ...prev, opacity: 0 }));
     }
   }, [open, activeValue, options.length]);
-
   const menuPortal =
     open && typeof document !== "undefined"
       ? createPortal(
@@ -393,7 +372,6 @@ function CrystalSelect({
           document.body,
         )
       : null;
-
   return (
     <div className="relative">
       <button
@@ -441,14 +419,12 @@ function CrystalSelect({
     </div>
   );
 }
-
 function addDaysToIso(baseIso, days) {
   const date = new Date(baseIso);
   if (Number.isNaN(date.getTime())) return baseIso;
   date.setDate(date.getDate() + days);
   return date.toISOString().slice(0, 10);
 }
-
 function normalizeWaPhone(raw) {
   const digits = String(raw || "").replace(/\D/g, "");
   if (!digits) return "";
@@ -456,20 +432,17 @@ function normalizeWaPhone(raw) {
   if (digits.startsWith("8")) return `62${digits}`;
   return digits;
 }
-
 function calcItemAmount(item) {
   const qty = Math.max(0, Number(item.quantity) || 0);
   const price = Math.max(0, Number(item.unitPrice) || 0);
   const disc = Math.min(100, Math.max(0, Number(item.discountPercent) || 0));
   return Math.round(qty * price * (1 - disc / 100));
 }
-
 function getWhatsAppUrl(invoice, tenantName) {
   const phone = normalizeWaPhone(invoice.client.phone);
   const message = `Halo ${invoice.client.pic || invoice.client.name}, berikut tagihan ${invoice.invoiceNumber} dari ${tenantName} senilai ${formatRupiah(invoice.totalAmount)} (Jatuh tempo: ${invoice.dueDate}). Lihat detail & unggah bukti bayar di: ${invoice.publicUrl}`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
-
 function createEmptyItem(unit, id) {
   return {
     id,
@@ -481,9 +454,7 @@ function createEmptyItem(unit, id) {
     discountPercent: "0",
   };
 }
-
 let itemSeq = 2;
-
 export function InvoiceForm() {
   const searchParams = useSearchParams();
   const initialClientId = searchParams.get("clientId");
@@ -545,7 +516,6 @@ export function InvoiceForm() {
     deliveryMethod,
   );
   const [deliveryFeedback, setDeliveryFeedback] = useState(null);
-
   useEffect(() => {
     const todayIso = new Date().toISOString().slice(0, 10);
     let active = true;
@@ -592,7 +562,6 @@ export function InvoiceForm() {
       active = false;
     };
   }, [initialClientId]);
-
   // Muat daftar proyek milik pelanggan yang sedang dipilih
   useEffect(() => {
     let active = true;
@@ -650,7 +619,6 @@ export function InvoiceForm() {
       active = false;
     };
   }, [clientMode, clientId, projectReloadKey]);
-
   const activeModeMeta =
     INVOICE_MODES.find((m) => m.id === invoiceMode) || INVOICE_MODES[0];
   const activeModeIndex = Math.max(
@@ -701,7 +669,6 @@ export function InvoiceForm() {
         : null,
     [projectSelectionMode, clientProjects, selectedProjectId],
   );
-
   const totals = useMemo(() => {
     const subtotal = items.reduce((sum, item) => sum + calcItemAmount(item), 0);
     const discount = Math.min(
@@ -722,7 +689,6 @@ export function InvoiceForm() {
       totalAmount,
     };
   }, [items, discountAmount, taxEnabled, taxRate]);
-
   async function handleRefreshInvoiceNumber() {
     setIsRefreshingNumber(true);
     try {
@@ -743,11 +709,9 @@ export function InvoiceForm() {
       setIsRefreshingNumber(false);
     }
   }
-
   function handleModeChange(newMode) {
     setInvoiceMode(newMode);
   }
-
   function handleSelectExistingProject(projId) {
     if (projId === "__new__") {
       setProjectSelectionMode("new");
@@ -763,7 +727,6 @@ export function InvoiceForm() {
     setProjectName(found.name);
     setContractTotal(String(found.contractTotal || ""));
   }
-
   function clearProjectSelection() {
     setClientProjects([]);
     setSelectedProjectId("");
@@ -772,13 +735,11 @@ export function InvoiceForm() {
     setContractTotal("");
     setProjectLoadError("");
   }
-
   function handleItemChange(id, field, value) {
     updateActiveItems((prev) =>
       prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
     );
   }
-
   function handleAddItem() {
     itemSeq += 1;
     updateActiveItems((prev) => [
@@ -786,7 +747,6 @@ export function InvoiceForm() {
       createEmptyItem(activeModeMeta.defaultUnit, `${invoiceMode}-${itemSeq}`),
     ]);
   }
-
   function handleDuplicateItem(item) {
     itemSeq += 1;
     updateActiveItems((prev) => [
@@ -797,11 +757,9 @@ export function InvoiceForm() {
       },
     ]);
   }
-
   function handlePickCatalogItem(catalogId) {
     const picked = filteredCatalogItems.find((c) => c.id === catalogId);
     if (!picked) return;
-
     // Khusus segmen Proyek: isi Nama Proyek, Nilai Kontrak, & Termin #1 otomatis dari template
     if (invoiceMode === "project_milestone") {
       const totalContract = Number(picked.unitPrice) || 0;
@@ -811,12 +769,10 @@ export function InvoiceForm() {
         terminCount > 1
           ? Math.round(totalContract / terminCount)
           : totalContract;
-
       setProjectSelectionMode("new");
       setSelectedProjectId("");
       setProjectName(picked.title);
       setContractTotal(String(totalContract));
-
       itemSeq += 1;
       const firstRow = {
         id: `${invoiceMode}-${itemSeq}`,
@@ -830,21 +786,18 @@ export function InvoiceForm() {
         unitPrice: String(firstTerminAmount),
         discountPercent: "0",
       };
-
       updateActiveItems((prev) => {
         if (prev.length === 1 && !prev[0].title.trim() && !prev[0].unitPrice) {
           return [{ ...firstRow, id: prev[0].id }];
         }
         return [firstRow, ...prev];
       });
-
       setNotice({
         type: "info",
         text: `Template proyek "${picked.title}" (${formatRupiah(totalContract)}) diterapkan. Gunakan tombol Isi cepat jika ingin menyesuaikan porsi DP/termin.`,
       });
       return;
     }
-
     itemSeq += 1;
     const nextRow = {
       id: `${invoiceMode}-${itemSeq}`,
@@ -866,7 +819,6 @@ export function InvoiceForm() {
       text: `"${picked.title}" ditambahkan dari katalog ${activeModeMeta.label}.`,
     });
   }
-
   async function handleSaveToCatalog(item) {
     if (!item.title.trim() || (Number(item.unitPrice) || 0) <= 0) {
       setNotice({
@@ -899,12 +851,10 @@ export function InvoiceForm() {
       setSavingCatalogId(null);
     }
   }
-
   function handleRemoveItem(id) {
     if (items.length <= 1) return;
     updateActiveItems((prev) => prev.filter((item) => item.id !== id));
   }
-
   function handleApplyMilestonePreset(preset) {
     const totalNum = Number(contractTotal) || 0;
     if (totalNum <= 0) {
@@ -948,7 +898,6 @@ export function InvoiceForm() {
       text: `Nilai ${preset.label} (${formatRupiah(calculatedPrice)}) diterapkan ke Termin #1.`,
     });
   }
-
   function handleResetForm() {
     const todayIso = new Date().toISOString().slice(0, 10);
     itemSeq += 1;
@@ -983,7 +932,6 @@ export function InvoiceForm() {
     setNotice({ type: "info", text: "Form berhasil dibersihkan." });
     handleRefreshInvoiceNumber();
   }
-
   async function openWhatsAppDelivery(invoice, popup) {
     if (!popup) {
       throw new Error(
@@ -996,7 +944,6 @@ export function InvoiceForm() {
     popup.opener = null;
     popup.location.href = getWhatsAppUrl(invoice, tenantName);
   }
-
   async function handleSubmit(targetStatus, selectedDeliveryMethod = null) {
     setNotice(null);
     setDeliveryFeedback(null);
@@ -1266,7 +1213,6 @@ export function InvoiceForm() {
       setIsSubmitting(false);
     }
   }
-
   async function handleCopyPublicLink() {
     if (!submittedResult?.publicUrl) return;
     try {
@@ -1295,7 +1241,6 @@ export function InvoiceForm() {
       });
     }
   }
-
   async function handleSendEmailAfterCreate() {
     if (!submittedResult?.id) return;
     setIsSendingEmail(true);
@@ -1317,7 +1262,6 @@ export function InvoiceForm() {
       setIsSendingEmail(false);
     }
   }
-
   async function handleSendWhatsAppAfterCreate() {
     if (!submittedResult?.id) return;
     const popup = window.open("about:blank", "_blank");
@@ -1351,7 +1295,6 @@ export function InvoiceForm() {
       });
     }
   }
-
   const contractTotalNum = Number(contractTotal) || 0;
   const currentInvoiceAmountAlreadyCounted =
     submittedResult?.projectId === selectedProjectId &&
@@ -1370,13 +1313,10 @@ export function InvoiceForm() {
     invoiceMode === "project_milestone" &&
     clientMode === "registered" &&
     (isLoadingProjects || Boolean(projectLoadError));
-
   if (isLoadingMeta) {
     return <BuatSkeleton />;
   }
-
   const showProjectStep = invoiceMode === "project_milestone";
-
   return (
     <div className="flex flex-col w-full gap-4 pb-6">
       {/* Live Invoice Summary Glass Crystal Card */}
@@ -1468,7 +1408,6 @@ export function InvoiceForm() {
           </div>
         </div>
       </section>
-
       {notice && (
         <div
           role="alert"
@@ -1489,7 +1428,6 @@ export function InvoiceForm() {
           </button>
         </div>
       )}
-
       {/* Pelanggan & Detail Tagihan Card */}
       <section
         className="relative rounded-[20px] border p-4 space-y-3.5"
@@ -1612,7 +1550,6 @@ export function InvoiceForm() {
             </div>
           )}
         </div>
-
         <div className="space-y-3 pt-1">
           <h3 className="text-sm font-bold text-[#151D19]">Detail Tagihan</h3>
           {/* Tanggal Terbit & Jatuh Tempo */}
@@ -1728,7 +1665,6 @@ export function InvoiceForm() {
           </div>
         </div>
       </section>
-
       {/* Item Tagihan, Diskon & Pajak Card */}
       <section
         className="relative rounded-[20px] border p-4 space-y-3.5"
@@ -1751,8 +1687,7 @@ export function InvoiceForm() {
             <span>{activeModeMeta.addButtonLabel}</span>
           </button>
         </div>
-
-        {/* Mode Segmented Control with Sliding Mint Glass Crystal Active Tab Indicator */}
+        {/* Mode Segmented Control with Bottom Nav 3D Emerald Sliding Pill */}
         <div
           role="tablist"
           aria-label="Mode invoice"
@@ -1762,19 +1697,25 @@ export function InvoiceForm() {
           <div
             aria-hidden="true"
             style={{
-              ...crystalMintIndicatorStyle,
+              ...bottomNavSlidePillStyle,
               position: "absolute",
               top: "4px",
               bottom: "4px",
               left: "4px",
               width: "calc((100% - 8px) / 3)",
               transform: `translateX(${activeModeIndex * 100}%)`,
-              transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: "transform 260ms cubic-bezier(0.25, 1, 0.5, 1)",
               pointerEvents: "none",
               zIndex: 0,
             }}
             className="rounded-full border"
-          />
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={bottomNavSlideSheenStyle}
+            />
+          </div>
           {INVOICE_MODES.map((mode) => {
             const Icon = mode.icon;
             const active = invoiceMode === mode.id;
@@ -1787,7 +1728,7 @@ export function InvoiceForm() {
                 onClick={() => handleModeChange(mode.id)}
                 className={`relative z-10 min-h-[38px] px-2 rounded-full text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors duration-200 cursor-pointer ${
                   active
-                    ? "text-[#00543A] font-bold"
+                    ? "text-white font-bold"
                     : "text-[#151D19] hover:text-[#00543A]"
                 }`}
               >
@@ -1799,7 +1740,6 @@ export function InvoiceForm() {
             );
           })}
         </div>
-
         {/* Sub-panel Detail Proyek & Nilai Kontrak (hanya tampil di segmen Proyek) */}
         {showProjectStep && (
           <div
@@ -1819,7 +1759,6 @@ export function InvoiceForm() {
                 </span>
               )}
             </div>
-
             {clientMode === "registered" && projectLoadError && (
               <div
                 role="alert"
@@ -1835,7 +1774,6 @@ export function InvoiceForm() {
                 </button>
               </div>
             )}
-
             {clientMode === "registered" && isLoadingProjects ? (
               <div
                 style={crystalPillStyle}
@@ -1948,7 +1886,6 @@ export function InvoiceForm() {
                 </div>
               </div>
             )}
-
             {contractTotalNum > 0 && (
               <>
                 <div className="w-full h-1.5 rounded-full bg-[#DBE5DD] overflow-hidden">
@@ -1977,7 +1914,6 @@ export function InvoiceForm() {
             )}
           </div>
         )}
-
         {filteredCatalogItems.length > 0 ? (
           <CrystalSelect
             icon={BookOpen}
@@ -2007,7 +1943,6 @@ export function InvoiceForm() {
             </Link>
           </div>
         )}
-
         {/* Daftar Item */}
         <div className="space-y-3">
           {items.map((item, idx) => {
@@ -2177,7 +2112,6 @@ export function InvoiceForm() {
             );
           })}
         </div>
-
         {/* Integrated Diskon, Pajak & Ringkasan Total (Flat Hairline-Divided) */}
         <div className="space-y-3 pt-1">
           <div className="flex items-center justify-between gap-2">
@@ -2203,7 +2137,6 @@ export function InvoiceForm() {
               />
             </div>
           </div>
-
           <div className="pt-3 border-t border-[#DBE5DD]/70 space-y-2.5">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -2276,7 +2209,6 @@ export function InvoiceForm() {
               </div>
             )}
           </div>
-
           <div className="space-y-1.5 border-t border-[#DBE5DD]/70 pt-3 text-xs">
             <div className="flex justify-between text-[#466555]">
               <span>Subtotal</span>
@@ -2310,7 +2242,6 @@ export function InvoiceForm() {
           </div>
         </div>
       </section>
-
       {/* Kirim Invoice Melalui Card */}
       <section
         className="relative rounded-[20px] border p-4 space-y-3.5"
@@ -2334,14 +2265,20 @@ export function InvoiceForm() {
             aria-hidden="true"
             className="pointer-events-none absolute bottom-1 left-1 top-1 z-0 rounded-full border"
             style={{
-              ...crystalMintIndicatorStyle,
+              ...bottomNavSlidePillStyle,
               width: "calc((100% - 16px) / 3)",
               transform: `translateX(calc(${
                 deliveryMethodIndex * 100
               }% + ${deliveryMethodIndex * 4}px))`,
-              transition: "transform 280ms cubic-bezier(0.22, 1, 0.36, 1)",
+              transition: "transform 260ms cubic-bezier(0.25, 1, 0.5, 1)",
             }}
-          />
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={bottomNavSlideSheenStyle}
+            />
+          </div>
           {[
             { id: "whatsapp", label: "WhatsApp", Icon: MessageCircle },
             { id: "email", label: "Email", Icon: Mail },
@@ -2354,8 +2291,8 @@ export function InvoiceForm() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setDeliveryMethod(id)}
-                className={`relative z-10 min-h-[42px] rounded-full px-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                  active ? "text-[#00543A]" : "text-[#151D19]"
+                className={`relative z-10 min-h-[42px] rounded-full px-2 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors duration-200 cursor-pointer ${
+                  active ? "text-white" : "text-[#151D19] hover:text-[#00543A]"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2420,7 +2357,6 @@ export function InvoiceForm() {
           </button>
         </div>
       </section>
-
       {/* Modal Pratinjau atau Konfirmasi Terbit */}
       {(previewOpen || submittedResult) && (
         <div

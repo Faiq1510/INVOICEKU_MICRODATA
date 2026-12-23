@@ -1,9 +1,16 @@
 // src/components/features/settings/business-profile-form.jsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Building2, CheckCircle2, LogOut, Save } from "lucide-react";
+import {
+  Building2,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  LogOut,
+  Save,
+} from "lucide-react";
 import { AuthApi, SettingsApi } from "@/lib/api";
 
 const BUSINESS_TYPES = [
@@ -39,6 +46,26 @@ const primary3dStyle = {
     "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 3px 0 #003322, 0 10px 18px -6px rgba(0, 84, 58, 0.38)",
 };
 
+const dropdownMenuStyle = {
+  background:
+    "linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 251, 246, 0.92) 55%, rgba(226, 247, 235, 0.9) 100%)",
+  backdropFilter: "blur(24px) saturate(190%)",
+  WebkitBackdropFilter: "blur(24px) saturate(190%)",
+  border: "1px solid rgba(255, 255, 255, 0.96)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.06), 0 20px 44px -10px rgba(0, 54, 37, 0.24), 0 6px 16px -4px rgba(21, 29, 25, 0.08)",
+};
+
+const dropdownSlidePillStyle = {
+  background:
+    "linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(167, 243, 208, 0.48) 52%, rgba(198, 232, 212, 0.62) 100%)",
+  backdropFilter: "blur(12px) saturate(180%)",
+  WebkitBackdropFilter: "blur(12px) saturate(180%)",
+  border: "1px solid rgba(167, 243, 208, 0.92)",
+  boxShadow:
+    "inset 0 1.5px 0 rgba(255, 255, 255, 1), inset 0 -1px 0 rgba(0, 84, 58, 0.12), 0 4px 12px -4px rgba(0, 84, 58, 0.16)",
+};
+
 const LABEL_CLASS =
   "block text-[11px] font-semibold text-[#00543A] uppercase tracking-wider";
 const INPUT_CLASS =
@@ -59,6 +86,17 @@ export function BusinessProfileForm() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [notice, setNotice] = useState(null);
+
+  // State & refs untuk dropdown Jenis Usaha
+  const [isTypeOpen, setIsTypeOpen] = useState(false);
+  const [highlightedType, setHighlightedType] = useState(null);
+  const [pillMetrics, setPillMetrics] = useState({
+    top: 6,
+    height: 36,
+    visible: false,
+  });
+  const dropdownRef = useRef(null);
+  const optionRefs = useRef({});
 
   useEffect(() => {
     let active = true;
@@ -93,6 +131,44 @@ export function BusinessProfileForm() {
       active = false;
     };
   }, []);
+
+  // Tutup dropdown saat klik di luar atau tekan Escape
+  useEffect(() => {
+    if (!isTypeOpen) return;
+
+    function handleClickOutside(e) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsTypeOpen(false);
+      }
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === "Escape") setIsTypeOpen(false);
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isTypeOpen]);
+
+  // Sinkronkan posisi & tinggi sliding pill ke opsi yang disorot / dipilih
+  useEffect(() => {
+    if (!isTypeOpen) return;
+    const targetValue = highlightedType || form.businessType;
+    const el = targetValue ? optionRefs.current[targetValue] : null;
+    if (el) {
+      setPillMetrics({
+        top: el.offsetTop,
+        height: el.offsetHeight,
+        visible: true,
+      });
+    } else {
+      setPillMetrics((prev) => ({ ...prev, visible: false }));
+    }
+  }, [isTypeOpen, highlightedType, form.businessType]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -174,7 +250,9 @@ export function BusinessProfileForm() {
       {/* Form Profil Usaha */}
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-3.5 rounded-[22px] p-4"
+        className={`relative flex flex-col gap-3.5 rounded-[22px] p-4 ${
+          isTypeOpen ? "z-30" : ""
+        }`}
         style={card3dStyle}
       >
         <h2 className="text-[15px] font-semibold text-[#151D19]">
@@ -215,25 +293,118 @@ export function BusinessProfileForm() {
                 />
               </div>
 
+              {/* Custom Glass Crystal Dropdown: Jenis Usaha */}
               <div className="space-y-1.5">
-                <label className={LABEL_CLASS} htmlFor="biz-type">
+                <label className={LABEL_CLASS} htmlFor="biz-type-btn">
                   Jenis Usaha
                 </label>
-                <select
-                  id="biz-type"
-                  value={form.businessType}
-                  onChange={(e) =>
-                    setForm({ ...form, businessType: e.target.value })
-                  }
-                  className={`${INPUT_CLASS} cursor-pointer text-xs`}
+                <div
+                  ref={dropdownRef}
+                  className={`relative ${isTypeOpen ? "z-40" : ""}`}
                 >
-                  <option value="">Pilih jenis usaha</option>
-                  {BUSINESS_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
+                  <button
+                    id="biz-type-btn"
+                    type="button"
+                    aria-haspopup="listbox"
+                    aria-expanded={isTypeOpen}
+                    onClick={() => {
+                      setHighlightedType(
+                        form.businessType || BUSINESS_TYPES[0],
+                      );
+                      setIsTypeOpen((prev) => !prev);
+                    }}
+                    className={`${INPUT_CLASS} flex cursor-pointer items-center justify-between gap-2 text-left text-xs`}
+                  >
+                    <span
+                      className={`truncate ${
+                        form.businessType
+                          ? "text-[#151D19]"
+                          : "text-[#466555]/65"
+                      }`}
+                    >
+                      {form.businessType || "Pilih jenis usaha"}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-[#466555] transition-transform duration-200 ${
+                        isTypeOpen ? "rotate-180 text-[#00543A]" : ""
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {/* Popover Glass Crystal dengan Sliding Pill Mint-Emerald */}
+                  <div
+                    role="listbox"
+                    aria-label="Jenis Usaha"
+                    onMouseLeave={() => setHighlightedType(form.businessType)}
+                    style={{
+                      ...dropdownMenuStyle,
+                      transformOrigin: "top right",
+                      transition:
+                        "opacity 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 240ms",
+                    }}
+                    className={`absolute right-0 top-full mt-2 w-full min-w-[200px] rounded-[18px] p-1.5 flex flex-col gap-0.5 ${
+                      isTypeOpen
+                        ? "visible translate-y-0 scale-100 opacity-100 pointer-events-auto"
+                        : "invisible -translate-y-2 scale-[0.97] opacity-0 pointer-events-none"
+                    }`}
+                  >
+                    {/* Sliding Pill Indicator */}
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        ...dropdownSlidePillStyle,
+                        transform: `translateY(${pillMetrics.top}px)`,
+                        height: `${pillMetrics.height}px`,
+                        opacity: pillMetrics.visible ? 1 : 0,
+                        transition:
+                          "transform 220ms cubic-bezier(0.25, 1, 0.5, 1), height 220ms cubic-bezier(0.25, 1, 0.5, 1), opacity 160ms ease",
+                      }}
+                      className="pointer-events-none absolute left-1.5 right-1.5 top-0 z-0 rounded-full"
+                    />
+
+                    {BUSINESS_TYPES.map((typeOption) => {
+                      const isSelected = form.businessType === typeOption;
+                      const isHighlighted =
+                        (highlightedType || form.businessType) === typeOption;
+
+                      return (
+                        <button
+                          key={typeOption}
+                          ref={(el) => {
+                            optionRefs.current[typeOption] = el;
+                          }}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onMouseEnter={() => setHighlightedType(typeOption)}
+                          onFocus={() => setHighlightedType(typeOption)}
+                          onClick={() => {
+                            setForm((prev) => ({
+                              ...prev,
+                              businessType: typeOption,
+                            }));
+                            setHighlightedType(typeOption);
+                            setIsTypeOpen(false);
+                          }}
+                          className={`relative z-10 flex w-full cursor-pointer items-center justify-between gap-2 rounded-full px-3 py-2 text-left text-xs transition-colors duration-150 ${
+                            isHighlighted
+                              ? "font-semibold text-[#00543A]"
+                              : "font-medium text-[#151D19]"
+                          }`}
+                        >
+                          <span className="truncate">{typeOption}</span>
+                          {isSelected && (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-[#00543A]"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
 

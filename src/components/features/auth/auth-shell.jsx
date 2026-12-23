@@ -41,7 +41,6 @@ export function AuthShell({
     if (tabId === activeTab) return;
     e.preventDefault();
     setVisualTab(tabId);
-    lastAuthTab = tabId;
     router.push(href);
   }
 
