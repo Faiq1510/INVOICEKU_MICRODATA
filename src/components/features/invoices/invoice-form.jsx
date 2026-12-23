@@ -95,7 +95,7 @@ const INVOICE_MODES = [
     qtyLabel: "Jumlah",
     priceLabel: "Nominal Termin",
     pricePlaceholder: "18000000",
-    unitOptions: ["termin", "%", "paket"],
+    unitOptions: ["termin", "paket"],
     showDiscount: false,
     catalogPlaceholder: "Sisipkan Paket Proyek dari Katalog",
     emptyCatalogText: "Belum ada paket proyek tersimpan di katalog.",

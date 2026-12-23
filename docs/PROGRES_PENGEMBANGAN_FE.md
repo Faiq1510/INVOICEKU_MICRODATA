@@ -151,4 +151,24 @@ Setelah penggabungan kode backend & frontend di branch `main` (tema **Lunasin â€
 - **`npm run build`**: Lolos (`exit code 0`), seluruh **38 rute/halaman** berhasil dikompilasi.
 - **Uji Runtime & Production Vercel (`https://josjis-775f.vercel.app`)**: Aplikasi aktif di Vercel dan terhubung ke PostgreSQL & Storage Supabase; pengujian HTTP pada `/login`, `/api/auth/login`, `/api/stats`, `/api/invoices/[id]/pdf`, `/api/upload/proof-url`, `/admin`, dan `/api/admin/tenants` mengembalikan `200 OK`.
 
+---
+
+## 6. Perbaikan UI & Sinkronisasi Environment Lokal (Branch `main`, 23 Desember 2026)
+
+### A. Sinkronisasi Environment Lokal ke Supabase
+- **`.env`**: Memperbarui konfigurasi lokal dengan kredensial PostgreSQL Supabase (`DATABASE_URL`, `DIRECT_URL`), Supabase Storage (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`), `JWT_SECRET`, serta `SMTP_*` sehingga registrasi/login lokal tidak lagi mengalami kesalahan server.
+- **Verifikasi Koneksi**: `prisma.tenant.count()` terhubung ke Supabase (`Tenant count: 5`).
+
+### B. Perbaikan Spacing Filter Pill Halaman Lacak Invoice (`/invoices`)
+- **`src/app/globals.css`**: Memulihkan utilitas `.no-scrollbar` agar baris filter horizontal tampil bersih tanpa scrollbar bawaan yang mepet di bawah tombol.
+- **`src/app/(owner)/invoices/page.jsx`**: Menyesuaikan padding pada deretan pill filter agar tidak terlalu rapat dengan garis pembatas bawah.
+
+### C. Penyederhanaan Pilihan Satuan Mode Proyek / Termin (`/invoices/new`)
+- **`src/components/features/invoices/invoice-form.jsx`**: Menghapus opsi `"%"` dari `unitOptions` pada mode `project_milestone`, sehingga pilihan **Satuan** menjadi `["termin", "paket"]`.
+
+### D. Verifikasi Terakhir (23 Desember 2026)
+- **`npx tsc --noEmit`**: Lolos tanpa error.
+- **`npm run lint`**: Lolos dengan `0 errors` (1 warning bawaan `jsx-a11y/alt-text` pada `src/server/services/pdf.tsx` baris 596).
+- **`npm run build`**: Lolos (`exit code 0`), seluruh **38/38** halaman statis & rute API berhasil dikompilasi.
+
 

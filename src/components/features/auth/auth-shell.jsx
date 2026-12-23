@@ -3,46 +3,87 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { LogIn, UserPlus } from "lucide-react";
+import { LoginForm } from "./login-form";
+import { RegisterForm } from "./register-form";
 
 const TABS = [
-  { id: "login", label: "Masuk", href: "/login" },
-  { id: "register", label: "Daftar", href: "/register" },
+  { id: "login", label: "Masuk", href: "/login", icon: LogIn },
+  { id: "register", label: "Daftar", href: "/register", icon: UserPlus },
 ];
 
-// Menyimpan tab terakhir agar slide indicator tetap meluncur mulus saat pindah route /login <-> /register
-let lastAuthTab = null;
+const TAB_CONTENT = {
+  login: {
+    documentTitle: "Masuk ke Akun Bisnis - InvoiceKu",
+    title: (
+      <>
+        Selamat Datang{" "}
+        <span aria-hidden="true" className="inline-block">
+          👋
+        </span>
+      </>
+    ),
+    subtitle: (
+      <>
+        Masuk ke akun bisnis{" "}
+        <span className="font-medium text-slate-700">InvoiceKu</span> Anda
+        untuk memantau arus kas &amp; penagihan.
+      </>
+    ),
+    footerText: "Belum punya akun bisnis?",
+    footerLabel: "Daftar sekarang",
+    targetTab: "register",
+  },
+  register: {
+    documentTitle: "Daftar Akun Bisnis - InvoiceKu",
+    title: "Daftar Akun Bisnis",
+    subtitle: (
+      <>
+        Buat akun bisnis{" "}
+        <span className="font-medium text-slate-700">InvoiceKu</span> baru
+        untuk otomasi invoice &amp; penagihan instan.
+      </>
+    ),
+    footerText: "Sudah punya akun bisnis?",
+    footerLabel: "Masuk sekarang",
+    targetTab: "login",
+  },
+};
 
 /**
- * Shell bersama halaman autentikasi (Login & Register) agar tampilan Lunasin konsisten.
+ * Shell bersama halaman autentikasi (Login & Register) dengan transisi tab instan bebas race condition.
  */
-export function AuthShell({
-  activeTab,
-  title,
-  subtitle,
-  footerPrompt,
-  afterCard,
-  children,
-}) {
-  const router = useRouter();
-  const [visualTab, setVisualTab] = useState(() => lastAuthTab ?? activeTab);
+export function AuthShell({ activeTab = "login", afterCard }) {
+  const [currentTab, setCurrentTab] = useState(
+    activeTab === "register" ? "register" : "login",
+  );
+  const [direction, setDirection] = useState("none");
+
+  const activeIndex = currentTab === "register" ? 1 : 0;
+  const content = TAB_CONTENT[currentTab];
 
   useEffect(() => {
-    const raf = requestAnimationFrame(() => {
-      setVisualTab(activeTab);
-      lastAuthTab = activeTab;
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [activeTab]);
+    const targetPath = currentTab === "register" ? "/register" : "/login";
+    if (window.location.pathname !== targetPath) {
+      window.history.replaceState(null, "", targetPath);
+    }
+    document.title = TAB_CONTENT[currentTab].documentTitle;
+  }, [currentTab]);
 
-  const activeIndex = visualTab === "register" ? 1 : 0;
-
-  function handleSwitchTab(e, tabId, href) {
-    if (tabId === activeTab) return;
+  function handleSwitchTab(e, nextTab) {
     e.preventDefault();
-    setVisualTab(tabId);
-    router.push(href);
+    if (nextTab === currentTab) return;
+
+    setDirection(nextTab === "register" ? "right" : "left");
+    setCurrentTab(nextTab);
   }
+
+  const panelAnimationClass =
+    direction === "right"
+      ? "auth-panel-from-right"
+      : direction === "left"
+        ? "auth-panel-from-left"
+        : "auth-panel-enter";
 
   return (
     <div className="min-h-screen bg-[#EDF3EE] text-[#141D18] flex justify-center antialiased">
@@ -87,6 +128,14 @@ export function AuthShell({
           0% { opacity: 0; transform: translateY(6px); }
           100% { opacity: 1; transform: translateY(0); }
         }
+        @keyframes authPanelFromRight {
+          0% { opacity: 0; transform: translateX(16px); }
+          100% { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes authPanelFromLeft {
+          0% { opacity: 0; transform: translateX(-16px); }
+          100% { opacity: 1; transform: translateX(0); }
+        }
         .lunasin-animate-word {
           animation: lunasinReveal 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
@@ -101,12 +150,20 @@ export function AuthShell({
         .auth-panel-enter {
           animation: authPanelEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
+        .auth-panel-from-right {
+          animation: authPanelFromRight 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .auth-panel-from-left {
+          animation: authPanelFromLeft 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
         @media (prefers-reduced-motion: reduce) {
           .lunasin-word-gradient,
           .lunasin-animate-word,
           .lunasin-dot-core,
           .lunasin-dot-halo,
-          .auth-panel-enter {
+          .auth-panel-enter,
+          .auth-panel-from-right,
+          .auth-panel-from-left {
             animation: none !important;
           }
           .auth-slide-pill {
@@ -150,87 +207,90 @@ export function AuthShell({
                 "inset 0 2px 1px rgba(255, 255, 255, 1), inset 0 -1px 2px rgba(0, 84, 58, 0.08), inset 1px 0 2px rgba(255, 255, 255, 0.76), 0 10px 28px -10px rgba(0, 84, 58, 0.14)",
             }}
           >
-            {/* Segmented Mode Switch dengan Sliding Pill Indicator */}
+            {/* Segmented Mode Switch dengan Emerald Tactile Sliding Pill */}
             <nav
               role="tablist"
               aria-label="Autentikasi akun"
-              className="relative rounded-full p-1 grid grid-cols-2 items-center border border-[#DBE5DD]/95"
+              className="relative rounded-full p-1 grid grid-cols-2 items-center border border-[#CFE0D5]"
               style={{
                 background:
-                  "linear-gradient(135deg, rgba(255, 255, 255, 0.62) 0%, rgba(226, 248, 236, 0.45) 100%)",
-                boxShadow: "inset 0 1px 2px rgba(0, 84, 58, 0.05)",
+                  "linear-gradient(180deg, rgba(229, 240, 233, 0.9) 0%, rgba(242, 248, 244, 0.95) 100%)",
+                boxShadow:
+                  "inset 0 2px 4px rgba(0, 84, 58, 0.08), 0 1px 0 rgba(255, 255, 255, 0.9)",
               }}
             >
-              {/* Sliding Pill */}
+              {/* Emerald Tactile Sliding Pill */}
               <div
                 aria-hidden="true"
-                className="auth-slide-pill absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/2)] rounded-full pointer-events-none border border-white/95"
+                className="auth-slide-pill absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/2)] rounded-full pointer-events-none border border-emerald-200/30"
                 style={{
                   transform: `translateX(${activeIndex * 100}%)`,
-                  transition: "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  transition:
+                    "transform 340ms cubic-bezier(0.22, 1.18, 0.36, 1)",
                   background:
-                    "linear-gradient(128deg, rgba(255, 255, 255, 0.96) 0%, rgba(241, 249, 244, 0.92) 100%)",
+                    "linear-gradient(165deg, #0D6E4E 0%, #00543A 100%)",
                   boxShadow:
-                    "inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 8px -2px rgba(0, 84, 58, 0.12)",
+                    "inset 0 1.5px 0 rgba(255, 255, 255, 0.32), 0 2px 0 #003322, 0 8px 16px -4px rgba(0, 84, 58, 0.38)",
                 }}
               />
 
               {TABS.map((tab) => {
-                const isActive = tab.id === visualTab;
+                const Icon = tab.icon;
+                const isActive = tab.id === currentTab;
                 return (
-                  <Link
+                  <button
                     key={tab.id}
-                    href={tab.href}
+                    type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={(e) => handleSwitchTab(e, tab.id, tab.href)}
-                    className={`relative z-10 py-1.5 rounded-full text-xs text-center flex items-center justify-center transition-colors duration-200 ${
+                    onClick={(e) => handleSwitchTab(e, tab.id)}
+                    className={`relative z-10 min-h-[38px] py-2 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all duration-250 active:scale-[0.97] cursor-pointer ${
                       isActive
-                        ? "font-bold text-[#141D18]"
-                        : "font-semibold text-[#4A5D52] hover:text-[#141D18]"
+                        ? "font-bold text-white"
+                        : "font-semibold text-[#466555] hover:text-[#141D18]"
                     }`}
                   >
-                    {tab.label}
-                  </Link>
+                    <Icon
+                      className={`w-3.5 h-3.5 transition-transform duration-300 ${
+                        isActive ? "scale-105 stroke-[2.3]" : "stroke-[2]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{tab.label}</span>
+                  </button>
                 );
               })}
             </nav>
 
-            {/* Konten Greeting & Form dengan Smooth Motion saat berpindah tab */}
+            {/* Konten Greeting & Form dengan Smooth Directional Slide */}
             <div
-              key={activeTab}
-              className="auth-panel-enter flex flex-col gap-5"
+              key={currentTab}
+              className={`${panelAnimationClass} flex flex-col gap-5`}
             >
               <div className="flex flex-col gap-1 text-center">
                 <h1 className="text-2xl font-bold text-[#141D18] tracking-tight">
-                  {title}
+                  {content.title}
                 </h1>
                 <p className="text-xs text-[#4A5D52] leading-relaxed">
-                  {subtitle}
+                  {content.subtitle}
                 </p>
               </div>
 
-              {children}
+              {currentTab === "register" ? <RegisterForm /> : <LoginForm />}
             </div>
           </section>
 
-          {/* Ajakan Daftar / Masuk & Tombol Google Sejajar dengan Lebar Box */}
+          {/* Ajakan Daftar / Masuk */}
           <div className="w-full flex flex-col gap-3 pt-1">
             <p className="text-center text-xs text-[#4A5D52]">
-              {footerPrompt.text}{" "}
-              <Link
-                href={footerPrompt.linkHref}
-                onClick={(e) =>
-                  handleSwitchTab(
-                    e,
-                    activeTab === "login" ? "register" : "login",
-                    footerPrompt.linkHref,
-                  )
-                }
-                className="font-bold text-[#00543A] hover:underline ml-0.5"
+              {content.footerText}{" "}
+              <button
+                type="button"
+                onClick={(e) => handleSwitchTab(e, content.targetTab)}
+                className="font-bold text-[#00543A] hover:underline ml-0.5 cursor-pointer"
               >
-                {footerPrompt.linkLabel}
-              </Link>
+                {content.footerLabel}
+              </button>
             </p>
 
             {afterCard}

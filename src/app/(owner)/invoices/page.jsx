@@ -401,7 +401,7 @@ function InvoicesListContent() {
 
         <nav
           aria-label="Filter invoice berdasarkan status"
-          className="no-scrollbar flex items-center gap-2 overflow-x-auto py-0.5"
+          className="no-scrollbar flex items-center gap-2 overflow-x-auto pt-1 pb-1.5"
         >
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.id;
