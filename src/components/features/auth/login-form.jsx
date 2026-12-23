@@ -2,7 +2,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthApi } from "@/lib/api";
 
@@ -10,7 +9,6 @@ import { AuthApi } from "@/lib/api";
  * Form login akun bisnis dengan tampilan Glass Crystal, toggle kata sandi, dan validasi dasar.
  */
 export function LoginForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -37,8 +35,8 @@ export function LoginForm() {
         password,
         rememberMe,
       });
-      router.replace(res?.user?.role === "SUPER_ADMIN" ? "/admin" : "/");
-      router.refresh();
+      // Hard navigation avoids stale unauthenticated Router Cache (partialPrefetching) on "/" or "/admin"
+      window.location.replace(res?.user?.role === "SUPER_ADMIN" ? "/admin" : "/");
     } catch (error) {
       setNotice({
         type: "error",
@@ -47,7 +45,6 @@ export function LoginForm() {
             ? error.message
             : "Gagal masuk. Silakan coba lagi.",
       });
-    } finally {
       setIsSubmitting(false);
     }
   }

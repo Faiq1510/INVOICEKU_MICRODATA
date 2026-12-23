@@ -120,3 +120,35 @@ Setelah penggabungan kode backend & frontend di branch `main` (tema **Lunasin â€
 - **`npm run lint`**: Lolos dengan `0 errors` (6 warning *unused vars* bawaan pada `src/components/layouts/app-shell.jsx`).
 - **`npm run build`**: Lolos (`exit code 0`), seluruh 35 rute halaman dan API Next.js berhasil dibangun.
 
+---
+
+## 5. Pembaruan Lanjutan â€” Integrasi Supabase, Super Admin Monitoring, Perbaikan Auth & Deploy Vercel (Branch `main`, 23 Desember 2026)
+
+### A. Migrasi Database PostgreSQL & Object Storage ke Supabase
+- **`prisma/schema.prisma`**, **`package.json`**, & **`.env.example`**:
+  - Menambahkan `directUrl = env("DIRECT_URL")` untuk sinkronisasi skema lewat port `5432` sementara runtime memakai Transaction Pooler (`6543` dengan `pgbouncer=true&connection_limit=5&connect_timeout=30&pool_timeout=30`).
+  - Menyelaraskan skema `Tenant` dan model `Project` (`projects` + `invoices.projectId`) ke database Supabase via `npx prisma db push` tanpa menghapus data existing.
+  - Menambahkan `"postinstall": "prisma generate"` pada `package.json` untuk build otomatis di Vercel.
+- **`src/server/services/minio.ts`**, **`src/app/api/upload/proof-url/route.ts`**, **`src/app/(public)/i/[token]/page.tsx`**, & **`src/app/(owner)/invoices/[id]/verify/page.jsx`**:
+  - Memindahkan penyimpanan upload bukti pembayaran, validasi *magic bytes*, *Signed View URL*, upload PDF invoice/kuitansi, serta download buffer QRIS PDF ke **Supabase Storage REST API** (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET="invoiceku"`).
+  - Mendukung format key modern (`sb_secret_...`) maupun legacy (`service_role`), dengan fallback MinIO lokal hanya untuk pengembangan saat key Supabase belum diisi.
+
+### B. Konsol Monitoring Super Admin Terisolasi (`/admin`)
+- **`src/app/(super-admin)/layout.jsx`**, **`src/app/(super-admin)/admin/page.jsx`**, **`src/app/api/admin/tenants/route.ts`**, **`src/lib/api.ts`**, **`src/proxy.ts`**, & **`prisma/seed.js`**:
+  - Memisahkan halaman Super Admin ke route group `(super-admin)` bergaya mobile-first (`max-w-[480px]`, palet hijau emerald) dan menghapus rute lama `src/app/(owner)/admin/page.jsx`.
+  - Menghadirkan dashboard monitoring non-finansial: ringkasan status dokumen per tenant (tanpa nominal Rupiah), indikator aktivitas terakhir & tenant yang perlu perhatian, detail informasi + daftar user tenant (*read-only*), linimasa `AuditLog` lintas platform, serta kontrol darurat aktif/tangguhkan akun beserta konfirmasi bottom-sheet.
+  - Menambahkan proteksi role di `src/proxy.ts` (`SUPER_ADMIN` terisolasi ke `/admin` & `/api/admin/*`, `OWNER` tidak dapat mengakses `/admin` maupun `/api/admin/*`) dan seed akun `superadmin@microdata.id`.
+
+### C. Perbaikan Redirect Auth, Link Email & Build Next.js 16
+- **`src/components/features/auth/auth-shell.jsx`**, **`login-form.jsx`**, **`register-form.jsx`**, **`settings-dropdown.jsx`**, **`business-profile-form.jsx`**, & **`src/app/api/auth/logout/route.ts`**:
+  - Menonaktifkan prefetch pada `<Link href="/" prefetch={false}>` di halaman auth agar Router Cache tidak menyimpan redirect `307 -> /login`.
+  - Menggunakan `window.location.replace(...)` setelah login, registrasi, dan logout serta menyamakan atribut cookie `secure` / `sameSite` agar sesi `HttpOnly` langsung aktif tanpa tersangkut di halaman `/login`.
+- **`src/app/api/invoices/[id]/send-email/route.ts`**: Menambahkan `resolvePublicOrigin(request)` agar tautan portal publik pada email selalu mengikuti host/domain yang aktif (termasuk URL production Vercel).
+- **`src/components/layouts/app-shell.jsx`**: Membungkus `SettingsDropdown` dengan `<Suspense>` agar prerender Next.js 16 (`next build`) lolos pada rute dinamis seperti `/invoices/[id]`.
+
+### D. Verifikasi & Status Deployment (23 Desember 2026)
+- **`npx tsc --noEmit` & `npm run lint`**: Lolos (`0 errors`, 1 warning bawaan `jsx-a11y/alt-text` pada `src/server/services/pdf.tsx`).
+- **`npm run build`**: Lolos (`exit code 0`), seluruh **38 rute/halaman** berhasil dikompilasi.
+- **Uji Runtime & Production Vercel (`https://josjis-775f.vercel.app`)**: Aplikasi aktif di Vercel dan terhubung ke PostgreSQL & Storage Supabase; pengujian HTTP pada `/login`, `/api/auth/login`, `/api/stats`, `/api/invoices/[id]/pdf`, `/api/upload/proof-url`, `/admin`, dan `/api/admin/tenants` mengembalikan `200 OK`.
+
+

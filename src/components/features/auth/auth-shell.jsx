@@ -121,6 +121,7 @@ export function AuthShell({
           <div className="flex flex-col items-center text-center gap-1.5 select-none">
             <Link
               href="/"
+              prefetch={false}
               className="lunasin-animate-word inline-flex items-baseline text-[42px] font-extrabold leading-[1.08] tracking-[-0.035em]"
             >
               <span className="lunasin-word-gradient">Lunasin</span>

@@ -247,8 +247,7 @@ export default function SuperAdminPortalPage() {
     try {
       await AuthApi.logout();
     } finally {
-      router.replace("/login");
-      router.refresh();
+      window.location.replace("/login");
     }
   }
 

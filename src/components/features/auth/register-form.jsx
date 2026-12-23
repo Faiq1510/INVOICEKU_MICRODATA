@@ -2,7 +2,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AuthApi } from "@/lib/api";
 import {
   Building2,
@@ -33,7 +32,6 @@ const INPUT_CLASS =
  * Form pendaftaran akun bisnis (tenant) baru dengan tema Glass Crystal selaras halaman Login.
  */
 export function RegisterForm() {
-  const router = useRouter();
   const [companyName, setCompanyName] = useState("");
   const [ownerName, setOwnerName] = useState("");
   const [businessType, setBusinessType] = useState("");
@@ -86,7 +84,7 @@ export function RegisterForm() {
         email: email.trim(),
         password,
       });
-      router.replace("/");
+      window.location.replace("/");
     } catch (error) {
       setNotice({
         type: "error",
@@ -95,7 +93,6 @@ export function RegisterForm() {
             ? error.message
             : "Gagal membuat akun. Silakan coba lagi.",
       });
-    } finally {
       setIsSubmitting(false);
     }
   }

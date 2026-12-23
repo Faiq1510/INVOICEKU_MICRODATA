@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Building2,
@@ -53,7 +53,6 @@ const MENU_ITEMS = [
 
 export function SettingsDropdown({ role: initialRole }) {
   const pathname = usePathname();
-  const router = useRouter();
   const containerRef = useRef(null);
 
   const [open, setOpen] = useState(false);
@@ -110,8 +109,7 @@ export function SettingsDropdown({ role: initialRole }) {
     try {
       await AuthApi.logout();
     } finally {
-      router.replace("/login");
-      router.refresh();
+      window.location.replace("/login");
     }
   }
 

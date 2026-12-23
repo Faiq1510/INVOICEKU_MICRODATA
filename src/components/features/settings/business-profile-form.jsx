@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   Building2,
   Check,
@@ -72,7 +71,6 @@ const INPUT_CLASS =
   "w-full min-h-[44px] px-4 py-2 bg-white/90 border border-[#DBE5DD] rounded-full text-sm text-[#151D19] placeholder:text-[#466555]/60 focus:outline-none focus:border-[#00543A] focus:ring-[3px] focus:ring-[#00543A]/15 font-medium transition-all";
 
 export function BusinessProfileForm() {
-  const router = useRouter();
   const [form, setForm] = useState({
     name: "",
     ownerName: "",
@@ -206,8 +204,7 @@ export function BusinessProfileForm() {
     try {
       await AuthApi.logout();
     } finally {
-      router.replace("/login");
-      router.refresh();
+      window.location.replace("/login");
     }
   }
 
