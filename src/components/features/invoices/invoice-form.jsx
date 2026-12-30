@@ -42,6 +42,7 @@ import {
   ProjectApi,
 } from "@/lib/api";
 import { formatRupiah } from "@/lib/format";
+import { buildInvoiceWhatsAppUrl } from "@/lib/whatsapp";
 const INVOICE_MODES = [
   {
     id: "service",
@@ -439,9 +440,23 @@ function calcItemAmount(item) {
   return Math.round(qty * price * (1 - disc / 100));
 }
 function getWhatsAppUrl(invoice, tenantName) {
-  const phone = normalizeWaPhone(invoice.client.phone);
-  const message = `Halo ${invoice.client.pic || invoice.client.name}, berikut tagihan ${invoice.invoiceNumber} dari ${tenantName} senilai ${formatRupiah(invoice.totalAmount)} (Jatuh tempo: ${invoice.dueDate}). Lihat detail & unggah bukti bayar di: ${invoice.publicUrl}`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  return (
+    buildInvoiceWhatsAppUrl({
+      phone: invoice.client.phone,
+      clientName: invoice.client.pic || invoice.client.name,
+      tenantName,
+      invoiceNumber: invoice.invoiceNumber,
+      invoiceMode: invoice.invoiceMode,
+      status: invoice.status,
+      totalAmount: invoice.totalAmount,
+      dueDate: invoice.dueDate,
+      publicUrl: invoice.publicUrl,
+      projectName: invoice.projectName,
+      contractTotal: invoice.contractTotal,
+      previousBilled: invoice.previousBilled,
+      items: invoice.items,
+    }) || "#"
+  );
 }
 function createEmptyItem(unit, id) {
   return {
@@ -1139,11 +1154,30 @@ export function InvoiceForm() {
         publicToken: createdInvoice.publicToken,
         status: createdInvoice.status,
         invoiceNumber: createdInvoice.invoiceNumber,
+        invoiceMode,
         publicUrl,
         client: resolvedClientInfo,
         totalAmount: Number(createdInvoice.totalAmount) || totals.totalAmount,
         dueDate,
         modeLabel: activeModeMeta.label,
+        projectName:
+          invoiceMode === "project_milestone" ? projectName.trim() : null,
+        contractTotal:
+          invoiceMode === "project_milestone"
+            ? Number(contractTotal) || 0
+            : null,
+        previousBilled:
+          invoiceMode === "project_milestone"
+            ? selectedProjectObj
+              ? Number(selectedProjectObj.billedAmount) || 0
+              : 0
+            : null,
+        items: validItems.map((item) => ({
+          title: item.title.trim(),
+          description: item.description.trim() || null,
+          quantity: Number(item.quantity) || 1,
+          unit: item.unit,
+        })),
       };
       let deliverySucceeded = false;
       if (selectedDeliveryMethod) {

@@ -23,6 +23,7 @@ import {
 import { InvoiceApi } from "@/lib/api";
 import { StatusBadge } from "@/components/ui/Badge";
 import { formatRupiah, formatTanggal, formatTanggalPendek } from "@/lib/format";
+import { buildInvoiceWhatsAppUrl } from "@/lib/whatsapp";
 
 const cardStyle = {
   background:
@@ -333,9 +334,23 @@ function InvoiceDetailContent() {
         <div className="grid grid-cols-2 gap-2">
           {waPhone && (
             <a
-              href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                `Halo ${invoice.client?.name || clientLabel}, berikut tagihan ${invoice.invoiceNumber} dari ${invoice.tenant?.name || "kami"} senilai ${formatRupiah(totalAmount)} (Jatuh tempo: ${formatTanggalPendek(invoice.dueDate)}). Silakan lihat & unggah bukti pembayaran melalui tautan: ${publicUrl}`,
-              )}`}
+              href={
+                buildInvoiceWhatsAppUrl({
+                  phone: waPhone,
+                  clientName: invoice.client?.name || clientLabel,
+                  tenantName: invoice.tenant?.name || "",
+                  invoiceNumber: invoice.invoiceNumber,
+                  invoiceMode: invoice.invoiceMode,
+                  status: invoice.status,
+                  totalAmount,
+                  paidAmount,
+                  dueDate: invoice.dueDate,
+                  publicUrl,
+                  projectName: invoice.projectName,
+                  contractTotal: invoice.contractTotal,
+                  items: invoice.items,
+                }) || "#"
+              }
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => {

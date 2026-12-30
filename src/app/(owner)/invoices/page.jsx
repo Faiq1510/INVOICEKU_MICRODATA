@@ -18,6 +18,7 @@ import {
 import { InvoiceApi } from "@/lib/api";
 import { StatusBadge } from "@/components/ui/Badge";
 import { formatRupiah, formatTanggalPendek } from "@/lib/format";
+import { buildInvoiceWhatsAppUrl } from "@/lib/whatsapp";
 import { LacakSkeleton } from "@/components/layouts/page-skeletons";
 import {
   getDaysOverdue,
@@ -612,9 +613,22 @@ function InvoicesListContent() {
                       </Link>
                     ) : waPhone ? (
                       <a
-                        href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                          `Halo ${clientLabel}, mengingatkan tagihan ${inv.invoiceNumber} senilai ${formatRupiah(total)}. Terima kasih.`,
-                        )}`}
+                        href={
+                          buildInvoiceWhatsAppUrl({
+                            phone: waPhone,
+                            clientName: clientLabel,
+                            invoiceNumber: inv.invoiceNumber,
+                            invoiceMode: inv.invoiceMode,
+                            status: inv.status,
+                            totalAmount: total,
+                            paidAmount: Number(inv.paidAmount) || 0,
+                            dueDate: inv.dueDate,
+                            projectName: inv.projectName,
+                            contractTotal: inv.contractTotal,
+                            items: inv.items,
+                            isReminder: true,
+                          }) || "#"
+                        }
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full border border-emerald-200/30 text-xs font-semibold text-white transition-transform active:translate-y-[1px]"
